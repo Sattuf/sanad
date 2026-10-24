@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useMe } from "../../api/hooks";
-import type { DirectoryItem, OrganizationPublic, Paged, ProviderPublic } from "@sanad/shared/api/types";
+import type { DirectoryItem, OrganizationPublic, Paged, ProviderPublic, VerificationBadge as Badge_ } from "@sanad/shared/api/types";
+import { formatDate } from "@sanad/shared/lib/format";
 import { VerificationBadge } from "../../components/safety";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Loading, PageHeader, Select } from "../../components/ui";
 
@@ -21,6 +22,12 @@ export function DirectoryPage() {
     queryFn: () => api.get<Paged<DirectoryItem>>(`/api/v1/directory?${query.toString()}`, { auth: false }),
     placeholderData: keepPreviousData,
   });
+  // المدن من الملفات المنشورة فعلاً، فلا يكتب المستخدم مدينة لا نتائج فيها
+  const { data: cities } = useQuery({
+    queryKey: ["directory-cities"],
+    queryFn: () => api.get<string[]>("/api/v1/directory/cities", { auth: false }),
+    staleTime: 10 * 60_000,
+  });
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -34,7 +41,7 @@ export function DirectoryPage() {
     <div>
       <PageHeader title="الدليل" subtitle="جهات ومقدّمو خدمة موثّقون إدارياً. الترتيب من مطابقة بحثك وحالة التوثيق فقط — لا ترتيب مموَّل." />
       <form
-        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           setParam("q", q.trim());
@@ -53,6 +60,15 @@ export function DirectoryPage() {
           <option value="">أي طريقة</option>
           <option value="Remote">{t("deliveryMode.Remote")}</option>
           <option value="InPerson">{t("deliveryMode.InPerson")}</option>
+        </Select>
+        <Select aria-label="المدينة" value={params.get("city") ?? ""} onChange={(e) => setParam("city", e.target.value)}>
+          <option value="">كل المدن</option>
+          {cities?.map((c) => <option key={c} value={c}>{c}</option>)}
+        </Select>
+        <Select aria-label="راقٍ أو راقية" value={params.get("gender") ?? ""} onChange={(e) => setParam("gender", e.target.value)}>
+          <option value="">راقٍ أو راقية</option>
+          <option value="Female">{t("gender.Female")} — للنساء</option>
+          <option value="Male">{t("gender.Male")}</option>
         </Select>
         <Button type="submit" busy={isFetching}>بحث</Button>
       </form>
@@ -101,6 +117,7 @@ function DirectoryCard({ item }: { item: DirectoryItem }) {
         <p className="mt-3 text-sm leading-7 text-muted">{item.summary}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Badge tone="primary">{item.kind === "Organization" ? "جهة" : t(`practitionerType.${item.practitionerType}`)}</Badge>
+          {item.gender && <Badge>{t(`gender.${item.gender}`)}</Badge>}
           <Badge>{t(`track.${item.track}`)}</Badge>
           {item.deliveryMode && <Badge>{t(`deliveryMode.${item.deliveryMode}`)}</Badge>}
           {item.city && <Badge>{item.city}</Badge>}
@@ -147,6 +164,7 @@ export function ProviderPage() {
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge tone="primary">{t(`practitionerType.${data.practitionerType}`)}</Badge>
+            {data.gender && <Badge>{t(`gender.${data.gender}`)}</Badge>}
             <Badge>{t(`track.${data.track}`)}</Badge>
             <Badge>{t(`deliveryMode.${data.deliveryMode}`)}</Badge>
             {data.city && <Badge>{data.city}</Badge>}
@@ -162,6 +180,8 @@ export function ProviderPage() {
           <h2 className="mt-5 font-bold">حدود الممارسة المهنية</h2>
           <p className="mt-2 whitespace-pre-line leading-8 text-muted">{data.professionalBoundariesNote}</p>
         </Card>
+        <SessionExpectations />
+
         <section aria-labelledby="offerings">
           <h2 id="offerings" className="mb-3 text-xl font-bold">الخدمات</h2>
           {data.offerings.length === 0 ? (
@@ -191,19 +211,59 @@ export function ProviderPage() {
         </section>
       </div>
       <aside className="grid content-start gap-4">
+        <VerifiedMeaning verification={data.verification} />
         <Card>
-          <h2 className="font-bold">قبل الحجز</h2>
-          <p className="mt-2 text-sm leading-7 text-muted">التوثيق هنا إداري فقط. سند لا تقيّم كفاءة المختص ولا تعد بنتيجة. كل الخدمات في سند مجانية.</p>
+          <h2 className="font-bold">لاحظت مخالفة؟</h2>
+          <p className="mt-2 text-sm leading-7 text-muted">انتحال صفة، ادعاء علاجي، طلب مال، أو شيء من علامات المشعوذين — أبلغنا، ونراجعه.</p>
+          <Link
+            to={me ? `/report?targetType=ProviderProfile&targetId=${data.id}` : "/login"}
+            state={{ from: `/report?targetType=ProviderProfile&targetId=${data.id}` }}
+            className="mt-3 inline-flex rounded-xl border border-border px-4 py-2 text-sm font-semibold text-primary"
+          >
+            أبلغ عن مخالفة
+          </Link>
         </Card>
-        {me && (
-          <Card>
-            <h2 className="font-bold">لاحظت مشكلة؟</h2>
-            <p className="mt-2 text-sm text-muted">انتحال صفة، ادعاء علاجي، أو طلب مال — أبلغنا.</p>
-            <Link to={`/report?targetType=ProviderProfile&targetId=${data.id}`} className="mt-3 inline-block text-sm font-semibold text-primary">إبلاغ</Link>
-          </Card>
-        )}
       </aside>
     </div>
+  );
+}
+
+/** ما الذي تحققنا منه فعلاً — بلا جهة الإصدار ولا المستند نفسه. */
+function VerifiedMeaning({ verification: v }: { verification: Badge_ }) {
+  const { t } = useTranslation();
+  return (
+    <Card>
+      <h2 className="font-bold">ما معنى «موثّق»؟</h2>
+      <ul className="mt-2 grid gap-1.5 text-sm leading-7 text-muted">
+        <li>
+          راجع منسق في سند {v.documentType ? <strong className="text-text">{t(`documentType.${v.documentType}`)}</strong> : "مستنداً شرعياً"} وجهة إصداره.
+        </li>
+        {v.lastCheckedAtUtc && <li>آخر مراجعة: <span className="num">{formatDate(v.lastCheckedAtUtc)}</span></li>}
+        {v.expiresAtUtc && <li>صالح حتى: <span className="num">{formatDate(v.expiresAtUtc)}</span>، ثم يختفي الملف حتى يُجدَّد.</li>}
+        {v.isConditional && <li>اعتماد مشروط: ما زال أمامه استكمال إداري.</li>}
+        <li>التوثيق إداري: لا يقيّم الكفاءة ولا يعد بنتيجة، والشفاء بيد الله وحده.</li>
+      </ul>
+      <Link to="/about-verification" className="mt-3 inline-block text-sm font-semibold text-primary">كيف نوثّق؟</Link>
+    </Card>
+  );
+}
+
+/** ضوابط الجلسة الشرعية — ليطمئن المستفيد ويعرف متى يتوقف ويبلّغ. */
+function SessionExpectations() {
+  return (
+    <Card>
+      <h2 className="font-bold">ما تتوقعه في الجلسة</h2>
+      <ul className="mt-3 grid gap-2 text-sm leading-7">
+        <li>✓ قراءة جهرية تسمعها: القرآن والأدعية الثابتة، بلا كلام غير مفهوم.</li>
+        <li>✓ لا خلوة: تحضر المرأة مع محرم، ولا لمس ولا كشف لما لا يحلّ.</li>
+        <li>✓ لا سؤال عن اسم الأم، ولا طلب أثر أو صورة، ولا تشخيص بالغيب.</li>
+        <li>✓ الخدمات في سند مجانية، ولا يُطلب منك مال عبر المنصة.</li>
+      </ul>
+      <p className="mt-3 text-sm leading-7 text-muted">
+        إن رأيت خلاف ذلك فأوقف الجلسة وأبلغنا. وراجع{" "}
+        <Link to="/ruqyah/guide/kuhhan" className="font-semibold text-primary">علامات الساحر المتستّر بالرقية</Link>.
+      </p>
+    </Card>
   );
 }
 

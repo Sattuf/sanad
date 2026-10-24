@@ -7,6 +7,9 @@ namespace Sanad.Domain.Directory;
 
 public enum ServiceDeliveryMode { InPerson, Remote, Both }
 
+/// <summary>يعلنه المختص في ملفه، ليجد من تطلب راقية امرأةً ترقيها (رفعاً للحرج والخلوة). اختياري.</summary>
+public enum ProviderGender { Male, Female }
+
 public sealed record ProviderProfileCreatedEvent(Guid ProviderProfileId, Guid UserId) : IDomainEvent;
 public sealed record ProviderProfilePublishedEvent(Guid ProviderProfileId) : IDomainEvent;
 public sealed record ProviderProfileSuspendedEvent(Guid ProviderProfileId, Guid UserId, string ReasonCode) : IDomainEvent;
@@ -28,6 +31,7 @@ public sealed class ProviderProfile : BaseEntity, IAggregateRoot
     public List<string> Languages { get; private set; } = new();
     public ServiceDeliveryMode DeliveryMode { get; private set; } = ServiceDeliveryMode.Remote;
     public string? City { get; private set; }
+    public ProviderGender? Gender { get; private set; }
     public string ProfessionalBoundariesNote { get; private set; } = string.Empty;
     public PublicationStatus Status { get; private set; } = PublicationStatus.Draft;
     public Guid VerificationRecordId { get; private set; }
@@ -58,9 +62,11 @@ public sealed class ProviderProfile : BaseEntity, IAggregateRoot
 
     public void UpdateProfile(
         string displayName, string declaredTitle, string practiceScope, IEnumerable<string> languages,
-        ServiceDeliveryMode deliveryMode, string? city, string professionalBoundariesNote, IContentPolicyChecker policyChecker)
+        ServiceDeliveryMode deliveryMode, string? city, string professionalBoundariesNote, IContentPolicyChecker policyChecker,
+        ProviderGender? gender = null)
     {
         if (!Enum.IsDefined(deliveryMode)) throw new DomainException("طريقة تقديم الخدمة غير معروفة.");
+        if (gender is { } g && !Enum.IsDefined(g)) throw new DomainException("قيمة الجنس غير معروفة.");
         var name = Guard.Required(displayName, "الاسم الظاهر", 150);
         var title = Guard.Required(declaredTitle, "اللقب المهني", 200);
         var scope = Guard.Required(practiceScope, "نطاق الممارسة", 2000);
@@ -76,6 +82,7 @@ public sealed class ProviderProfile : BaseEntity, IAggregateRoot
         Languages = langs;
         DeliveryMode = deliveryMode;
         City = Guard.Optional(city, "المدينة", 100);
+        Gender = gender;
         ProfessionalBoundariesNote = boundaries;
     }
 

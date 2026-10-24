@@ -19,19 +19,26 @@ import 'care_models.dart';
 const directoryTracks = ['WaqfFree', 'DawahGuidance', 'IndependentConsultant'];
 const directoryPageSize = 12;
 
-typedef DirectoryQuery = ({String q, String track, String deliveryMode, int page});
+typedef DirectoryQuery = ({String q, String track, String deliveryMode, String city, String gender, int page});
 
 final directoryProvider = FutureProvider.autoDispose.family<DirectoryPage, DirectoryQuery>((ref, query) async {
   final qs = {
     if (query.q.isNotEmpty) 'q': query.q,
     if (query.track.isNotEmpty) 'track': query.track,
     if (query.deliveryMode.isNotEmpty) 'deliveryMode': query.deliveryMode,
+    if (query.city.isNotEmpty) 'city': query.city,
+    if (query.gender.isNotEmpty) 'gender': query.gender,
     if (query.page > 1) 'page': '${query.page}',
     'pageSize': '$directoryPageSize',
   };
   final path = Uri(path: '/api/v1/directory', queryParameters: qs).toString();
   return DirectoryPage.fromJson(await ref.read(apiProvider).get<Map<String, dynamic>>(path, auth: false));
 });
+
+/// مدن الملفات المنشورة فعلاً — لقائمة «المدينة»، فلا يختار المستخدم مدينة بلا نتائج.
+final directoryCitiesProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) async => [for (final c in await ref.read(apiProvider).get<List<dynamic>>('/api/v1/directory/cities', auth: false)) c as String],
+);
 
 final providerProfileProvider = FutureProvider.autoDispose.family<ProviderPublic, String>(
   (ref, id) async => ProviderPublic.fromJson(await ref.read(apiProvider).get<Map<String, dynamic>>('/api/v1/providers/$id', auth: false)),
@@ -80,7 +87,7 @@ class DirectoryScreen extends ConsumerStatefulWidget {
 
 class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
   final _q = TextEditingController();
-  late DirectoryQuery query = (q: '', track: widget.initialTrack, deliveryMode: '', page: 1);
+  late DirectoryQuery query = (q: '', track: widget.initialTrack, deliveryMode: '', city: '', gender: '', page: 1);
 
   @override
   void dispose() {
@@ -88,14 +95,23 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
     super.dispose();
   }
 
-  void _set({String? q, String? track, String? deliveryMode, int page = 1}) =>
-      setState(() => query = (q: q ?? query.q, track: track ?? query.track, deliveryMode: deliveryMode ?? query.deliveryMode, page: page));
+  void _set({String? q, String? track, String? deliveryMode, String? city, String? gender, int page = 1}) => setState(
+    () => query = (
+      q: q ?? query.q,
+      track: track ?? query.track,
+      deliveryMode: deliveryMode ?? query.deliveryMode,
+      city: city ?? query.city,
+      gender: gender ?? query.gender,
+      page: page,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
     final content = ref.watch(contentProvider);
     final result = ref.watch(directoryProvider(query));
+    final cities = ref.watch(directoryCitiesProvider).value ?? const <String>[];
 
     return Scaffold(
       appBar: AppBar(),
@@ -139,6 +155,34 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                           value: query.deliveryMode,
                           options: [('', 'أي طريقة'), ('Remote', content.label('deliveryMode.Remote')), ('InPerson', content.label('deliveryMode.InPerson'))],
                           onChanged: (v) => _set(deliveryMode: v),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Choice(
+                          key: ValueKey('directory-city-${cities.length}'),
+                          semantic: 'المدينة',
+                          value: cities.contains(query.city) ? query.city : '',
+                          options: [('', 'كل المدن'), for (final c in cities) (c, c)],
+                          onChanged: (v) => _set(city: v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _Choice(
+                          key: const ValueKey('directory-gender'),
+                          semantic: 'راقٍ أو راقية',
+                          value: query.gender,
+                          options: [
+                            ('', 'راقٍ أو راقية'),
+                            ('Female', '${content.label('gender.Female')} — للنساء'),
+                            ('Male', content.label('gender.Male')),
+                          ],
+                          onChanged: (v) => _set(gender: v),
                         ),
                       ),
                     ],
@@ -199,7 +243,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
 
 /// قائمة اختيار بنمط Select في الويب.
 class _Choice extends StatelessWidget {
-  const _Choice({required this.semantic, required this.value, required this.options, required this.onChanged});
+  const _Choice({super.key, required this.semantic, required this.value, required this.options, required this.onChanged});
   final String semantic;
   final String value;
   final List<(String, String)> options;
@@ -268,6 +312,7 @@ class DirectoryCard extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   SanadBadge(tone: 'primary', label: item.isOrganization ? 'جهة' : content.label('practitionerType.${item.practitionerType}')),
+                  if (item.gender != null) SanadBadge(label: content.label('gender.${item.gender}')),
                   SanadBadge(label: content.label('track.${item.track}')),
                   if (item.deliveryMode != null) SanadBadge(label: content.label('deliveryMode.${item.deliveryMode}')),
                   if (item.city != null) SanadBadge(label: item.city!),
@@ -321,6 +366,7 @@ class ProviderScreen extends ConsumerWidget {
                     runSpacing: 8,
                     children: [
                       SanadBadge(tone: 'primary', label: content.label('practitionerType.${p.practitionerType}')),
+                      if (p.gender != null) SanadBadge(label: content.label('gender.${p.gender}')),
                       SanadBadge(label: content.label('track.${p.track}')),
                       SanadBadge(label: content.label('deliveryMode.${p.deliveryMode}')),
                       if (p.city != null) SanadBadge(label: p.city!),
@@ -361,6 +407,8 @@ class ProviderScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+            const _SessionExpectations(),
             const SizedBox(height: 24),
             Semantics(
               header: true,
@@ -402,39 +450,96 @@ class ProviderScreen extends ConsumerWidget {
                   ),
                 ),
             const SizedBox(height: 12),
+            _VerifiedMeaning(verification: p.verification),
+            const SizedBox(height: 16),
             SanadCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('قبل الحجز', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text('لاحظت مخالفة؟', style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   Text(
-                    'التوثيق هنا إداري فقط. سند لا تقيّم كفاءة المختص ولا تعد بنتيجة. كل الخدمات في سند مجانية.',
+                    'انتحال صفة، ادعاء علاجي، طلب مال، أو شيء من علامات المشعوذين — أبلغنا، ونراجعه.',
                     style: TextStyle(fontSize: 14, height: 1.75, color: t.muted),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    key: const ValueKey('report-provider'),
+                    // البلاغ يطلب الدخول؛ الزائر يمر بشاشة الدخول أولاً
+                    onPressed: () => context.push(signedIn ? '/report?targetType=ProviderProfile&targetId=${p.id}' : '/login'),
+                    child: const Text('أبلغ عن مخالفة'),
                   ),
                 ],
               ),
             ),
-            if (signedIn) ...[
-              const SizedBox(height: 16),
-              SanadCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('لاحظت مشكلة؟', style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    Text('انتحال صفة، ادعاء علاجي، أو طلب مال — أبلغنا.', style: TextStyle(fontSize: 14, color: t.muted)),
-                    TextButton(
-                      onPressed: () => context.push('/report?targetType=ProviderProfile&targetId=${p.id}'),
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: t.primary),
-                      child: const Text('إبلاغ', style: TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// ما الذي تحققنا منه فعلاً — نظير VerifiedMeaning في DirectoryPages.tsx.
+class _VerifiedMeaning extends ConsumerWidget {
+  const _VerifiedMeaning({required this.verification});
+  final Verification verification;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
+    final v = verification;
+    final doc = v.documentType == null ? 'مستنداً شرعياً' : ref.read(contentProvider).label('documentType.${v.documentType}');
+    final style = TextStyle(fontSize: 14, height: 1.75, color: t.muted);
+    return SanadCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('ما معنى «موثّق»؟', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text('راجع منسق في سند $doc وجهة إصداره.', style: style),
+          if (v.lastCheckedAtUtc != null) Text('آخر مراجعة: ${formatDate(v.lastCheckedAtUtc!)}', style: style),
+          if (v.expiresAtUtc != null) Text('صالح حتى: ${formatDate(v.expiresAtUtc!)}، ثم يختفي الملف حتى يُجدَّد.', style: style),
+          if (v.isConditional) Text('اعتماد مشروط: ما زال أمامه استكمال إداري.', style: style),
+          Text('التوثيق إداري: لا يقيّم الكفاءة ولا يعد بنتيجة، والشفاء بيد الله وحده.', style: style),
+        ],
+      ),
+    );
+  }
+}
+
+/// ضوابط الجلسة الشرعية — نظير SessionExpectations في DirectoryPages.tsx.
+class _SessionExpectations extends StatelessWidget {
+  const _SessionExpectations();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    const points = [
+      'قراءة جهرية تسمعها: القرآن والأدعية الثابتة، بلا كلام غير مفهوم.',
+      'لا خلوة: تحضر المرأة مع محرم، ولا لمس ولا كشف لما لا يحلّ.',
+      'لا سؤال عن اسم الأم، ولا طلب أثر أو صورة، ولا تشخيص بالغيب.',
+      'الخدمات في سند مجانية، ولا يُطلب منك مال عبر المنصة.',
+    ];
+    return SanadCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('ما تتوقعه في الجلسة', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final p in points)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('✓ $p', style: const TextStyle(fontSize: 14, height: 1.75)),
+            ),
+          const SizedBox(height: 4),
+          Text('إن رأيت خلاف ذلك فأوقف الجلسة وأبلغنا.', style: TextStyle(fontSize: 14, height: 1.75, color: t.muted)),
+          TextButton(
+            key: const ValueKey('sorcerer-signs'),
+            onPressed: () => context.go('/awareness/guide/kuhhan'),
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: t.primary),
+            child: const Text('علامات الساحر المتستّر بالرقية', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ],
       ),
     );
   }

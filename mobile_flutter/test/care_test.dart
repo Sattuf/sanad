@@ -8,7 +8,13 @@ import 'today_screen_test.dart' show FakeServer, jsonBody, pumpApp, reveal;
 
 // الأسابيع 7–9: الدليل والحجز والمحادثة والتوصيات والإشعارات، بخادم وهمي (لا طلب يخرج من الاختبارات).
 
-const verified = {'status': 'Approved', 'lastCheckedAtUtc': '2026-10-01T09:00:00Z', 'expiresAtUtc': null, 'isConditional': false};
+const verified = {
+  'status': 'Approved',
+  'lastCheckedAtUtc': '2026-10-01T09:00:00Z',
+  'expiresAtUtc': null,
+  'isConditional': false,
+  'documentType': 'ShariaIjazah',
+};
 
 Map<String, dynamic> dirItem(String id, String name, {String kind = 'Provider', String? org}) => {
   'kind': kind,
@@ -119,6 +125,31 @@ void main() {
       expect(server.calls('GET /api/v1/directory').last.uri.queryParameters, {'q': 'جمعية', 'track': 'DawahGuidance', 'pageSize': '12'});
     });
 
+    testWidgets('المدينة من قائمة الخادم، و«راقية» للنساء: يُرسلان مرشّحين، وتظهر الشارة على البطاقة', (tester) async {
+      final server = FakeServer()
+        ..json('GET /api/v1/directory/cities', ['الرياض', 'جدة'])
+        ..on('GET /api/v1/directory', (r) {
+          final female = r.uri.queryParameters['gender'] == 'Female';
+          final items = [if (female) {...dirItem('p2', 'الراقية أم محمد'), 'gender': 'Female'} else dirItem('p1', 'الشيخ عبدالله')];
+          return jsonBody({'items': items, 'page': 1, 'pageSize': 12, 'total': items.length});
+        });
+      await pumpApp(tester, location: '/directory', server: server);
+
+      await tester.tap(find.text('راقٍ أو راقية'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('راقية — للنساء').last);
+      await tester.pumpAndSettle();
+      expect(server.calls('GET /api/v1/directory').last.uri.queryParameters['gender'], 'Female');
+      expect(find.text('الراقية أم محمد'), findsOneWidget);
+      expect(find.text('راقية'), findsOneWidget);
+
+      await tester.tap(find.text('كل المدن'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('جدة').last);
+      await tester.pumpAndSettle();
+      expect(server.calls('GET /api/v1/directory').last.uri.queryParameters, {'gender': 'Female', 'city': 'جدة', 'pageSize': '12'});
+    });
+
     testWidgets('لا نتائج: حالة فارغة بنص الويب', (tester) async {
       final server = FakeServer()..json('GET /api/v1/directory', {'items': [], 'page': 1, 'pageSize': 12, 'total': 0});
       await pumpApp(tester, location: '/directory', server: server);
@@ -134,9 +165,12 @@ void main() {
       expect(find.text('الشيخ عبدالله'), findsOneWidget);
       expect(find.text('الرقية بالقرآن والسنة.'), findsOneWidget);
       expect(find.text('الرقية دعاء وسبب، والشفاء بيد الله وحده.'), findsOneWidget);
-      expect(find.text('45 دقيقة — مجانية'), findsOneWidget);
-      expect(find.text('لا تشمل: لا وعد بنتيجة'), findsOneWidget);
-      expect(find.text('لاحظت مشكلة؟'), findsNothing); // الإبلاغ للمسجّلين فقط
+      await reveal(tester, find.text('ما تتوقعه في الجلسة'));
+      await reveal(tester, find.text('45 دقيقة — مجانية'));
+      await reveal(tester, find.text('لا تشمل: لا وعد بنتيجة'));
+      await reveal(tester, find.text('ما معنى «موثّق»؟'));
+      await reveal(tester, find.text('راجع منسق في سند إجازة شرعية وجهة إصداره.'));
+      await reveal(tester, find.byKey(const ValueKey('report-provider'))); // ظاهر للزائر أيضاً، ويمر بالدخول
 
       await reveal(tester, find.byKey(const ValueKey('book-off1')));
       await tester.tap(find.byKey(const ValueKey('book-off1')));
@@ -397,8 +431,8 @@ void main() {
       ..json('GET /api/v1/providers/p1', provider)
       ..json('POST /api/v1/reports', {'id': 'r1'});
     await pumpApp(tester, location: '/providers/p1', server: server, refreshToken: 'r1');
-    await reveal(tester, find.text('إبلاغ'));
-    await tester.tap(find.text('إبلاغ'));
+    await reveal(tester, find.byKey(const ValueKey('report-provider')));
+    await tester.tap(find.byKey(const ValueKey('report-provider')));
     await tester.pumpAndSettle();
     expect(find.text('ادعاء غير مصرّح'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('send-report')));

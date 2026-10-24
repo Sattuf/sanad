@@ -81,6 +81,7 @@ GET    /api/v1/conversations/{id:guid}/messages  anon=401 beneficiary=404 coordi
 POST   /api/v1/conversations/{id:guid}/messages  anon=401 beneficiary=400 coordinator=400 admin=400
 POST   /api/v1/conversations/{id:guid}/report  anon=401 beneficiary=404 coordinator=404 admin=404
 GET    /api/v1/directory  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [public]
+GET    /api/v1/directory/cities  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [public]
 GET    /api/v1/directory/transparency  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [public]
 GET    /api/v1/files/signed  anon=400 beneficiary=400 coordinator=400 admin=400  [public]
 GET    /api/v1/library/  anon=401 beneficiary=2xx coordinator=2xx admin=2xx

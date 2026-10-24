@@ -98,7 +98,7 @@ public sealed class DevDataSeeder(IServiceScopeFactory scopes, IHostEnvironment 
         var verification = VerificationRecord.RequestProviderUpgrade(user.Id, type, title, documentType, "جهة إصدار تجريبية", Guid.NewGuid(), now);
         verification.Approve(coordinatorStandIn, false, now.AddYears(1), now);
         var profile = ProviderProfile.CreateFromApprovedUpgrade(verification, user.DisplayName, now);
-        profile.UpdateProfile(user.DisplayName, title, scope, ["ar"], ServiceDeliveryMode.Both, "الرياض", boundaries, policy);
+        profile.UpdateProfile(user.DisplayName, title, scope, ["ar"], ServiceDeliveryMode.Both, "الرياض", boundaries, policy, ProviderGender.Male);
         profile.AttachToOrganization(organizationId);
         profile.Publish(verification, now);
         await users.AddToRoleAsync(user, SanadRoles.Practitioner);

@@ -29,6 +29,8 @@ export const ar = {
     IndependentConsultant: "مستشار مستقل",
   },
   deliveryMode: { InPerson: "حضوري", Remote: "عن بعد", Both: "حضوري وعن بعد" },
+  // يعلنه المختص في ملفه؛ «راقية» تعين من تطلب امرأةً ترقيها
+  gender: { Male: "راقٍ", Female: "راقية" },
   audioCategory: { QuranRecitation: "تلاوات", Dua: "أدعية", Adhkar: "أذكار" },
   bookingStatus: {
     Draft: "مسودة",
