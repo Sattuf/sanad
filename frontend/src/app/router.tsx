@@ -20,6 +20,8 @@ import {
   OfferingsPage, ProviderBookingWorkspace, ProviderBookingsPage, ProviderPortalLayout, ProviderProfilePage, SlotsPage,
 } from "../features/provider-portal/ProviderPortal";
 import { ProviderUpgradePage } from "../features/provider-upgrade/ProviderUpgradePage";
+import { ProviderInvitePage } from "../features/provider-upgrade/ProviderInvitePage";
+import { ProviderInvitationsPage } from "../features/coordinator-portal/ProviderInvitations";
 import { HomePage } from "../features/public/HomePage";
 import { SakinaPage } from "../features/companion/SakinaPage";
 import { AboutVerificationPage, PrivacyPage, TermsPage } from "../features/public/StaticPages";
@@ -82,6 +84,7 @@ export const router = createBrowserRouter([
       { path: "/library", element: auth(<LibraryPage />) },
       { path: "/favorites", element: auth(<FavoritesPage />) },
       { path: "/provider-upgrade", element: auth(<ProviderUpgradePage />) },
+      { path: "/provider-invite", element: auth(<ProviderInvitePage />) },
 
       // بوابة المختص — المستفيد لا يصل لـ CaseNoteEditor حتى بالرابط المباشر
       {
@@ -110,6 +113,7 @@ export const router = createBrowserRouter([
           { path: "verifications", element: <RequireRole roles={["Coordinator"]}><VerificationQueuePage /></RequireRole> },
           { path: "organizations", element: <RequireRole roles={["Coordinator"]}><OrganizationsAdminPage /></RequireRole> },
           { path: "providers", element: <RequireRole roles={["Coordinator"]}><ProvidersAdminPage /></RequireRole> },
+          { path: "provider-invitations", element: <RequireRole roles={["Coordinator"]}><ProviderInvitationsPage /></RequireRole> },
           { path: "reports", element: <RequireRole roles={["Coordinator"]}><ReportsAdminPage /></RequireRole> },
           { path: "library", element: <RequireRole roles={["ContentManager", "SystemAdmin"]}><LibraryAdminPage /></RequireRole> },
           { path: "duas", element: <RequireRole roles={["ContentManager"]}><RuqyahDuasAdminPage /></RequireRole> },

@@ -299,7 +299,7 @@ public sealed class AspNetIdentityService(
         var result = await userManager.AddToRoleAsync(user, role.ToString());
         if (!result.Succeeded) throw ToValidation(result, "role");
 
-        if (SanadRoles.Sensitive.Contains(role))
+        if (SanadRoles.RequiresMfa.Contains(role))
             await userManager.SetTwoFactorEnabledAsync(user, true); // لا عملية إدارية قبل إعداده فعلياً (جلسة amr=mfa)
         await RevokeAllSessionsAsync(user.Id, ct);
         await audit.LogAsync("Identity.RoleAssigned", "User", userId, new { Role = role.ToString(), AssignedBy = assignedByUserId }, ct: ct);
@@ -359,7 +359,7 @@ public sealed class AspNetIdentityService(
             return await TicketAsync(user, SignInTicketStage.PasswordChange, authMethod, isNewUser, SignInStage.RequiresPasswordChange, ct);
 
         var roles = await userManager.GetRolesAsync(user);
-        var hasSensitiveRole = roles.Any(r => Enum.TryParse<SanadRole>(r, out var role) && SanadRoles.Sensitive.Contains(role));
+        var hasSensitiveRole = roles.Any(r => Enum.TryParse<SanadRole>(r, out var role) && SanadRoles.RequiresMfa.Contains(role));
         if (user.TwoFactorEnabled || hasSensitiveRole)
         {
             var key = await userManager.GetAuthenticatorKeyAsync(user);

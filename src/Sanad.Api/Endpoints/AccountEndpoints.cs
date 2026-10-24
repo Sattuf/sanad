@@ -60,6 +60,9 @@ public static class AccountEndpoints
         me.MapPost("/provider-upgrade-request", async (RequestProviderUpgradeCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)))
             .RequireRateLimiting("uploads");
         me.MapGet("/provider-upgrade-requests", async (ISender s) => Results.Ok(await s.Send(new GetMyUpgradeRequestsQuery())));
+        // قبول دعوة إدارية برمزها (ADR-0025) — حد لكل حساب يمنع تخمين الرموز
+        me.MapPost("/provider-invitation/accept", async (AcceptProviderInvitationCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)))
+            .RequireRateLimiting("provider-invite");
         me.MapPost("/provider-upgrade-requests/{id:guid}/resubmit", async (Guid id, ResubmitRequest req, ISender s) =>
             Results.Ok(await s.Send(new ResubmitUpgradeDocumentCommand(id, req.DocumentType, req.UploadedDocumentFileId))));
 
@@ -141,6 +144,7 @@ public static class AccountEndpoints
         var provider = me.MapGroup("/provider-profile").WithTags("ProviderPortal").RequireAuthorization(Policies.ActOnOwnServiceOffering);
         provider.MapGet("", async (ISender s) => Results.Ok(await s.Send(new GetMyProviderProfileQuery())));
         provider.MapPut("", async (UpdateMyProviderProfileCommand cmd, ISender s) => { await s.Send(cmd); return Results.NoContent(); });
+        provider.MapPost("/charter", async (AcceptProviderCharterCommand cmd, ISender s) => { await s.Send(cmd); return Results.NoContent(); });
         provider.MapPost("/publish", async (ISender s) => { await s.Send(new PublishMyProviderProfileCommand()); return Results.NoContent(); });
         provider.MapPost("/offerings", async (CreateServiceOfferingCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
         provider.MapPut("/offerings/{id:guid}", async (Guid id, UpdateServiceOfferingCommand cmd, ISender s) => Results.Ok(await s.Send(cmd with { Id = id })));

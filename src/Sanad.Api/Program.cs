@@ -141,6 +141,8 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("messages", ctx => Fixed(ctx, Partition(ctx), "MessagesPerMinute", 30, TimeSpan.FromMinutes(1)));
     // تخمين رموز الدعوة: لكل حساب حد بالساعة على المعاينة والانضمام معاً
     o.AddPolicy("invite", ctx => Fixed(ctx, Partition(ctx), "KhatmaInvitesPerHour", 30, TimeSpan.FromHours(1)));
+    // قبول دعوة الشيخ (ADR-0025): محاولات قليلة لكل حساب، فتخمين رمز من 59 بت مستحيل عملياً
+    o.AddPolicy("provider-invite", ctx => Fixed(ctx, Partition(ctx), "ProviderInviteAttemptsPerHour", 10, TimeSpan.FromHours(1)));
     o.AddPolicy("public", ctx => Fixed(ctx, Ip(ctx), "PublicPerMinute", 120, TimeSpan.FromMinutes(1)));
     o.AddPolicy("media", ctx => Fixed(ctx, Ip(ctx), "MediaPerMinute", 240, TimeSpan.FromMinutes(1)));
 });

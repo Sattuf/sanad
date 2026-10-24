@@ -7,6 +7,15 @@ namespace Sanad.Domain.Directory;
 
 public enum ServiceDeliveryMode { InPerson, Remote, Both }
 
+/// <summary>
+/// ميثاق سند للمختصين (ADR-0025). نصه في packages/shared/src/content/charter.ts بالرقم نفسه؛
+/// تغيير النص يرفع الرقم، فيلزم كل مختص الموافقة مجدداً قبل نشره التالي.
+/// </summary>
+public static class ProviderCharter
+{
+    public const int CurrentVersion = 1;
+}
+
 /// <summary>يعلنه المختص في ملفه، ليجد من تطلب راقية امرأةً ترقيها (رفعاً للحرج والخلوة). اختياري.</summary>
 public enum ProviderGender { Male, Female }
 
@@ -32,6 +41,10 @@ public sealed class ProviderProfile : BaseEntity, IAggregateRoot
     public ServiceDeliveryMode DeliveryMode { get; private set; } = ServiceDeliveryMode.Remote;
     public string? City { get; private set; }
     public ProviderGender? Gender { get; private set; }
+    public int? CharterAcceptedVersion { get; private set; }
+    public DateTimeOffset? CharterAcceptedAtUtc { get; private set; }
+
+    public bool HasAcceptedCurrentCharter => CharterAcceptedVersion == ProviderCharter.CurrentVersion;
     public string ProfessionalBoundariesNote { get; private set; } = string.Empty;
     public PublicationStatus Status { get; private set; } = PublicationStatus.Draft;
     public Guid VerificationRecordId { get; private set; }
@@ -90,6 +103,14 @@ public sealed class ProviderProfile : BaseEntity, IAggregateRoot
         !string.IsNullOrWhiteSpace(PracticeScope) && !string.IsNullOrWhiteSpace(ProfessionalBoundariesNote) && Languages.Count > 0;
 
     /// <summary>بوابة النشر: توثيق ساري يخص هذا الملف + ملف مكتمل + غير معلَّق.</summary>
+    /// <summary>موافقة على نسخة الميثاق الحالية — تُسجَّل بتاريخها، وتُطلب مجدداً إن تغيّر الرقم.</summary>
+    public void AcceptCharter(int version, DateTimeOffset nowUtc)
+    {
+        if (version != ProviderCharter.CurrentVersion) throw new DomainException("نسخة الميثاق قديمة — حدّث الصفحة واقرأ النسخة الحالية.", "charter_outdated");
+        CharterAcceptedVersion = version;
+        CharterAcceptedAtUtc = nowUtc;
+    }
+
     public void Publish(VerificationRecord verification, DateTimeOffset nowUtc)
     {
         ArgumentNullException.ThrowIfNull(verification);
@@ -101,6 +122,8 @@ public sealed class ProviderProfile : BaseEntity, IAggregateRoot
             throw new DomainException("الملف معلَّق إدارياً — يلزم رفع التعليق من المنسق أولاً.", "publication_gate");
         if (!IsProfileComplete)
             throw new DomainException("أكمل نطاق الممارسة وحدودها واللغات قبل النشر.", "publication_gate");
+        if (!HasAcceptedCurrentCharter)
+            throw new DomainException("وافق على ميثاق سند قبل النشر.", "charter_required");
         Status = PublicationStatus.Published;
         Raise(new ProviderProfilePublishedEvent(Id));
     }

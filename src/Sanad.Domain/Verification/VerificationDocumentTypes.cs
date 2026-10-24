@@ -15,6 +15,12 @@ public static class VerificationDocumentTypes
     // مستندات الجهات
     public const string OrganizationRegistration = "OrganizationRegistration";
 
+    /// <summary>
+    /// تحقق إداري مباشر بدعوة (ADR-0025) — بلا ملف. ليس في قائمة السماح عمداً: لا يُدّعى في طلب ترقية ذاتي،
+    /// ولا يُنشأ إلا من قبول دعوة منسق.
+    /// </summary>
+    public const string AdministrativeCheck = "AdministrativeCheck";
+
     private static readonly Dictionary<PractitionerType, string[]> AllowedByType = new()
     {
         [PractitionerType.ReligiousPractitioner] = [ShariaIjazah, ShariaEndorsement],

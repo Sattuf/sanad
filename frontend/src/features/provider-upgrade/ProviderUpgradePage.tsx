@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { ApiError, api } from "../../api/client";
 import { queryKeys, useMe } from "../../api/hooks";
 import type { PractitionerType, UploadedFile, VerificationSummary } from "@sanad/shared/api/types";
@@ -54,6 +55,13 @@ export function ProviderUpgradePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="كن مقدّم خدمة" subtitle="التوثيق إداري: نتحقق من مستندك الرسمي وجهة إصداره. يبقى حسابك «مستفيد» حتى يعتمد المنسق طلبك." />
+      <Link to="/provider-invite" className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-border bg-dawn px-5 py-4">
+        <span>
+          <span className="block font-bold">وصلك رمز دعوة من إدارة سند؟</span>
+          <span className="block text-sm text-muted">إن تحققت منك الإدارة مباشرة، فلا تحتاج مستنداً — اكتب الرمز هنا.</span>
+        </span>
+        <span aria-hidden className="text-primary">←</span>
+      </Link>
 
       {requests.data && requests.data.length > 0 && (
         <Card className="mb-4">
