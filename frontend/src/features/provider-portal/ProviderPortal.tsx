@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api } from "../../api/client";
-import type { BookingNote, BookingSummary, Conversation, DeliveryMode, MyProviderProfile, ProviderGender, ServiceOffering, Slot } from "@sanad/shared/api/types";
+import type { BookingNote, BookingSummary, City, Conversation, DeliveryMode, MyProviderProfile, ProviderGender, ServiceOffering, Slot } from "@sanad/shared/api/types";
 import { VerificationBadge } from "../../components/safety";
 import { Badge, Banner, Button, Card, Checkbox, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, Textarea } from "../../components/ui";
 import { PROVIDER_CHARTER } from "@sanad/shared/content/charter";
@@ -33,6 +33,7 @@ export function ProviderProfilePage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading, error } = useProfile();
+  const cities = useQuery({ queryKey: ["cities"], queryFn: () => api.get<City[]>("/api/v1/cities", { auth: false }), staleTime: 10 * 60_000 });
   const [form, setForm] = useState({
     displayName: "", declaredTitle: "", practiceScope: "", languages: "ar", deliveryMode: "Remote" as DeliveryMode, city: "", professionalBoundariesNote: "",
     gender: "" as ProviderGender | "",
@@ -89,7 +90,14 @@ export function ProviderProfilePage() {
                 {(["Remote", "InPerson", "Both"] as const).map((m) => <option key={m} value={m}>{t(`deliveryMode.${m}`)}</option>)}
               </Select>
             </Field>
-            <Field label="المدينة" htmlFor="pc"><Input id="pc" value={form.city} onChange={set("city")} maxLength={100} /></Field>
+            <Field label="المدينة" htmlFor="pc">
+              <Select id="pc" value={form.city} onChange={set("city")}>
+                <option value="">لا أحدد</option>
+                {/* مدينة قديمة كُتبت قبل القائمة تبقى ظاهرة حتى يغيّرها صاحبها */}
+                {form.city && !cities.data?.some((c) => c.name === form.city) && <option value={form.city}>{form.city}</option>}
+                {cities.data?.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              </Select>
+            </Field>
           </div>
           <Field label="أنت" htmlFor="pg" hint="يظهر في ملفك، وتجدك به من تطلب راقية امرأة.">
             <Select id="pg" value={form.gender} onChange={set("gender")}>

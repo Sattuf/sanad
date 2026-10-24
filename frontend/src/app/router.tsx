@@ -22,6 +22,7 @@ import {
 import { ProviderUpgradePage } from "../features/provider-upgrade/ProviderUpgradePage";
 import { ProviderInvitePage } from "../features/provider-upgrade/ProviderInvitePage";
 import { ProviderInvitationsPage } from "../features/coordinator-portal/ProviderInvitations";
+import { CitiesAdminPage } from "../features/coordinator-portal/CitiesAdmin";
 import { HomePage } from "../features/public/HomePage";
 import { SakinaPage } from "../features/companion/SakinaPage";
 import { AboutVerificationPage, PrivacyPage, TermsPage } from "../features/public/StaticPages";
@@ -114,6 +115,7 @@ export const router = createBrowserRouter([
           { path: "organizations", element: <RequireRole roles={["Coordinator"]}><OrganizationsAdminPage /></RequireRole> },
           { path: "providers", element: <RequireRole roles={["Coordinator"]}><ProvidersAdminPage /></RequireRole> },
           { path: "provider-invitations", element: <RequireRole roles={["Coordinator"]}><ProviderInvitationsPage /></RequireRole> },
+          { path: "cities", element: <RequireRole roles={["Coordinator"]}><CitiesAdminPage /></RequireRole> },
           { path: "reports", element: <RequireRole roles={["Coordinator"]}><ReportsAdminPage /></RequireRole> },
           { path: "library", element: <RequireRole roles={["ContentManager", "SystemAdmin"]}><LibraryAdminPage /></RequireRole> },
           { path: "duas", element: <RequireRole roles={["ContentManager"]}><RuqyahDuasAdminPage /></RequireRole> },

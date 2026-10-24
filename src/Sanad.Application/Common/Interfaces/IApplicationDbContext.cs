@@ -21,6 +21,7 @@ public interface IApplicationDbContext
     DbSet<ServiceOffering> ServiceOfferings { get; }
     DbSet<VerificationRecord> VerificationRecords { get; }
     DbSet<ProviderInvitation> ProviderInvitations { get; }
+    DbSet<DirectoryCity> DirectoryCities { get; }
     DbSet<AvailabilitySlot> AvailabilitySlots { get; }
     DbSet<BookingRequest> BookingRequests { get; }
     DbSet<Conversation> Conversations { get; }

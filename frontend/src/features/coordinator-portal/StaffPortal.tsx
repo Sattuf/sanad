@@ -19,6 +19,7 @@ const tabs: Array<{ to: string; label: string; roles: Role[] }> = [
   { to: "/staff/organizations", label: "الجهات", roles: ["Coordinator"] },
   { to: "/staff/providers", label: "المختصون", roles: ["Coordinator"] },
   { to: "/staff/provider-invitations", label: "دعوات الشيوخ", roles: ["Coordinator"] },
+  { to: "/staff/cities", label: "المدن", roles: ["Coordinator"] },
   { to: "/staff/reports", label: "البلاغات والتصعيد", roles: ["Coordinator"] },
   { to: "/staff/library", label: "المكتبة", roles: ["ContentManager", "SystemAdmin"] },
   { to: "/staff/duas", label: "الأدعية المكتوبة", roles: ["ContentManager"] },

@@ -15,6 +15,10 @@ export type DeliveryMode = "InPerson" | "Remote" | "Both";
 export type ProviderGender = "Male" | "Female";
 /** فئة المستند المعتمد في التوثيق — بلا جهة إصداره. */
 export type VerificationDocumentType = "ShariaIjazah" | "ShariaEndorsement" | "OrganizationRegistration" | "AdministrativeCheck";
+/** مدينة من القائمة الثابتة بإحداثيات تقريبية (ADR-0025). */
+export interface City { id: string; name: string; latitude: number | null; longitude: number | null }
+export interface CityAdmin extends City { isActive: boolean; sortOrder: number }
+
 /** كيف تحققت الإدارة من الشيخ بنفسها، بدل المستند (ADR-0025). */
 export type AdministrativeVerificationMethod = "InPersonInterview" | "PhoneInterview" | "PersonalEndorsement";
 

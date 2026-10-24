@@ -7,6 +7,7 @@ using Sanad.Application.Common.Interfaces;
 using Sanad.Application.Common.Messaging;
 using Sanad.Domain.Common;
 using Sanad.Domain.Directory;
+using Sanad.Domain.Exceptions;
 using Sanad.Domain.Identity;
 using Sanad.Domain.Verification;
 
@@ -66,8 +67,13 @@ public sealed class UpdateMyProviderProfileCommandHandler(IApplicationDbContext 
     public async Task<Unit> Handle(UpdateMyProviderProfileCommand request, CancellationToken cancellationToken)
     {
         var p = await access.RequireCurrentProviderAsync(cancellationToken);
+        // المدينة من القائمة الثابتة (ADR-0025)؛ مدينة قديمة كُتبت قبل القائمة تبقى ما لم يغيّرها صاحبها
+        var city = request.City?.Trim();
+        if (!string.IsNullOrEmpty(city) && city != p.City &&
+            !await db.DirectoryCities.AnyAsync(c => c.Name == city && c.IsActive, cancellationToken))
+            throw new DomainException("اختر مدينتك من القائمة.", "unknown_city");
         p.UpdateProfile(request.DisplayName, request.DeclaredTitle, request.PracticeScope, request.Languages, request.DeliveryMode,
-            request.City, request.ProfessionalBoundariesNote, policy, request.Gender);
+            city, request.ProfessionalBoundariesNote, policy, request.Gender);
         await db.SaveChangesAsync(cancellationToken);
         await cache.InvalidateAsync(CacheKeys.DirectoryPrefix, cancellationToken);
         return Unit.Value;

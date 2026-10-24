@@ -1,3 +1,6 @@
+GET    /api/v1/admin/cities  anon=401 beneficiary=403 coordinator=2xx admin=403
+POST   /api/v1/admin/cities  anon=401 beneficiary=403 coordinator=400 admin=403
+PUT    /api/v1/admin/cities/{id:guid}  anon=401 beneficiary=403 coordinator=400 admin=403
 GET    /api/v1/admin/companion/authors  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/admin/companion/authors  anon=401 beneficiary=403 coordinator=403 admin=403
 PUT    /api/v1/admin/companion/authors/{id:guid}  anon=401 beneficiary=403 coordinator=403 admin=403
@@ -80,6 +83,7 @@ POST   /api/v1/bookings/{id:guid}/provider-note  anon=401 beneficiary=403 coordi
 GET    /api/v1/bookings/{id:guid}/recommendations  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/bookings/{id:guid}/recommendations  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/bookings/{id:guid}/reject  anon=401 beneficiary=403 coordinator=403 admin=403
+GET    /api/v1/cities  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [public]
 GET    /api/v1/conversations/{id:guid}/messages  anon=401 beneficiary=404 coordinator=404 admin=404
 POST   /api/v1/conversations/{id:guid}/messages  anon=401 beneficiary=400 coordinator=400 admin=400
 POST   /api/v1/conversations/{id:guid}/report  anon=401 beneficiary=404 coordinator=404 admin=404

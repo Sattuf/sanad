@@ -37,6 +37,11 @@ public static class AdminEndpoints
         coord.MapGet("/verifications/history/{subjectId:guid}", async (Guid subjectId, ISender s) =>
             Results.Ok(await s.Send(new GetVerificationHistoryQuery(subjectId))));
 
+        // قائمة المدن الثابتة (ADR-0025)
+        coord.MapGet("/cities", async (ISender s) => Results.Ok(await s.Send(new GetCitiesForAdminQuery())));
+        coord.MapPost("/cities", async (CreateCityCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
+        coord.MapPut("/cities/{id:guid}", async (Guid id, UpdateCityCommand cmd, ISender s) => Results.Ok(await s.Send(cmd with { Id = id })));
+
         // دعوات الشيوخ بتحقق إداري مباشر (ADR-0025)
         coord.MapGet("/provider-invitations", async (ISender s) => Results.Ok(await s.Send(new GetProviderInvitationsQuery())));
         coord.MapPost("/provider-invitations", async (CreateProviderInvitationCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));

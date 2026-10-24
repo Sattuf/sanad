@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/geo.dart';
 import '../../core/platform_services.dart';
 import '../../core/session.dart';
 import '../../theme/theme.dart';
@@ -39,6 +40,17 @@ final directoryProvider = FutureProvider.autoDispose.family<DirectoryPage, Direc
 final directoryCitiesProvider = FutureProvider.autoDispose<List<String>>(
   (ref) async => [for (final c in await ref.read(apiProvider).get<List<dynamic>>('/api/v1/directory/cities', auth: false)) c as String],
 );
+
+/// القائمة الثابتة كاملة بإحداثيات تقريبية — لـ«مدينتي» (ADR-0025).
+final citiesProvider = FutureProvider.autoDispose<List<CityPoint>>(
+  (ref) async => [
+    for (final c in (await ref.read(apiProvider).get<List<dynamic>>('/api/v1/cities', auth: false)).cast<Map<String, dynamic>>())
+      (name: c['name'] as String, latitude: (c['latitude'] as num?)?.toDouble(), longitude: (c['longitude'] as num?)?.toDouble()),
+  ],
+);
+
+/// «مدينتي» محفوظة على الجهاز فقط، بالمفتاح نفسه في الويب.
+const myCityKey = 'sanad.myCity';
 
 final providerProfileProvider = FutureProvider.autoDispose.family<ProviderPublic, String>(
   (ref, id) async => ProviderPublic.fromJson(await ref.read(apiProvider).get<Map<String, dynamic>>('/api/v1/providers/$id', auth: false)),
@@ -87,7 +99,15 @@ class DirectoryScreen extends ConsumerStatefulWidget {
 
 class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
   final _q = TextEditingController();
-  late DirectoryQuery query = (q: '', track: widget.initialTrack, deliveryMode: '', city: '', gender: '', page: 1);
+  // «مدينتي» هي المدينة الافتراضية للبحث
+  late String? myCity = ref.read(prefsProvider).getString(myCityKey);
+  late DirectoryQuery query = (q: '', track: widget.initialTrack, deliveryMode: '', city: myCity ?? '', gender: '', page: 1);
+
+  void _chooseMyCity(String name) {
+    ref.read(prefsProvider).setString(myCityKey, name);
+    setState(() => myCity = name);
+    _set(city: name);
+  }
 
   @override
   void dispose() {
@@ -111,7 +131,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
     final t = context.t;
     final content = ref.watch(contentProvider);
     final result = ref.watch(directoryProvider(query));
-    final cities = ref.watch(directoryCitiesProvider).value ?? const <String>[];
+    final cities = {?myCity, ...?ref.watch(directoryCitiesProvider).value}.toList();
 
     return Scaffold(
       appBar: AppBar(),
@@ -122,6 +142,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
           children: [
             const DoorTabs(tabs: directoryDoorTabs, current: '/directory'),
             const PageHeader(title: 'الدليل', subtitle: 'جهات ومقدّمو خدمة موثّقون إدارياً. الترتيب من مطابقة بحثك وحالة التوثيق فقط — لا ترتيب مموَّل.'),
+            _MyCityBar(myCity: myCity, onChoose: _chooseMyCity),
             SanadCard(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -164,10 +185,10 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                     children: [
                       Expanded(
                         child: _Choice(
-                          key: ValueKey('directory-city-${cities.length}'),
+                          key: ValueKey('directory-city-${cities.length}-${query.city}'),
                           semantic: 'المدينة',
                           value: cities.contains(query.city) ? query.city : '',
-                          options: [('', 'كل المدن'), for (final c in cities) (c, c)],
+                          options: [('', 'كل المدن'), for (final c in cities) (c, c == myCity ? '$c (مدينتي)' : c)],
                           onChanged: (v) => _set(city: v),
                         ),
                       ),
@@ -234,6 +255,106 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                       ],
                     ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «مدينتي» (ADR-0025) — نظير MyCityBar في DirectoryPages.tsx: يختارها المستخدم أو يقترحها جهازه.
+class _MyCityBar extends ConsumerStatefulWidget {
+  const _MyCityBar({required this.myCity, required this.onChoose});
+  final String? myCity;
+  final ValueChanged<String> onChoose;
+
+  @override
+  ConsumerState<_MyCityBar> createState() => _MyCityBarState();
+}
+
+class _MyCityBarState extends ConsumerState<_MyCityBar> {
+  bool editing = false;
+  bool locating = false;
+  String? note;
+
+  void _choose(String name) {
+    setState(() => editing = false);
+    widget.onChoose(name);
+  }
+
+  Future<void> _suggest(List<CityPoint> cities) async {
+    setState(() {
+      locating = true;
+      note = null;
+    });
+    final pos = await ref.read(deviceLocationProvider)();
+    if (!mounted) return;
+    final found = pos == null ? null : nearestCity(pos.lat, pos.lng, cities);
+    setState(() {
+      locating = false;
+      if (found == null) {
+        note = pos == null ? 'لم نتمكن من معرفة موقعك — اختر مدينتك من القائمة.' : 'لم نجد مدينة قريبة منك في القائمة — اخترها يدوياً.';
+      }
+    });
+    if (found != null) _choose(found.name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    if (widget.myCity != null && !editing) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          children: [
+            Text('مدينتي: ', style: TextStyle(fontSize: 14, color: t.muted)),
+            Text(widget.myCity!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            TextButton(
+              key: const ValueKey('my-city-change'),
+              onPressed: () => setState(() => editing = true),
+              style: TextButton.styleFrom(foregroundColor: t.primary),
+              child: const Text('تغيير'),
+            ),
+          ],
+        ),
+      );
+    }
+    final cities = ref.watch(citiesProvider).value ?? const <CityPoint>[];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: SanadCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('في أي مدينة أنت؟', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('نعرض لك شيوخ مدينتك أولاً. يُحفظ اختيارك على جهازك فقط.', style: TextStyle(fontSize: 14, color: t.muted, height: 1.6)),
+            const SizedBox(height: 12),
+            _Choice(
+              key: ValueKey('my-city-${cities.length}'),
+              semantic: 'مدينتي',
+              value: '',
+              options: [('', 'اختر مدينتك'), for (final c in cities) (c.name, c.name)],
+              onChanged: (v) {
+                if (v.isNotEmpty) _choose(v);
+              },
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('my-city-locate'),
+              onPressed: locating || cities.isEmpty ? null : () => _suggest(cities),
+              icon: locating
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.my_location_rounded, size: 18),
+              label: const Text('اقترح من موقعي'),
+            ),
+            const SizedBox(height: 6),
+            Text('الاقتراح يُحسب على جهازك، ولا نرسل موقعك إلى أي مكان.', style: TextStyle(fontSize: 12, color: t.muted)),
+            if (note != null) ...[
+              const SizedBox(height: 6),
+              Text(note!, style: TextStyle(fontSize: 14, color: t.muted)),
+            ],
           ],
         ),
       ),
