@@ -14,7 +14,9 @@ public sealed class DirectoryTrustTests(ApiFixture fixture)
     public async Task Gender_and_city_filter_the_directory_and_the_badge_names_the_document_kind()
     {
         var p = await _api.PublishedPractitionerAsync(slots: 0);
+        // المدينة من القائمة الثابتة: يضيفها المنسق أولاً (ADR-0025)
         var city = $"مدينة-{Guid.NewGuid():N}"[..20];
+        await Ok(await _api.Client(await _api.CoordinatorAsync()).PostAsync("/api/v1/admin/cities", Body(new { name = city })));
         await EnsureSuccess(await _api.Client(p.Session).PutAsync("/api/v1/me/provider-profile", Body(new
         {
             displayName = "الراقية تجريبية",

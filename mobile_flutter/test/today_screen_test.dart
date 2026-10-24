@@ -9,6 +9,7 @@ import 'package:sanad/app/router.dart';
 import 'package:dio/dio.dart';
 import 'package:sanad/core/api.dart';
 import 'package:sanad/core/audio.dart';
+import 'package:sanad/core/geo.dart';
 import 'package:sanad/core/session.dart';
 import 'package:sanad/features/account/auth.dart';
 import 'package:sanad/core/platform_services.dart';
@@ -36,6 +37,7 @@ Future<SharedPreferences> pumpApp(
   FakeNativeSignIn? native,
   String? refreshToken,
   bool onboarded = true,
+  ({double lat, double lng})? deviceLocation,
 }) async {
   // سؤال البداية مُجاب افتراضياً؛ اختباره نفسه يمرّر onboarded: false
   SharedPreferences.setMockInitialValues({if (onboarded) 'sanad.onboarding.v1': 'skip', ...prefs});
@@ -73,6 +75,8 @@ Future<SharedPreferences> pumpApp(
         refreshTokenStoreProvider.overrideWithValue(device.refreshStore),
         initialRefreshTokenProvider.overrideWithValue(refreshToken),
         nativeSignInProvider.overrideWithValue(native ?? FakeNativeSignIn()),
+        // موقع وهمي: لا يُطلب إذن الموقع من الاختبارات أبداً
+        deviceLocationProvider.overrideWithValue(() async => deviceLocation),
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,

@@ -2,6 +2,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- تلاوات الآيات من خادم سند (تُحفظ على الجهاز بعد أول استماع) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- «اقترح مدينتي» في الدليل (ADR-0025): موقع تقريبي فقط بطلب المستخدم، يُقارن بالمدن على الجهاز ولا يُرسل -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- التذكير المحلي «وِرد اليوم»: يصل والتطبيق مغلق، ويُعاد جدولته بعد إعادة التشغيل -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

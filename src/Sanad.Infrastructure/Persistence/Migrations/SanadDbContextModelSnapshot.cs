@@ -542,6 +542,255 @@ namespace Sanad.Infrastructure.Persistence.Migrations
                     b.ToTable("ConsentRecords", (string)null);
                 });
 
+            modelBuilder.Entity("Sanad.Domain.Directory.DirectoryCity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("DirectoryCities", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5191bfe8-9893-bf85-5829-b3dbe2119dda"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 24.7136,
+                            Longitude = 46.6753,
+                            Name = "الرياض",
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Id = new Guid("c54e9839-29fb-a389-8115-1c33b0a29d94"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 21.485800000000001,
+                            Longitude = 39.192500000000003,
+                            Name = "جدة",
+                            SortOrder = 20
+                        },
+                        new
+                        {
+                            Id = new Guid("198e6507-5458-fe6e-0d59-af6ba30718a9"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 21.389099999999999,
+                            Longitude = 39.857900000000001,
+                            Name = "مكة المكرمة",
+                            SortOrder = 30
+                        },
+                        new
+                        {
+                            Id = new Guid("a390cb00-d559-df36-186a-b6d2fd5edfee"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 24.524699999999999,
+                            Longitude = 39.569200000000002,
+                            Name = "المدينة المنورة",
+                            SortOrder = 40
+                        },
+                        new
+                        {
+                            Id = new Guid("915855d3-b73e-9531-fb91-5ac75ae17bff"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 26.4207,
+                            Longitude = 50.088799999999999,
+                            Name = "الدمام",
+                            SortOrder = 50
+                        },
+                        new
+                        {
+                            Id = new Guid("d077cc0a-40c6-a7a1-0401-7cdf84a0eee8"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 26.217199999999998,
+                            Longitude = 50.197099999999999,
+                            Name = "الخبر",
+                            SortOrder = 60
+                        },
+                        new
+                        {
+                            Id = new Guid("dc91ecd9-cd0a-cdcf-93d6-0cdfe523f5fc"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 25.382999999999999,
+                            Longitude = 49.585999999999999,
+                            Name = "الأحساء",
+                            SortOrder = 70
+                        },
+                        new
+                        {
+                            Id = new Guid("4dd721fc-9131-9ae7-d1de-efd7ee663238"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 26.565000000000001,
+                            Longitude = 50.012999999999998,
+                            Name = "القطيف",
+                            SortOrder = 80
+                        },
+                        new
+                        {
+                            Id = new Guid("d5e41fde-eadf-fc11-7fba-0f4dd2dcb418"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 27.017399999999999,
+                            Longitude = 49.622500000000002,
+                            Name = "الجبيل",
+                            SortOrder = 90
+                        },
+                        new
+                        {
+                            Id = new Guid("2f498390-6e2e-6c9e-8f8a-236c23f9ae8a"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 21.270299999999999,
+                            Longitude = 40.415799999999997,
+                            Name = "الطائف",
+                            SortOrder = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("9bc74347-a8c5-81c6-e0b1-0b8a09ec4908"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 24.089500000000001,
+                            Longitude = 38.061799999999998,
+                            Name = "ينبع",
+                            SortOrder = 110
+                        },
+                        new
+                        {
+                            Id = new Guid("95632308-fa53-124f-3074-4d960338a924"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 28.383500000000002,
+                            Longitude = 36.566200000000002,
+                            Name = "تبوك",
+                            SortOrder = 120
+                        },
+                        new
+                        {
+                            Id = new Guid("91865328-1fe3-9fdc-8bd4-db7545c18b7d"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 26.326000000000001,
+                            Longitude = 43.975000000000001,
+                            Name = "بريدة",
+                            SortOrder = 130
+                        },
+                        new
+                        {
+                            Id = new Guid("6134555a-e7d8-a97f-5bc8-781f32a273bc"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 27.511399999999998,
+                            Longitude = 41.720799999999997,
+                            Name = "حائل",
+                            SortOrder = 140
+                        },
+                        new
+                        {
+                            Id = new Guid("763c6e59-09b8-4922-ce80-cea66d1d6aab"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 18.2164,
+                            Longitude = 42.505299999999998,
+                            Name = "أبها",
+                            SortOrder = 150
+                        },
+                        new
+                        {
+                            Id = new Guid("83e359f0-336a-5f39-3e05-c3b659eb07e7"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 18.300000000000001,
+                            Longitude = 42.7333,
+                            Name = "خميس مشيط",
+                            SortOrder = 160
+                        },
+                        new
+                        {
+                            Id = new Guid("8f0abce6-172d-8826-e7fc-ad243a0c305b"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 16.889199999999999,
+                            Longitude = 42.551099999999998,
+                            Name = "جازان",
+                            SortOrder = 170
+                        },
+                        new
+                        {
+                            Id = new Guid("3c7bf551-ed9e-996c-1d43-19674e766a98"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 17.4924,
+                            Longitude = 44.127699999999997,
+                            Name = "نجران",
+                            SortOrder = 180
+                        },
+                        new
+                        {
+                            Id = new Guid("b480ada8-b81a-36af-58b6-1b8b50a61828"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 20.012899999999998,
+                            Longitude = 41.467700000000001,
+                            Name = "الباحة",
+                            SortOrder = 190
+                        },
+                        new
+                        {
+                            Id = new Guid("ee0509b1-d976-1e34-1951-a0c010c24282"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 30.975300000000001,
+                            Longitude = 41.0381,
+                            Name = "عرعر",
+                            SortOrder = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("c22dfa85-eb7f-9821-79ef-290840ed9a20"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 10, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Latitude = 29.9697,
+                            Longitude = 40.206400000000002,
+                            Name = "سكاكا",
+                            SortOrder = 210
+                        });
+                });
+
             modelBuilder.Entity("Sanad.Domain.Directory.Organization", b =>
                 {
                     b.Property<Guid>("Id")

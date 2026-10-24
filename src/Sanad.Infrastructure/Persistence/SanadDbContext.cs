@@ -37,6 +37,7 @@ public sealed class SanadDbContext : IdentityDbContext<ApplicationUser, Applicat
     public DbSet<ServiceOffering> ServiceOfferings => Set<ServiceOffering>();
     public DbSet<VerificationRecord> VerificationRecords => Set<VerificationRecord>();
     public DbSet<ProviderInvitation> ProviderInvitations => Set<ProviderInvitation>();
+    public DbSet<DirectoryCity> DirectoryCities => Set<DirectoryCity>();
     public DbSet<AvailabilitySlot> AvailabilitySlots => Set<AvailabilitySlot>();
     public DbSet<BookingRequest> BookingRequests => Set<BookingRequest>();
     public DbSet<Conversation> Conversations => Set<Conversation>();

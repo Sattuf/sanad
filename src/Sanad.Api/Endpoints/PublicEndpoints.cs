@@ -27,6 +27,9 @@ public static class PublicEndpoints
             .AllowAnonymous().RequireRateLimiting("public");
         dir.MapGet("/directory/cities", async (ISender s) => Results.Ok(await s.Send(new GetDirectoryCitiesQuery())))
             .AllowAnonymous().RequireRateLimiting("public");
+        // القائمة الثابتة كاملة بإحداثيات تقريبية — لـ«مدينتي» واختيار المختص مدينته (ADR-0025)
+        dir.MapGet("/cities", async (ISender s) => Results.Ok(await s.Send(new GetCitiesQuery())))
+            .AllowAnonymous().RequireRateLimiting("public");
         dir.MapGet("/directory/transparency", async (ISender s) => Results.Ok(await s.Send(new GetVerificationTransparencyQuery())))
             .AllowAnonymous().RequireRateLimiting("public");
         dir.MapGet("/providers/compare", async (string ids, ISender s) =>

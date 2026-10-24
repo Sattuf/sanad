@@ -19,6 +19,7 @@ Future<void> wipeLocalData(WidgetRef ref) async {
   final prefs = ref.read(prefsProvider);
   await prefs.remove('sanad.companion.v1');
   await prefs.remove('sanad.onboarding.v1'); // سؤال البداية يعود كأول فتح
+  await prefs.remove('sanad.myCity');
   ref.invalidate(companionProvider);
   // عدّاد الورد اليومي واختيار القارئ وحجم الخط — تقدّم وتفضيلات تكشف الاستخدام أيضاً
   for (final key in prefs.getKeys().where((k) => k.startsWith('sanad.ruqyah.progress.') || k == 'sanad.ruqyah.reciter' || k == 'sanad.ruqyah.fontScale').toList()) {

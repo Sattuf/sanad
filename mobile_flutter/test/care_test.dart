@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sanad/core/format.dart';
 
-import 'today_screen_test.dart' show FakeServer, jsonBody, pumpApp, reveal;
+import 'today_screen_test.dart' show FakeServer, jsonBody, pumpApp, reveal, toTop;
 
 // الأسابيع 7–9: الدليل والحجز والمحادثة والتوصيات والإشعارات، بخادم وهمي (لا طلب يخرج من الاختبارات).
 
@@ -103,21 +103,25 @@ void main() {
       await pumpApp(tester, location: '/directory', server: server);
 
       expect(find.text('الدليل'), findsOneWidget);
-      expect(find.text('2 نتيجة'), findsOneWidget);
+      // بطاقة «في أي مدينة أنت؟» أعلى الدليل تدفع النتائج للأسفل
+      await reveal(tester, find.text('2 نتيجة'));
+      await reveal(tester, find.text('ضمن: جمعية النور'));
       expect(find.text('الشيخ عبدالله'), findsOneWidget);
-      expect(find.text('ضمن: جمعية النور'), findsOneWidget);
-      expect(find.text('موثّق إدارياً'), findsNWidgets(2));
-      expect(find.text('جهة'), findsOneWidget);
+      await reveal(tester, find.text('جهة'));
+      expect(find.text('موثّق إدارياً'), findsWidgets);
       final first = server.calls('GET /api/v1/directory').single;
       expect(first.uri.queryParameters, {'pageSize': '12'});
       expect(first.headers.containsKey('Authorization'), isFalse);
 
+      await toTop(tester);
       await tester.enterText(find.byKey(const ValueKey('directory-q')), 'جمعية');
+      await reveal(tester, find.byKey(const ValueKey('directory-search')));
       await tester.tap(find.byKey(const ValueKey('directory-search')));
       await tester.pumpAndSettle();
       expect(server.calls('GET /api/v1/directory').last.uri.queryParameters['q'], 'جمعية');
-      expect(find.text('1 نتيجة'), findsOneWidget);
+      await reveal(tester, find.text('1 نتيجة'));
 
+      await reveal(tester, find.text('كل المسارات'));
       await tester.tap(find.text('كل المسارات'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('دعوي وإرشادي').last);
@@ -135,14 +139,16 @@ void main() {
         });
       await pumpApp(tester, location: '/directory', server: server);
 
+      await reveal(tester, find.text('راقٍ أو راقية'));
       await tester.tap(find.text('راقٍ أو راقية'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('راقية — للنساء').last);
       await tester.pumpAndSettle();
       expect(server.calls('GET /api/v1/directory').last.uri.queryParameters['gender'], 'Female');
-      expect(find.text('الراقية أم محمد'), findsOneWidget);
+      await reveal(tester, find.text('الراقية أم محمد'));
       expect(find.text('راقية'), findsOneWidget);
 
+      await reveal(tester, find.text('كل المدن'));
       await tester.tap(find.text('كل المدن'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('جدة').last);
@@ -150,10 +156,34 @@ void main() {
       expect(server.calls('GET /api/v1/directory').last.uri.queryParameters, {'gender': 'Female', 'city': 'جدة', 'pageSize': '12'});
     });
 
+    testWidgets('«مدينتي» من موقع الجهاز: تُقترح محلياً وتُحفظ، وتصير مدينة البحث الافتراضية', (tester) async {
+      final server = FakeServer()
+        ..json('GET /api/v1/cities', [
+          {'id': 'c1', 'name': 'الرياض', 'latitude': 24.7136, 'longitude': 46.6753},
+          {'id': 'c2', 'name': 'جدة', 'latitude': 21.4858, 'longitude': 39.1925},
+        ])
+        ..json('GET /api/v1/directory', {'items': [], 'page': 1, 'pageSize': 12, 'total': 0});
+      final prefs = await pumpApp(tester, location: '/directory', server: server, deviceLocation: (lat: 21.55, lng: 39.17));
+
+      expect(find.text('في أي مدينة أنت؟'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('my-city-locate')));
+      await tester.pumpAndSettle();
+      expect(prefs.getString('sanad.myCity'), 'جدة');
+      expect(find.text('في أي مدينة أنت؟'), findsNothing);
+      expect(server.calls('GET /api/v1/directory').last.uri.queryParameters['city'], 'جدة');
+      // الموقع لا يُرسل للخادم: لا طلب يحمل الإحداثيات
+      expect(server.calls('GET /api/v1/directory').every((r) => !r.uri.toString().contains('39.17')), isTrue);
+
+      // عند الفتح التالي تبدأ بمدينتي مباشرة
+      await pumpApp(tester, location: '/directory', server: server, prefs: {'sanad.myCity': 'جدة'});
+      expect(find.text('في أي مدينة أنت؟'), findsNothing);
+      expect(server.calls('GET /api/v1/directory').last.uri.queryParameters['city'], 'جدة');
+    });
+
     testWidgets('لا نتائج: حالة فارغة بنص الويب', (tester) async {
       final server = FakeServer()..json('GET /api/v1/directory', {'items': [], 'page': 1, 'pageSize': 12, 'total': 0});
       await pumpApp(tester, location: '/directory', server: server);
-      expect(find.text('لا نتائج مطابقة بعد'), findsOneWidget);
+      await reveal(tester, find.text('لا نتائج مطابقة بعد'));
     });
 
     testWidgets('صفحة المختص: النطاق والحدود والخدمات، والحجز بلا جلسة يفتح الدخول', (tester) async {

@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useMe } from "../../api/hooks";
-import type { DirectoryItem, OrganizationPublic, Paged, ProviderPublic, VerificationBadge as Badge_ } from "@sanad/shared/api/types";
+import type { City, DirectoryItem, OrganizationPublic, Paged, ProviderPublic, VerificationBadge as Badge_ } from "@sanad/shared/api/types";
 import { formatDate } from "@sanad/shared/lib/format";
+import { nearestCity } from "@sanad/shared/lib/geo";
+import { readJson, writeJson } from "../../lib/safeStorage";
 import { VerificationBadge } from "../../components/safety";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Loading, PageHeader, Select } from "../../components/ui";
 
@@ -14,11 +16,16 @@ export function DirectoryPage() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const page = Number(params.get("page") ?? "1");
+  const [myCity, setMyCity] = useState(() => readJson<string | null>(MY_CITY_KEY, null));
+  // «مدينتي» هي المدينة الافتراضية، و«كل المدن» يُحفظ في الرابط صراحة (city=)
+  const city = params.has("city") ? (params.get("city") ?? "") : (myCity ?? "");
   const query = new URLSearchParams(params);
+  if (city) query.set("city", city);
+  else query.delete("city");
   query.set("pageSize", "12");
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["directory", params.toString()],
+    queryKey: ["directory", query.toString()],
     queryFn: () => api.get<Paged<DirectoryItem>>(`/api/v1/directory?${query.toString()}`, { auth: false }),
     placeholderData: keepPreviousData,
   });
@@ -31,15 +38,25 @@ export function DirectoryPage() {
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
+    if (value || key === "city") next.set(key, value);
     else next.delete(key);
     next.delete("page");
     setParams(next);
   };
+  const chooseMyCity = (name: string) => {
+    writeJson(MY_CITY_KEY, name);
+    setMyCity(name);
+    const next = new URLSearchParams(params);
+    next.delete("city");
+    next.delete("page");
+    setParams(next);
+  };
+  const cityOptions = [...new Set([...(myCity ? [myCity] : []), ...(cities ?? [])])];
 
   return (
     <div>
       <PageHeader title="الدليل" subtitle="جهات ومقدّمو خدمة موثّقون إدارياً. الترتيب من مطابقة بحثك وحالة التوثيق فقط — لا ترتيب مموَّل." />
+      <MyCityBar myCity={myCity} onChoose={chooseMyCity} />
       <form
         className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]"
         onSubmit={(e) => {
@@ -61,9 +78,9 @@ export function DirectoryPage() {
           <option value="Remote">{t("deliveryMode.Remote")}</option>
           <option value="InPerson">{t("deliveryMode.InPerson")}</option>
         </Select>
-        <Select aria-label="المدينة" value={params.get("city") ?? ""} onChange={(e) => setParam("city", e.target.value)}>
+        <Select aria-label="المدينة" value={city} onChange={(e) => setParam("city", e.target.value)}>
           <option value="">كل المدن</option>
-          {cities?.map((c) => <option key={c} value={c}>{c}</option>)}
+          {cityOptions.map((c) => <option key={c} value={c}>{c === myCity ? `${c} (مدينتي)` : c}</option>)}
         </Select>
         <Select aria-label="راقٍ أو راقية" value={params.get("gender") ?? ""} onChange={(e) => setParam("gender", e.target.value)}>
           <option value="">راقٍ أو راقية</option>
@@ -93,6 +110,65 @@ export function DirectoryPage() {
         )}
       </div>
     </div>
+  );
+}
+
+const MY_CITY_KEY = "sanad.myCity";
+
+/**
+ * «مدينتي» (ADR-0025): يختارها المستخدم مرة، أو يقترحها جهازه من موقعه التقريبي.
+ * الموقع يُقرأ بإذنه ويُقارن بالقائمة على الجهاز نفسه — لا يُرسل لأي خادم.
+ */
+function MyCityBar({ myCity, onChoose }: { myCity: string | null; onChoose: (name: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const { data: cities } = useQuery({ queryKey: ["cities"], queryFn: () => api.get<City[]>("/api/v1/cities", { auth: false }), staleTime: 10 * 60_000 });
+
+  if (myCity && !editing) {
+    return (
+      <p className="mb-3 text-sm text-muted">
+        مدينتي: <strong className="text-text">{myCity}</strong> ·{" "}
+        <button type="button" className="font-semibold text-primary" onClick={() => setEditing(true)}>تغيير</button>
+      </p>
+    );
+  }
+
+  const suggest = () => {
+    setNote(null);
+    if (!("geolocation" in navigator) || !cities) return setNote("اختر مدينتك من القائمة.");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const found = nearestCity(pos.coords.latitude, pos.coords.longitude, cities);
+        if (found) {
+          onChoose(found.name);
+          setEditing(false);
+        } else setNote("لم نجد مدينة قريبة منك في القائمة — اخترها يدوياً.");
+      },
+      () => {
+        setLocating(false);
+        setNote("لم نتمكن من معرفة موقعك — اختر مدينتك من القائمة.");
+      },
+      { enableHighAccuracy: false, maximumAge: 30 * 60_000, timeout: 15_000 },
+    );
+  };
+
+  return (
+    <Card className="mb-4">
+      <h2 className="font-bold">في أي مدينة أنت؟</h2>
+      <p className="mt-1 text-sm text-muted">نعرض لك شيوخ مدينتك أولاً. يُحفظ اختيارك على جهازك فقط.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Select aria-label="مدينتي" value={myCity ?? ""} onChange={(e) => { if (e.target.value) { onChoose(e.target.value); setEditing(false); } }} className="w-auto">
+          <option value="">اختر مدينتك</option>
+          {cities?.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+        </Select>
+        <Button variant="secondary" busy={locating} onClick={suggest}>اقترح من موقعي</Button>
+      </div>
+      <p className="mt-2 text-xs text-muted">الاقتراح يُحسب على جهازك، ولا نرسل موقعك إلى أي مكان.</p>
+      {note && <p className="mt-2 text-sm text-muted" role="status">{note}</p>}
+    </Card>
   );
 }
 

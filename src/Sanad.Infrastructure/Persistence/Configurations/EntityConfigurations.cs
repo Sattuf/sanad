@@ -96,6 +96,37 @@ public sealed class VerificationRecordConfiguration : IEntityTypeConfiguration<V
     }
 }
 
+public sealed class DirectoryCityConfiguration : IEntityTypeConfiguration<DirectoryCity>
+{
+    // قائمة البداية (ADR-0025) — مراكز تقريبية تكفي لاقتراح أقرب مدينة؛ الإدارة تضيف وتعدّل من «المدن».
+    private static readonly (string Name, double Lat, double Lng)[] Initial =
+    [
+        ("الرياض", 24.7136, 46.6753), ("جدة", 21.4858, 39.1925), ("مكة المكرمة", 21.3891, 39.8579),
+        ("المدينة المنورة", 24.5247, 39.5692), ("الدمام", 26.4207, 50.0888), ("الخبر", 26.2172, 50.1971),
+        ("الأحساء", 25.3830, 49.5860), ("القطيف", 26.5650, 50.0130), ("الجبيل", 27.0174, 49.6225),
+        ("الطائف", 21.2703, 40.4158), ("ينبع", 24.0895, 38.0618), ("تبوك", 28.3835, 36.5662),
+        ("بريدة", 26.3260, 43.9750), ("حائل", 27.5114, 41.7208), ("أبها", 18.2164, 42.5053),
+        ("خميس مشيط", 18.3000, 42.7333), ("جازان", 16.8892, 42.5511), ("نجران", 17.4924, 44.1277),
+        ("الباحة", 20.0129, 41.4677), ("عرعر", 30.9753, 41.0381), ("سكاكا", 29.9697, 40.2064),
+    ];
+
+    /// <summary>معرّف ثابت من الاسم، فيبقى صف البداية نفسه في كل ترحيل.</summary>
+    private static Guid StableId(string name) => new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes("city:" + name)));
+
+    public void Configure(EntityTypeBuilder<DirectoryCity> b)
+    {
+        b.ToTable("DirectoryCities");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => x.Name).IsUnique();
+        b.HasData(Initial.Select((c, i) => new
+        {
+            Id = StableId(c.Name), c.Name, Latitude = (double?)c.Lat, Longitude = (double?)c.Lng, IsActive = true, SortOrder = (i + 1) * 10,
+            CreatedAtUtc = new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero), UpdatedAtUtc = (DateTimeOffset?)null,
+        }));
+    }
+}
+
 public sealed class ProviderInvitationConfiguration : IEntityTypeConfiguration<ProviderInvitation>
 {
     public void Configure(EntityTypeBuilder<ProviderInvitation> b)

@@ -12,6 +12,8 @@
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>لفتح «مذكّرتي» المشفّرة بوجهك بدل الرمز. لا تغادر بصمتك جهازك.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>لاقتراح أقرب مدينة لك في دليل الرقاة. يُحسب على جهازك، ولا يُرسل موقعك إلى أي مكان.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Sanad</string>
 	<key>CFBundleExecutable</key>

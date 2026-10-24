@@ -62,7 +62,7 @@ export function PrivacyModePage() {
               onClick={async () => {
                 useJournal.getState().lock();
                 vault.destroy();
-                ["sanad.companion.v1", "sanad.discreet", "sanad.onboarding.v1"].forEach(removeKey);
+                ["sanad.companion.v1", "sanad.discreet", "sanad.onboarding.v1", "sanad.myCity"].forEach(removeKey);
                 if ("caches" in window) await caches.delete("sanad-audio-v1").catch(() => undefined);
                 setWiped(true);
                 setTimeout(() => location.assign("/"), 800);
