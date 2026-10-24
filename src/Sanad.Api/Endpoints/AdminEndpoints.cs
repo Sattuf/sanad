@@ -37,6 +37,12 @@ public static class AdminEndpoints
         coord.MapGet("/verifications/history/{subjectId:guid}", async (Guid subjectId, ISender s) =>
             Results.Ok(await s.Send(new GetVerificationHistoryQuery(subjectId))));
 
+        // دعوات الشيوخ بتحقق إداري مباشر (ADR-0025)
+        coord.MapGet("/provider-invitations", async (ISender s) => Results.Ok(await s.Send(new GetProviderInvitationsQuery())));
+        coord.MapPost("/provider-invitations", async (CreateProviderInvitationCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
+        coord.MapPost("/provider-invitations/{id:guid}/revoke", async (Guid id, ISender s) =>
+            Results.Ok(await s.Send(new RevokeProviderInvitationCommand(id))));
+
         coord.MapGet("/providers", async (ISender s) => Results.Ok(await s.Send(new ListProvidersForAdminQuery())));
         coord.MapPost("/profiles/{id:guid}/suspend", async (Guid id, ReasonRequest req, ISender s) =>
         {

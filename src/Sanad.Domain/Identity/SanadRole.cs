@@ -29,6 +29,11 @@ public static class SanadRoles
     };
 
     /// <summary>
+    /// أدوار يُفرض عليها التحقق الثنائي عند الدخول: الإدارية الحساسة، والمختص لأن ملفه منشور للعموم وانتحاله ضرر مباشر (ADR-0025).
+    /// </summary>
+    public static readonly IReadOnlySet<SanadRole> RequiresMfa = new HashSet<SanadRole>(Sensitive) { SanadRole.Practitioner };
+
+    /// <summary>
     /// أدوار يجوز منحها عبر واجهة إدارة الأدوار. SystemAdmin لا يُمنح من التطبيق إطلاقاً،
     /// وPractitioner لا يُمنح إلا عبر اعتماد طلب الترقية — راجع references/10-frontend-architecture.md §10.9.
     /// </summary>

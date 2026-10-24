@@ -66,6 +66,32 @@ public sealed class VerificationRecord : BaseEntity, IAggregateRoot
         return record;
     }
 
+    /// <summary>
+    /// توثيق معتمد من دعوة إدارية مقبولة (ADR-0025): المنسق منشئ الدعوة هو المعتمِد، بلا مستند، لسنة واحدة.
+    /// </summary>
+    public static VerificationRecord FromAcceptedInvitation(ProviderInvitation invitation, Guid applicantUserId, DateTimeOffset nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(invitation);
+        if (!invitation.IsOpen(nowUtc)) throw new DomainException("رمز الدعوة غير صالح أو منتهٍ.", "invalid_invitation");
+        var record = new VerificationRecord
+        {
+            SubjectId = Guid.NewGuid(),
+            SubjectType = VerificationSubjectType.ProviderProfile,
+            ApplicantUserId = Guard.NotEmpty(applicantUserId, "المستخدم"),
+            DeclaredPractitionerType = invitation.PractitionerType,
+            DeclaredTitle = invitation.DeclaredTitle,
+            DocumentType = VerificationDocumentTypes.AdministrativeCheck,
+            IssuingAuthority = "إدارة سند — تحقق مباشر",
+            SubmittedAtUtc = nowUtc,
+            Status = VerificationStatus.Approved,
+            ReviewedByCoordinatorId = invitation.CreatedByUserId,
+            LastCheckedAtUtc = nowUtc,
+            ExpiresAtUtc = nowUtc.AddYears(1),
+        };
+        record.Raise(new VerificationDecidedEvent(record.Id, record.SubjectId, applicantUserId, record.Status));
+        return record;
+    }
+
     public static VerificationRecord RequestForOrganization(
         Guid organizationId, string documentType, string issuingAuthority, string? verificationSourceUrl,
         Guid? documentFileId, DateTimeOffset nowUtc)
@@ -86,7 +112,8 @@ public sealed class VerificationRecord : BaseEntity, IAggregateRoot
 
     /// <summary>هل نوع المستند المرفوع يطابق نوع الممارسة المُعلَن؟ (طلبات الجهات لا تحمل نوع ممارسة)</summary>
     public bool DocumentMatchesDeclaredType() =>
-        DeclaredPractitionerType is not { } type || VerificationDocumentTypes.Matches(type, DocumentType);
+        DeclaredPractitionerType is not { } type || DocumentType == VerificationDocumentTypes.AdministrativeCheck ||
+        VerificationDocumentTypes.Matches(type, DocumentType);
 
     public void Approve(Guid coordinatorId, bool conditional, DateTimeOffset expiresAtUtc, DateTimeOffset nowUtc)
     {

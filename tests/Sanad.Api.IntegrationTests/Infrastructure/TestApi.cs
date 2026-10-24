@@ -149,8 +149,8 @@ public sealed class TestApi(SanadApiFactory factory)
             expiresAtUtc = DateTimeOffset.UtcNow.AddYears(1),
         })));
 
-        // منح الدور يبطل الجلسات القائمة — دخول جديد
-        var session = ToSession(await Ok(await Client().PostAsync("/api/v1/auth/login/email", Body(new { email, password = "Strong-Pass-123" }))));
+        // منح الدور يبطل الجلسات القائمة — دخول جديد، والتحقق الثنائي إلزامي للمختص (ADR-0025)
+        var session = await CompleteMfaSetupAsync(await Ok(await Client().PostAsync("/api/v1/auth/login/email", Body(new { email, password = "Strong-Pass-123" }))));
         var practitioner = Client(session);
         await EnsureSuccess(await practitioner.PutAsync("/api/v1/me/provider-profile", Body(new
         {
@@ -162,6 +162,7 @@ public sealed class TestApi(SanadApiFactory factory)
             city = "الرياض",
             professionalBoundariesNote = "الرقية دعاء وسبب، والشفاء بيد الله وحده",
         })));
+        await EnsureSuccess(await practitioner.PostAsync("/api/v1/me/provider-profile/charter", Body(new { version = 1 })));
         await EnsureSuccess(await practitioner.PostAsync("/api/v1/me/provider-profile/publish", null));
         var profile = await Ok(await practitioner.GetAsync("/api/v1/me/provider-profile"));
         var offering = await Ok(await practitioner.PostAsync("/api/v1/me/provider-profile/offerings", Body(new

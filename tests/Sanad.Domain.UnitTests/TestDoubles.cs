@@ -36,6 +36,7 @@ internal static class Builders
         var v = ApprovedUpgrade(userId: userId);
         var p = ProviderProfile.CreateFromApprovedUpgrade(v, "د. اختبار", Now);
         p.UpdateProfile("د. اختبار", "استشاري", "استشارات إدارية وتوجيه", ["ar"], ServiceDeliveryMode.Remote, null, "لا تشخيص عبر المنصة", Policy);
+        p.AcceptCharter(ProviderCharter.CurrentVersion, Now);
         p.Publish(v, Now);
         return p;
     }

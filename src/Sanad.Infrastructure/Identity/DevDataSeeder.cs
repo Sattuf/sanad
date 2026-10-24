@@ -100,6 +100,7 @@ public sealed class DevDataSeeder(IServiceScopeFactory scopes, IHostEnvironment 
         var profile = ProviderProfile.CreateFromApprovedUpgrade(verification, user.DisplayName, now);
         profile.UpdateProfile(user.DisplayName, title, scope, ["ar"], ServiceDeliveryMode.Both, "الرياض", boundaries, policy, ProviderGender.Male);
         profile.AttachToOrganization(organizationId);
+        profile.AcceptCharter(ProviderCharter.CurrentVersion, now);
         profile.Publish(verification, now);
         await users.AddToRoleAsync(user, SanadRoles.Practitioner);
 

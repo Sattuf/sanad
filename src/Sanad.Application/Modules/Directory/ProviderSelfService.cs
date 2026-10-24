@@ -18,7 +18,7 @@ public sealed record ServiceOfferingDto(Guid Id, string Category, string Descrip
 public sealed record MyProviderProfileDto(Guid Id, string DisplayName, string DeclaredTitle, string PractitionerType, string PracticeScope,
     IReadOnlyList<string> Languages, string DeliveryMode, string? City, string ProfessionalBoundariesNote, string Status,
     string? SuspensionReasonCode, bool IsProfileComplete, VerificationBadgeDto Verification, IReadOnlyList<ServiceOfferingDto> Offerings,
-    string? Gender = null);
+    string? Gender = null, int? CharterAcceptedVersion = null, int CurrentCharterVersion = ProviderCharter.CurrentVersion);
 
 [RequireRoles(SanadRoles.Practitioner)]
 public sealed record GetMyProviderProfileQuery : IQuery<MyProviderProfileDto>;
@@ -33,7 +33,7 @@ public sealed class GetMyProviderProfileQueryHandler(IApplicationDbContext db, A
         var offerings = await db.ServiceOfferings.AsNoTracking().Where(o => o.ProviderProfileId == p.Id).OrderBy(o => o.Category).ToListAsync(cancellationToken);
         return new MyProviderProfileDto(p.Id, p.DisplayName, p.DeclaredTitle, p.Type.ToString(), p.PracticeScope, p.Languages,
             p.DeliveryMode.ToString(), p.City, p.ProfessionalBoundariesNote, p.Status.ToString(), p.SuspensionReasonCode, p.IsProfileComplete,
-            DirectoryMapping.Badge(v), offerings.Select(ToDto).ToList(), p.Gender?.ToString());
+            DirectoryMapping.Badge(v), offerings.Select(ToDto).ToList(), p.Gender?.ToString(), p.CharterAcceptedVersion);
     }
 
     internal static ServiceOfferingDto ToDto(ServiceOffering o) =>
@@ -70,6 +70,23 @@ public sealed class UpdateMyProviderProfileCommandHandler(IApplicationDbContext 
             request.City, request.ProfessionalBoundariesNote, policy, request.Gender);
         await db.SaveChangesAsync(cancellationToken);
         await cache.InvalidateAsync(CacheKeys.DirectoryPrefix, cancellationToken);
+        return Unit.Value;
+    }
+}
+
+/// <summary>الموافقة على ميثاق سند (ADR-0025) — شرط للنشر، وتُطلب مجدداً إن تغيّرت نسخته.</summary>
+[RequireRoles(SanadRoles.Practitioner)]
+public sealed record AcceptProviderCharterCommand(int Version) : ICommand<Unit>;
+
+public sealed class AcceptProviderCharterCommandHandler(IApplicationDbContext db, AccessContext access, IDateTime clock, IAuditLogger audit)
+    : IRequestHandler<AcceptProviderCharterCommand, Unit>
+{
+    public async Task<Unit> Handle(AcceptProviderCharterCommand request, CancellationToken cancellationToken)
+    {
+        var p = await access.RequireCurrentProviderAsync(cancellationToken);
+        p.AcceptCharter(request.Version, clock.UtcNow);
+        await db.SaveChangesAsync(cancellationToken);
+        await audit.LogAsync("Directory.ProviderCharterAccepted", "ProviderProfile", p.Id, new { request.Version }, ct: cancellationToken);
         return Unit.Value;
     }
 }

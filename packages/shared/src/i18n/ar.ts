@@ -65,7 +65,14 @@ export const ar = {
     ShariaIjazah: "إجازة شرعية",
     ShariaEndorsement: "تزكية من جهة شرعية معروفة",
     OrganizationRegistration: "سجل/ترخيص جهة",
+    AdministrativeCheck: "تحقق إداري مباشر",
   },
+  verificationMethod: {
+    InPersonInterview: "مقابلة حضورية",
+    PhoneInterview: "مقابلة هاتفية",
+    PersonalEndorsement: "تزكية من شخص تعرفه الإدارة",
+  },
+  invitationStatus: { Pending: "بانتظار القبول", Accepted: "قُبلت", Revoked: "أُلغيت", Expired: "انتهت" },
   reportCategory: {
     Impersonation: "انتحال صفة",
     FinancialExploitation: "استغلال مالي",

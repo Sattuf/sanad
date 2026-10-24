@@ -96,6 +96,24 @@ public sealed class VerificationRecordConfiguration : IEntityTypeConfiguration<V
     }
 }
 
+public sealed class ProviderInvitationConfiguration : IEntityTypeConfiguration<ProviderInvitation>
+{
+    public void Configure(EntityTypeBuilder<ProviderInvitation> b)
+    {
+        b.ToTable("ProviderInvitations");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.PractitionerType).HasConversion<string>().HasMaxLength(40);
+        b.Property(x => x.Method).HasConversion<string>().HasMaxLength(40);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.DisplayName).HasMaxLength(150).IsRequired();
+        b.Property(x => x.DeclaredTitle).HasMaxLength(200).IsRequired();
+        b.Property(x => x.VerificationNote).HasMaxLength(1000).IsRequired();
+        b.Property(x => x.CodeHash).HasMaxLength(128).IsRequired();
+        b.HasIndex(x => x.CodeHash).IsUnique();
+        b.HasIndex(x => new { x.Status, x.CreatedAtUtc });
+    }
+}
+
 public sealed class AvailabilitySlotConfiguration : IEntityTypeConfiguration<AvailabilitySlot>
 {
     public void Configure(EntityTypeBuilder<AvailabilitySlot> b)

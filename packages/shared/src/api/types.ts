@@ -14,7 +14,17 @@ export type OrganizationTrack = "WaqfFree" | "DawahGuidance" | "IndependentConsu
 export type DeliveryMode = "InPerson" | "Remote" | "Both";
 export type ProviderGender = "Male" | "Female";
 /** فئة المستند المعتمد في التوثيق — بلا جهة إصداره. */
-export type VerificationDocumentType = "ShariaIjazah" | "ShariaEndorsement" | "OrganizationRegistration";
+export type VerificationDocumentType = "ShariaIjazah" | "ShariaEndorsement" | "OrganizationRegistration" | "AdministrativeCheck";
+/** كيف تحققت الإدارة من الشيخ بنفسها، بدل المستند (ADR-0025). */
+export type AdministrativeVerificationMethod = "InPersonInterview" | "PhoneInterview" | "PersonalEndorsement";
+
+export interface ProviderInvitation {
+  id: string; displayName: string; declaredTitle: string; practitionerType: PractitionerType; method: AdministrativeVerificationMethod;
+  verificationNote: string; status: "Pending" | "Accepted" | "Revoked"; createdAtUtc: string; expiresAtUtc: string; isExpired: boolean;
+  acceptedAtUtc: string | null;
+}
+/** الرمز يُعاد مرة واحدة عند الإنشاء فقط. */
+export interface CreatedProviderInvitation { invitation: ProviderInvitation; code: string }
 export type AudioCategory = "QuranRecitation" | "Dua" | "Adhkar";
 export type ConsentType = "TermsOfService" | "PrivacyPolicy" | "SensitiveDataProcessing" | "MarketingCommunication";
 export type ReportCategory = "Impersonation" | "FinancialExploitation" | "Harassment" | "UnauthorizedClaim" | "PrivacyViolation" | "Other";
@@ -154,6 +164,8 @@ export interface MyProviderProfile {
   id: string; displayName: string; declaredTitle: string; practitionerType: PractitionerType; practiceScope: string; languages: string[];
   deliveryMode: DeliveryMode; city: string | null; professionalBoundariesNote: string; status: string; suspensionReasonCode: string | null;
   isProfileComplete: boolean; verification: VerificationBadge; offerings: ServiceOffering[]; gender?: ProviderGender | null;
+  /** نسخة الميثاق التي وافق عليها، والنسخة الحالية — النشر يشترط تطابقهما (ADR-0025) */
+  charterAcceptedVersion?: number | null; currentCharterVersion?: number;
 }
 
 export interface OrganizationAdmin {

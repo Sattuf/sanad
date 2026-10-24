@@ -30,6 +30,9 @@ POST   /api/v1/admin/organizations/{id:guid}/suspend  anon=401 beneficiary=403 c
 POST   /api/v1/admin/profiles/{id:guid}/lift-suspension  anon=401 beneficiary=403 coordinator=404 admin=403
 POST   /api/v1/admin/profiles/{id:guid}/organization  anon=401 beneficiary=403 coordinator=404 admin=403
 POST   /api/v1/admin/profiles/{id:guid}/suspend  anon=401 beneficiary=403 coordinator=400 admin=403
+GET    /api/v1/admin/provider-invitations  anon=401 beneficiary=403 coordinator=2xx admin=403
+POST   /api/v1/admin/provider-invitations  anon=401 beneficiary=403 coordinator=400 admin=403
+POST   /api/v1/admin/provider-invitations/{id:guid}/revoke  anon=401 beneficiary=403 coordinator=404 admin=403
 GET    /api/v1/admin/providers  anon=401 beneficiary=403 coordinator=2xx admin=403
 GET    /api/v1/admin/reports  anon=401 beneficiary=403 coordinator=2xx admin=403
 GET    /api/v1/admin/reports/{id:guid}  anon=401 beneficiary=403 coordinator=404 admin=403
@@ -117,9 +120,11 @@ DELETE /api/v1/me/favorites/{trackId:guid}  anon=401 beneficiary=2xx coordinator
 GET    /api/v1/me/notifications  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
 POST   /api/v1/me/notifications/read-all  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
 PATCH  /api/v1/me/privacy-preferences  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
+POST   /api/v1/me/provider-invitation/accept  anon=401 beneficiary=400 coordinator=400 admin=400
 GET    /api/v1/me/provider-profile/  anon=401 beneficiary=403 coordinator=403 admin=403
 PUT    /api/v1/me/provider-profile/  anon=401 beneficiary=403 coordinator=403 admin=403
 GET    /api/v1/me/provider-profile/bookings  anon=401 beneficiary=403 coordinator=403 admin=403
+POST   /api/v1/me/provider-profile/charter  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/me/provider-profile/offerings  anon=401 beneficiary=403 coordinator=403 admin=403
 PUT    /api/v1/me/provider-profile/offerings/{id:guid}  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/me/provider-profile/publish  anon=401 beneficiary=403 coordinator=403 admin=403

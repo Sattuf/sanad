@@ -116,6 +116,51 @@ public class VerificationTests
     }
 
     [Fact]
+    public void No_publication_before_accepting_the_current_charter()
+    {
+        var v = ApprovedUpgrade();
+        var p = ProviderProfile.CreateFromApprovedUpgrade(v, "مختص", Now);
+        p.UpdateProfile("مختص", "لقب", "نطاق", ["ar"], ServiceDeliveryMode.Both, null, "حدود", Policy);
+        var act = () => p.Publish(v, Now);
+        act.Should().Throw<DomainException>().Which.Code.Should().Be("charter_required");
+
+        var outdated = () => p.AcceptCharter(ProviderCharter.CurrentVersion - 1, Now);
+        outdated.Should().Throw<DomainException>().Which.Code.Should().Be("charter_outdated");
+
+        p.AcceptCharter(ProviderCharter.CurrentVersion, Now);
+        p.Publish(v, Now);
+        p.Status.Should().Be(PublicationStatus.Published);
+    }
+
+    [Fact]
+    public void Invitation_yields_a_one_year_administrative_approval_and_cannot_be_reused_or_self_accepted()
+    {
+        var coordinator = Guid.NewGuid();
+        var inv = ProviderInvitation.Create(coordinator, PractitionerType.ReligiousPractitioner, "الشيخ سالم", "راقٍ شرعي",
+            AdministrativeVerificationMethod.InPersonInterview, "قابلته في المسجد بتزكية إمامه", "hash", Now);
+        inv.ExpiresAtUtc.Should().Be(Now.Add(ProviderInvitation.Lifetime));
+
+        var self = () => inv.Accept(coordinator, Guid.NewGuid(), Now);
+        self.Should().Throw<DomainException>().Which.Code.Should().Be("invalid_invitation");
+
+        var user = Guid.NewGuid();
+        var v = VerificationRecord.FromAcceptedInvitation(inv, user, Now);
+        v.Status.Should().Be(VerificationStatus.Approved);
+        v.DocumentType.Should().Be(VerificationDocumentTypes.AdministrativeCheck);
+        v.ReviewedByCoordinatorId.Should().Be(coordinator);
+        v.ExpiresAtUtc.Should().Be(Now.AddYears(1));
+        v.DocumentMatchesDeclaredType().Should().BeTrue();
+        VerificationDocumentTypes.IsKnownPractitionerDocument(VerificationDocumentTypes.AdministrativeCheck).Should().BeFalse();
+
+        inv.Accept(user, v.SubjectId, Now);
+        var again = () => inv.Accept(Guid.NewGuid(), Guid.NewGuid(), Now);
+        again.Should().Throw<DomainException>().Which.Code.Should().Be("invalid_invitation");
+        var expired = ProviderInvitation.Create(coordinator, PractitionerType.ReligiousPractitioner, "س", "ر",
+            AdministrativeVerificationMethod.PhoneInterview, "ملاحظة", "h2", Now);
+        expired.IsOpen(Now.Add(ProviderInvitation.Lifetime)).Should().BeFalse();
+    }
+
+    [Fact]
     public void Organization_cannot_publish_with_pending_verification()
     {
         var org = Organization.Create("جهة وقفية", null, OrganizationTrack.WaqfFree, null, null, null, "وصف", null, Policy);

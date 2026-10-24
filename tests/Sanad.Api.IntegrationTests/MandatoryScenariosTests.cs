@@ -245,7 +245,10 @@ public sealed class MandatoryScenariosTests(ApiFixture fixture)
 
         // الجلسة القديمة أُبطلت بمنح الدور
         (await _api.Client(user).GetAsync("/api/v1/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        var fresh = ToSession(await Ok(await _api.Client().PostAsync("/api/v1/auth/login/email", Body(new { email, password = "Strong-Pass-123" }))));
+        // المختص لا يدخل قبل إعداد التحقق الثنائي (ADR-0025)
+        var login = await Ok(await _api.Client().PostAsync("/api/v1/auth/login/email", Body(new { email, password = "Strong-Pass-123" })));
+        login["stage"]!.GetValue<string>().Should().Be("RequiresTwoFactorSetup");
+        var fresh = await _api.CompleteMfaSetupAsync(login);
         var after = await Ok(await _api.Client(fresh).GetAsync("/api/v1/me"));
         after["roles"]!.AsArray().Select(r => r!.GetValue<string>()).Should().Contain("Practitioner");
         after["practitionerType"]!.GetValue<string>().Should().Be("ReligiousPractitioner");

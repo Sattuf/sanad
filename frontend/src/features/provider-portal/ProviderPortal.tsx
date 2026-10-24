@@ -5,7 +5,8 @@ import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom"
 import { ApiError, api } from "../../api/client";
 import type { BookingNote, BookingSummary, Conversation, DeliveryMode, MyProviderProfile, ProviderGender, ServiceOffering, Slot } from "@sanad/shared/api/types";
 import { VerificationBadge } from "../../components/safety";
-import { Badge, Banner, Button, Card, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, Textarea } from "../../components/ui";
+import { Badge, Banner, Button, Card, Checkbox, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, Textarea } from "../../components/ui";
+import { PROVIDER_CHARTER } from "@sanad/shared/content/charter";
 import { cx } from "../../lib/cx";
 import { formatDateTime, formatDay, formatTime, localInputToIso } from "@sanad/shared/lib/format";
 import { statusTone } from "@sanad/shared/lib/status";
@@ -69,6 +70,7 @@ export function ProviderProfilePage() {
 
   if (isLoading) return <Loading />;
   if (error || !data) return <ErrorState error={error ?? new Error("لا يوجد ملف")} />;
+  const charterOk = data.charterAcceptedVersion === (data.currentCharterVersion ?? PROVIDER_CHARTER.version);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
@@ -111,14 +113,45 @@ export function ProviderProfilePage() {
           {data.verification.expiresAtUtc && <p className="mt-2 text-sm text-muted">ينتهي التوثيق: <span className="num">{formatDateTime(data.verification.expiresAtUtc)}</span></p>}
           {data.suspensionReasonCode && <p className="mt-2 text-sm text-danger">سبب التعليق: {data.suspensionReasonCode}</p>}
           {data.status !== "Published" && data.status !== "Suspended" && (
-            <Button className="mt-4 w-full" busy={publish.isPending} disabled={!data.isProfileComplete} onClick={() => publish.mutate()}>
+            <Button className="mt-4 w-full" busy={publish.isPending} disabled={!data.isProfileComplete || !charterOk} onClick={() => publish.mutate()}>
               نشر في الدليل
             </Button>
           )}
           {!data.isProfileComplete && <p className="mt-2 text-xs text-muted">أكمل نطاق الممارسة وحدودها واللغات أولاً.</p>}
+          {!charterOk && <p className="mt-2 text-xs text-muted">وافق على ميثاق سند أولاً.</p>}
         </Card>
+        <CharterCard accepted={charterOk} onAccepted={() => void qc.invalidateQueries({ queryKey: ["my-provider-profile"] })} />
       </div>
     </div>
+  );
+}
+
+/** ميثاق سند (ADR-0025): شرط للنشر، ويُعرض مجدداً إن تغيّرت نسخته. */
+function CharterCard({ accepted, onAccepted }: { accepted: boolean; onAccepted: () => void }) {
+  const [checked, setChecked] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const accept = useMutation({
+    mutationFn: () => api.post("/api/v1/me/provider-profile/charter", { version: PROVIDER_CHARTER.version }),
+    onSuccess: onAccepted,
+    onError: (err) => setError(err instanceof ApiError ? err.friendly : "تعذّر الحفظ."),
+  });
+  return (
+    <Card>
+      <h2 className="font-bold">{PROVIDER_CHARTER.title}</h2>
+      <p className="mt-2 text-sm leading-7 text-muted">{PROVIDER_CHARTER.intro}</p>
+      <ul className="mt-3 grid gap-1.5 text-sm leading-7">
+        {PROVIDER_CHARTER.points.map((p) => <li key={p}>• {p}</li>)}
+      </ul>
+      {accepted ? (
+        <p className="mt-3 text-sm font-semibold text-success">✓ وافقت على الميثاق</p>
+      ) : (
+        <div className="mt-3 grid gap-2">
+          <Checkbox id="charter" checked={checked} onChange={setChecked} label={PROVIDER_CHARTER.accept} />
+          {error && <Banner tone="danger" role="alert">{error}</Banner>}
+          <div><Button busy={accept.isPending} disabled={!checked} onClick={() => accept.mutate()}>أوافق</Button></div>
+        </div>
+      )}
+    </Card>
   );
 }
 
