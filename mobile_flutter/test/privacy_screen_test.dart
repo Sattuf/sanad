@@ -88,7 +88,9 @@ void main() {
     expect(device.reminders.scheduled, isEmpty);
     expect(device.privacy.calls, contains(('setNeutralIcon', false)));
     expect(audio.cached, isEmpty);
-    expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);
+    // المسح يعيد سؤال البداية كأول فتح
+    expect(prefs.getString('sanad.onboarding.v1'), isNull);
+    expect(find.text('ماذا تريد الآن؟'), findsOneWidget);
   });
 
   testWidgets('حسابي يربط المذكّرة والخصوصية حتى تُبنى بقية الصفحة', (tester) async {
