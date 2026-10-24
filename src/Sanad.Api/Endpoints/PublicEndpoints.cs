@@ -22,8 +22,10 @@ public static class PublicEndpoints
         var dir = app.MapGroup("/api/v1").WithTags("Directory");
 
         dir.MapGet("/directory", async (string? q, OrganizationTrack? track, PractitionerType? practitionerType, ServiceDeliveryMode? deliveryMode,
-                string? language, string? city, int? page, int? pageSize, ISender s) =>
-            Results.Ok(await s.Send(new SearchDirectoryQuery(q, track, practitionerType, deliveryMode, language, city, page, pageSize))))
+                string? language, string? city, int? page, int? pageSize, ProviderGender? gender, ISender s) =>
+            Results.Ok(await s.Send(new SearchDirectoryQuery(q, track, practitionerType, deliveryMode, language, city, page, pageSize, gender))))
+            .AllowAnonymous().RequireRateLimiting("public");
+        dir.MapGet("/directory/cities", async (ISender s) => Results.Ok(await s.Send(new GetDirectoryCitiesQuery())))
             .AllowAnonymous().RequireRateLimiting("public");
         dir.MapGet("/directory/transparency", async (ISender s) => Results.Ok(await s.Send(new GetVerificationTransparencyQuery())))
             .AllowAnonymous().RequireRateLimiting("public");

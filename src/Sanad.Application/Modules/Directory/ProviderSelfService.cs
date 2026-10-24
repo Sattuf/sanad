@@ -17,7 +17,8 @@ public sealed record ServiceOfferingDto(Guid Id, string Category, string Descrip
 
 public sealed record MyProviderProfileDto(Guid Id, string DisplayName, string DeclaredTitle, string PractitionerType, string PracticeScope,
     IReadOnlyList<string> Languages, string DeliveryMode, string? City, string ProfessionalBoundariesNote, string Status,
-    string? SuspensionReasonCode, bool IsProfileComplete, VerificationBadgeDto Verification, IReadOnlyList<ServiceOfferingDto> Offerings);
+    string? SuspensionReasonCode, bool IsProfileComplete, VerificationBadgeDto Verification, IReadOnlyList<ServiceOfferingDto> Offerings,
+    string? Gender = null);
 
 [RequireRoles(SanadRoles.Practitioner)]
 public sealed record GetMyProviderProfileQuery : IQuery<MyProviderProfileDto>;
@@ -32,7 +33,7 @@ public sealed class GetMyProviderProfileQueryHandler(IApplicationDbContext db, A
         var offerings = await db.ServiceOfferings.AsNoTracking().Where(o => o.ProviderProfileId == p.Id).OrderBy(o => o.Category).ToListAsync(cancellationToken);
         return new MyProviderProfileDto(p.Id, p.DisplayName, p.DeclaredTitle, p.Type.ToString(), p.PracticeScope, p.Languages,
             p.DeliveryMode.ToString(), p.City, p.ProfessionalBoundariesNote, p.Status.ToString(), p.SuspensionReasonCode, p.IsProfileComplete,
-            DirectoryMapping.Badge(v), offerings.Select(ToDto).ToList());
+            DirectoryMapping.Badge(v), offerings.Select(ToDto).ToList(), p.Gender?.ToString());
     }
 
     internal static ServiceOfferingDto ToDto(ServiceOffering o) =>
@@ -41,7 +42,7 @@ public sealed class GetMyProviderProfileQueryHandler(IApplicationDbContext db, A
 
 [RequireRoles(SanadRoles.Practitioner)]
 public sealed record UpdateMyProviderProfileCommand(string DisplayName, string DeclaredTitle, string PracticeScope, IReadOnlyList<string> Languages,
-    ServiceDeliveryMode DeliveryMode, string? City, string ProfessionalBoundariesNote) : ICommand<Unit>;
+    ServiceDeliveryMode DeliveryMode, string? City, string ProfessionalBoundariesNote, ProviderGender? Gender = null) : ICommand<Unit>;
 
 public sealed class UpdateMyProviderProfileCommandValidator : AbstractValidator<UpdateMyProviderProfileCommand>
 {
@@ -55,6 +56,7 @@ public sealed class UpdateMyProviderProfileCommandValidator : AbstractValidator<
         RuleForEach(x => x.Languages).NotEmpty().MaximumLength(40);
         RuleFor(x => x.DeliveryMode).IsInEnum();
         RuleFor(x => x.City).MaximumLength(100);
+        RuleFor(x => x.Gender).IsInEnum();
     }
 }
 
@@ -65,7 +67,7 @@ public sealed class UpdateMyProviderProfileCommandHandler(IApplicationDbContext 
     {
         var p = await access.RequireCurrentProviderAsync(cancellationToken);
         p.UpdateProfile(request.DisplayName, request.DeclaredTitle, request.PracticeScope, request.Languages, request.DeliveryMode,
-            request.City, request.ProfessionalBoundariesNote, policy);
+            request.City, request.ProfessionalBoundariesNote, policy, request.Gender);
         await db.SaveChangesAsync(cancellationToken);
         await cache.InvalidateAsync(CacheKeys.DirectoryPrefix, cancellationToken);
         return Unit.Value;

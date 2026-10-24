@@ -11,14 +11,23 @@ List<String> _strings(Object? v) => ((v as List?) ?? const []).cast<String>();
 
 /// شارة التوثيق الإداري (VerificationBadge).
 class Verification {
-  const Verification({required this.status, this.lastCheckedAtUtc, required this.isConditional});
+  const Verification({required this.status, this.lastCheckedAtUtc, this.expiresAtUtc, required this.isConditional, this.documentType});
 
-  factory Verification.fromJson(Map<String, dynamic> j) =>
-      Verification(status: j['status'] as String, lastCheckedAtUtc: j['lastCheckedAtUtc'] as String?, isConditional: j['isConditional'] as bool? ?? false);
+  factory Verification.fromJson(Map<String, dynamic> j) => Verification(
+    status: j['status'] as String,
+    lastCheckedAtUtc: j['lastCheckedAtUtc'] as String?,
+    expiresAtUtc: j['expiresAtUtc'] as String?,
+    isConditional: j['isConditional'] as bool? ?? false,
+    documentType: j['documentType'] as String?,
+  );
 
   final String status;
   final String? lastCheckedAtUtc;
+  final String? expiresAtUtc;
   final bool isConditional;
+
+  /// فئة المستند المعتمد (ShariaIjazah…) — بلا جهة إصداره
+  final String? documentType;
 
   bool get isValid => status == 'Approved' || status == 'ConditionallyApproved';
 }
@@ -36,6 +45,7 @@ class DirectoryItem {
     required this.verification,
     this.organizationName,
     required this.summary,
+    this.gender,
   });
 
   factory DirectoryItem.fromJson(Map<String, dynamic> j) => DirectoryItem(
@@ -50,6 +60,7 @@ class DirectoryItem {
     verification: Verification.fromJson(j['verification'] as Map<String, dynamic>),
     organizationName: j['organizationName'] as String?,
     summary: j['summary'] as String? ?? '',
+    gender: j['gender'] as String?,
   );
 
   final String kind;
@@ -63,6 +74,7 @@ class DirectoryItem {
   final Verification verification;
   final String? organizationName;
   final String summary;
+  final String? gender;
 
   bool get isOrganization => kind == 'Organization';
   String get path => isOrganization ? '/organizations/$id' : '/providers/$id';
@@ -129,6 +141,7 @@ class ProviderPublic {
     this.organizationName,
     required this.verification,
     required this.offerings,
+    this.gender,
   });
 
   factory ProviderPublic.fromJson(Map<String, dynamic> j) => ProviderPublic(
@@ -146,6 +159,7 @@ class ProviderPublic {
     organizationName: j['organizationName'] as String?,
     verification: Verification.fromJson(j['verification'] as Map<String, dynamic>),
     offerings: [for (final o in (j['offerings'] as List? ?? const [])) Offering.fromJson(o as Map<String, dynamic>)],
+    gender: j['gender'] as String?,
   );
 
   final String id;
@@ -162,6 +176,7 @@ class ProviderPublic {
   final String? organizationName;
   final Verification verification;
   final List<Offering> offerings;
+  final String? gender;
 }
 
 class OrganizationPublic {

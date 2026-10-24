@@ -48,6 +48,7 @@ public sealed class ProviderProfileConfiguration : IEntityTypeConfiguration<Prov
         b.Property(x => x.Type).HasConversion<string>().HasMaxLength(40);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(40);
         b.Property(x => x.DeliveryMode).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Gender).HasConversion<string>().HasMaxLength(10);
         b.Property(x => x.DisplayName).HasMaxLength(150).IsRequired();
         b.Property(x => x.DeclaredTitle).HasMaxLength(200).IsRequired();
         b.Property(x => x.PracticeScope).HasMaxLength(2000);

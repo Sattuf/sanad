@@ -13,17 +13,21 @@ using Sanad.Domain.Verification;
 
 namespace Sanad.Application.Modules.Directory;
 
-public sealed record VerificationBadgeDto(string Status, DateTimeOffset? LastCheckedAtUtc, DateTimeOffset? ExpiresAtUtc, bool IsConditional);
+/// <summary>DocumentType فئة المستند المعتمد (إجازة، تزكية، سجل جهة) — بلا جهة إصداره ولا الملف، فلا يكشف هوية.</summary>
+public sealed record VerificationBadgeDto(string Status, DateTimeOffset? LastCheckedAtUtc, DateTimeOffset? ExpiresAtUtc, bool IsConditional,
+    string? DocumentType = null);
 
 public sealed record DirectoryItemDto(string Kind, Guid Id, string DisplayName, string? Title, string Track, string? PractitionerType,
-    string? DeliveryMode, string? City, IReadOnlyList<string> Languages, VerificationBadgeDto Verification, string? OrganizationName, string Summary);
+    string? DeliveryMode, string? City, IReadOnlyList<string> Languages, VerificationBadgeDto Verification, string? OrganizationName, string Summary,
+    string? Gender = null);
 
 public sealed record ServiceOfferingPublicDto(Guid Id, string Category, string Description, string CancellationPolicy,
     IReadOnlyList<string> ExplicitExclusions, int SessionDurationMinutes);
 
 public sealed record ProviderPublicDto(Guid Id, string DisplayName, string DeclaredTitle, string PractitionerType, string Track,
     string PracticeScope, IReadOnlyList<string> Languages, string DeliveryMode, string? City, string ProfessionalBoundariesNote,
-    Guid? OrganizationId, string? OrganizationName, VerificationBadgeDto Verification, IReadOnlyList<ServiceOfferingPublicDto> Offerings);
+    Guid? OrganizationId, string? OrganizationName, VerificationBadgeDto Verification, IReadOnlyList<ServiceOfferingPublicDto> Offerings,
+    string? Gender = null);
 
 public sealed record OrganizationPublicDto(Guid Id, string DisplayName, string LegalName, string Track, string PublicDescription, string? City,
     string? VerificationSourceUrl, VerificationBadgeDto Verification, IReadOnlyList<DirectoryItemDto> Providers);
@@ -32,7 +36,7 @@ internal static class DirectoryMapping
 {
     public static VerificationBadgeDto Badge(VerificationRecord? v) => v is null
         ? new VerificationBadgeDto("Unknown", null, null, false)
-        : new VerificationBadgeDto(v.Status.ToString(), v.LastCheckedAtUtc, v.ExpiresAtUtc, v.Status == VerificationStatus.ConditionallyApproved);
+        : new VerificationBadgeDto(v.Status.ToString(), v.LastCheckedAtUtc, v.ExpiresAtUtc, v.Status == VerificationStatus.ConditionallyApproved, v.DocumentType);
 
     /// <summary>مسار المختص: مسار جهته إن كان تابعاً لجهة، وإلا مستشار مستقل.</summary>
     public static OrganizationTrack TrackOf(ProviderProfile p, Organization? org) => org?.Track ?? OrganizationTrack.IndependentConsultant;
@@ -43,7 +47,8 @@ internal static class DirectoryMapping
 // ── البحث في الدليل: منشور فقط، ترتيب من المطابقة وحالة التوثيق فقط ─────────────────
 [AllowAnonymousRequest]
 public sealed record SearchDirectoryQuery(string? Q, OrganizationTrack? Track, PractitionerType? PractitionerType,
-    ServiceDeliveryMode? DeliveryMode, string? Language, string? City, int? Page, int? PageSize) : IQuery<PagedResult<DirectoryItemDto>>;
+    ServiceDeliveryMode? DeliveryMode, string? Language, string? City, int? Page, int? PageSize, ProviderGender? Gender = null)
+    : IQuery<PagedResult<DirectoryItemDto>>;
 
 public sealed class SearchDirectoryQueryValidator : AbstractValidator<SearchDirectoryQuery>
 {
@@ -55,6 +60,7 @@ public sealed class SearchDirectoryQueryValidator : AbstractValidator<SearchDire
         RuleFor(x => x.Track).IsInEnum();
         RuleFor(x => x.PractitionerType).IsInEnum();
         RuleFor(x => x.DeliveryMode).IsInEnum();
+        RuleFor(x => x.Gender).IsInEnum();
     }
 }
 
@@ -66,7 +72,7 @@ public sealed class SearchDirectoryQueryHandler(IApplicationDbContext db, IDirec
     public async Task<PagedResult<DirectoryItemDto>> Handle(SearchDirectoryQuery request, CancellationToken cancellationToken)
     {
         var (page, size) = Paging.Normalize(request.Page, request.PageSize);
-        var cacheKey = CacheKeys.DirectoryPrefix + Hash($"{request.Q}|{request.Track}|{request.PractitionerType}|{request.DeliveryMode}|{request.Language}|{request.City}|{page}|{size}");
+        var cacheKey = CacheKeys.DirectoryPrefix + Hash($"{request.Q}|{request.Track}|{request.PractitionerType}|{request.DeliveryMode}|{request.Language}|{request.City}|{request.Gender}|{page}|{size}");
         var cached = await cache.GetAsync<PagedResult<DirectoryItemDto>>(cacheKey, cancellationToken);
         if (cached is not null) return cached;
 
@@ -78,6 +84,7 @@ public sealed class SearchDirectoryQueryHandler(IApplicationDbContext db, IDirec
         if (request.PractitionerType is { } pt) providersQuery = providersQuery.Where(p => p.Type == pt);
         if (request.DeliveryMode is { } dm) providersQuery = providersQuery.Where(p => p.DeliveryMode == dm || p.DeliveryMode == ServiceDeliveryMode.Both);
         if (!string.IsNullOrWhiteSpace(request.City)) providersQuery = providersQuery.Where(p => p.City == request.City);
+        if (request.Gender is { } g) providersQuery = providersQuery.Where(p => p.Gender == g);
         var providers = await providersQuery.Take(CandidateLimit).ToListAsync(cancellationToken);
 
         var providerIds = providers.Select(p => p.Id).ToList();
@@ -88,7 +95,8 @@ public sealed class SearchDirectoryQueryHandler(IApplicationDbContext db, IDirec
         // ── الجهات المنشورة ──
         var orgsQuery = db.Organizations.AsNoTracking().Where(o => o.Status == PublicationStatus.Published);
         if (!string.IsNullOrWhiteSpace(request.City)) orgsQuery = orgsQuery.Where(o => o.City == request.City);
-        var publishedOrgs = request.PractitionerType is null && request.DeliveryMode is null && string.IsNullOrWhiteSpace(request.Language)
+        // مرشّحات خاصة بالأفراد تستبعد الجهات
+        var publishedOrgs = request.PractitionerType is null && request.DeliveryMode is null && string.IsNullOrWhiteSpace(request.Language) && request.Gender is null
             ? await orgsQuery.Take(CandidateLimit).ToListAsync(cancellationToken)
             : [];
         var allOrgIds = orgIds.Concat(publishedOrgs.Select(o => o.Id)).Distinct().ToList();
@@ -117,7 +125,7 @@ public sealed class SearchDirectoryQueryHandler(IApplicationDbContext db, IDirec
 
             scored.Add((new DirectoryItemDto("Provider", p.Id, p.DisplayName, p.DeclaredTitle, track.ToString(), p.Type.ToString(),
                 p.DeliveryMode.ToString(), p.City, p.Languages, DirectoryMapping.Badge(v), org?.DisplayName,
-                DirectoryMapping.Summarize(p.PracticeScope)), score, VerificationRank(v)));
+                DirectoryMapping.Summarize(p.PracticeScope), p.Gender?.ToString()), score, VerificationRank(v)));
         }
 
         foreach (var o in publishedOrgs)
@@ -188,7 +196,8 @@ internal static class ProviderPublicLoader
             p.PracticeScope, p.Languages, p.DeliveryMode.ToString(), p.City, p.ProfessionalBoundariesNote,
             org?.Status == PublicationStatus.Published ? org.Id : null, org?.Status == PublicationStatus.Published ? org.DisplayName : null,
             DirectoryMapping.Badge(v),
-            offerings.Select(o => new ServiceOfferingPublicDto(o.Id, o.Category, o.Description, o.CancellationPolicy, o.ExplicitExclusions, o.SessionDurationMinutes)).ToList());
+            offerings.Select(o => new ServiceOfferingPublicDto(o.Id, o.Category, o.Description, o.CancellationPolicy, o.ExplicitExclusions, o.SessionDurationMinutes)).ToList(),
+            p.Gender?.ToString());
     }
 }
 
@@ -231,10 +240,26 @@ public sealed class GetOrganizationByIdQueryHandler(IApplicationDbContext db, ID
             .Where(p => p.OrganizationId == o.Id && p.Status == PublicationStatus.Published).ToListAsync(cancellationToken);
         var items = providers.Select(p => new DirectoryItemDto("Provider", p.Id, p.DisplayName, p.DeclaredTitle, o.Track.ToString(),
             p.Type.ToString(), p.DeliveryMode.ToString(), p.City, p.Languages, new VerificationBadgeDto("Approved", null, null, false),
-            o.DisplayName, DirectoryMapping.Summarize(p.PracticeScope))).ToList();
+            o.DisplayName, DirectoryMapping.Summarize(p.PracticeScope), p.Gender?.ToString())).ToList();
 
         return new OrganizationPublicDto(o.Id, o.DisplayName, o.LegalName, o.Track.ToString(), o.PublicDescription, o.City,
             o.VerificationSourceUrl, DirectoryMapping.Badge(v), items);
+    }
+}
+
+/// <summary>مدن المختصين والجهات المنشورة، لقائمة «المدينة» في الدليل — المدينة كما كتبها صاحبها، مرتبة أبجدياً.</summary>
+[AllowAnonymousRequest]
+public sealed record GetDirectoryCitiesQuery : IQuery<IReadOnlyList<string>>;
+
+public sealed class GetDirectoryCitiesQueryHandler(IApplicationDbContext db) : IRequestHandler<GetDirectoryCitiesQuery, IReadOnlyList<string>>
+{
+    public async Task<IReadOnlyList<string>> Handle(GetDirectoryCitiesQuery request, CancellationToken cancellationToken)
+    {
+        var providerCities = await db.ProviderProfiles.AsNoTracking()
+            .Where(p => p.Status == PublicationStatus.Published && p.City != null).Select(p => p.City!).Distinct().ToListAsync(cancellationToken);
+        var orgCities = await db.Organizations.AsNoTracking()
+            .Where(o => o.Status == PublicationStatus.Published && o.City != null).Select(o => o.City!).Distinct().ToListAsync(cancellationToken);
+        return providerCities.Concat(orgCities).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
 }
 

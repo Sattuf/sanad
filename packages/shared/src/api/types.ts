@@ -12,6 +12,9 @@ export type Role =
 export type PractitionerType = "ReligiousPractitioner";
 export type OrganizationTrack = "WaqfFree" | "DawahGuidance" | "IndependentConsultant";
 export type DeliveryMode = "InPerson" | "Remote" | "Both";
+export type ProviderGender = "Male" | "Female";
+/** فئة المستند المعتمد في التوثيق — بلا جهة إصداره. */
+export type VerificationDocumentType = "ShariaIjazah" | "ShariaEndorsement" | "OrganizationRegistration";
 export type AudioCategory = "QuranRecitation" | "Dua" | "Adhkar";
 export type ConsentType = "TermsOfService" | "PrivacyPolicy" | "SensitiveDataProcessing" | "MarketingCommunication";
 export type ReportCategory = "Impersonation" | "FinancialExploitation" | "Harassment" | "UnauthorizedClaim" | "PrivacyViolation" | "Other";
@@ -53,7 +56,9 @@ export interface MyProfile {
   quietHoursEndHourUtc: number | null;
 }
 
-export interface VerificationBadge { status: string; lastCheckedAtUtc: string | null; expiresAtUtc: string | null; isConditional: boolean }
+export interface VerificationBadge {
+  status: string; lastCheckedAtUtc: string | null; expiresAtUtc: string | null; isConditional: boolean; documentType?: VerificationDocumentType | null;
+}
 
 export interface DirectoryItem {
   kind: "Provider" | "Organization";
@@ -68,6 +73,7 @@ export interface DirectoryItem {
   verification: VerificationBadge;
   organizationName: string | null;
   summary: string;
+  gender?: ProviderGender | null;
 }
 
 export interface Paged<T> { items: T[]; page: number; pageSize: number; total: number }
@@ -79,7 +85,7 @@ export interface ServiceOfferingPublic {
 export interface ProviderPublic {
   id: string; displayName: string; declaredTitle: string; practitionerType: PractitionerType; track: OrganizationTrack; practiceScope: string;
   languages: string[]; deliveryMode: DeliveryMode; city: string | null; professionalBoundariesNote: string; organizationId: string | null;
-  organizationName: string | null; verification: VerificationBadge; offerings: ServiceOfferingPublic[];
+  organizationName: string | null; verification: VerificationBadge; offerings: ServiceOfferingPublic[]; gender?: ProviderGender | null;
 }
 
 export interface OrganizationPublic {
@@ -147,7 +153,7 @@ export interface ServiceOffering extends ServiceOfferingPublic { isActive: boole
 export interface MyProviderProfile {
   id: string; displayName: string; declaredTitle: string; practitionerType: PractitionerType; practiceScope: string; languages: string[];
   deliveryMode: DeliveryMode; city: string | null; professionalBoundariesNote: string; status: string; suspensionReasonCode: string | null;
-  isProfileComplete: boolean; verification: VerificationBadge; offerings: ServiceOffering[];
+  isProfileComplete: boolean; verification: VerificationBadge; offerings: ServiceOffering[]; gender?: ProviderGender | null;
 }
 
 export interface OrganizationAdmin {

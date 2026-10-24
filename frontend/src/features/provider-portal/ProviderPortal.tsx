@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api } from "../../api/client";
-import type { BookingNote, BookingSummary, Conversation, DeliveryMode, MyProviderProfile, ServiceOffering, Slot } from "@sanad/shared/api/types";
+import type { BookingNote, BookingSummary, Conversation, DeliveryMode, MyProviderProfile, ProviderGender, ServiceOffering, Slot } from "@sanad/shared/api/types";
 import { VerificationBadge } from "../../components/safety";
 import { Badge, Banner, Button, Card, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, Textarea } from "../../components/ui";
 import { cx } from "../../lib/cx";
@@ -32,7 +32,10 @@ export function ProviderProfilePage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading, error } = useProfile();
-  const [form, setForm] = useState({ displayName: "", declaredTitle: "", practiceScope: "", languages: "ar", deliveryMode: "Remote" as DeliveryMode, city: "", professionalBoundariesNote: "" });
+  const [form, setForm] = useState({
+    displayName: "", declaredTitle: "", practiceScope: "", languages: "ar", deliveryMode: "Remote" as DeliveryMode, city: "", professionalBoundariesNote: "",
+    gender: "" as ProviderGender | "",
+  });
   const [msg, setMsg] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
   // تعبئة النموذج حين يصل الملف (أو يتغيّر بعد الحفظ): تعديل الحالة أثناء الرسم بدل effect يرسم مرتين
@@ -42,6 +45,7 @@ export function ProviderProfilePage() {
     setForm({
       displayName: data.displayName, declaredTitle: data.declaredTitle, practiceScope: data.practiceScope, languages: data.languages.join("، ") || "ar",
       deliveryMode: data.deliveryMode, city: data.city ?? "", professionalBoundariesNote: data.professionalBoundariesNote,
+      gender: data.gender ?? "",
     });
   }
 
@@ -51,6 +55,7 @@ export function ProviderProfilePage() {
       api.put("/api/v1/me/provider-profile", {
         ...form,
         city: form.city.trim() || null,
+        gender: form.gender || null,
         languages: form.languages.split(/[,،]/).map((l) => l.trim()).filter(Boolean),
       }),
     onSuccess: () => { setMsg({ tone: "success", text: "حُفظ الملف." }); void qc.invalidateQueries({ queryKey: ["my-provider-profile"] }); },
@@ -84,6 +89,13 @@ export function ProviderProfilePage() {
             </Field>
             <Field label="المدينة" htmlFor="pc"><Input id="pc" value={form.city} onChange={set("city")} maxLength={100} /></Field>
           </div>
+          <Field label="أنت" htmlFor="pg" hint="يظهر في ملفك، وتجدك به من تطلب راقية امرأة.">
+            <Select id="pg" value={form.gender} onChange={set("gender")}>
+              <option value="">لا أحدد</option>
+              <option value="Male">{t("gender.Male")}</option>
+              <option value="Female">{t("gender.Female")}</option>
+            </Select>
+          </Field>
           {msg && <Banner tone={msg.tone} role="alert">{msg.text}</Banner>}
           <div><Button type="submit" busy={save.isPending}>حفظ</Button></div>
         </form>

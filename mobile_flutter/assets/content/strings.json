@@ -39,6 +39,10 @@
    "Remote": "عن بعد",
    "Both": "حضوري وعن بعد"
   },
+  "gender": {
+   "Male": "راقٍ",
+   "Female": "راقية"
+  },
   "audioCategory": {
    "QuranRecitation": "تلاوات",
    "Dua": "أدعية",
