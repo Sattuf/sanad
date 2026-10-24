@@ -58,7 +58,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           const DoorTabs(tabs: todayDoorTabs, current: '/today'),
           _Header(title: g.title, sub: g.sub, date: '${_weekdays[now.weekday - 1]}، ${arNum(now.day)} ${_months[now.month - 1]}'),
           const SizedBox(height: 24),
-          if (program == null) const _EmptyToday() else ..._programDay(context, content, s, program),
+          if (program == null) const _Start() else ..._programDay(context, content, s, program),
           const SizedBox(height: 28),
           const _QuickActions(),
           // كالويب: التذكير مع برنامج قائم
@@ -230,6 +230,88 @@ class _Header extends StatelessWidget {
           Text(sub, style: TextStyle(color: context.t.muted)),
         ],
       );
+}
+
+/// بلا برنامج: سؤال البداية مرة واحدة، ثم البداية المعتادة — نظير IntentPicker في ProgramPages.tsx.
+class _Start extends ConsumerStatefulWidget {
+  const _Start();
+
+  @override
+  ConsumerState<_Start> createState() => _StartState();
+}
+
+class _StartState extends ConsumerState<_Start> {
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final o = ref.watch(contentProvider).onboarding;
+    final prefs = ref.read(prefsProvider);
+    if (prefs.getString(o.storageKey) != null) return const _EmptyToday();
+
+    // يُحفظ الاختيار محلياً فلا يتكرر السؤال
+    void pick(String v) {
+      prefs.setString(o.storageKey, v);
+      setState(() {});
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(gradient: t.dawn, borderRadius: BorderRadius.circular(Radii.x3l), border: Border.all(color: t.border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(header: true, child: Text(o.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+          const SizedBox(height: 4),
+          Text(o.sub, style: TextStyle(color: t.muted, height: 1.8)),
+          const SizedBox(height: 16),
+          for (final c in o.choices)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: t.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.x2l), side: BorderSide(color: t.border)),
+                child: InkWell(
+                  key: ValueKey('intent-${c.id}'),
+                  borderRadius: BorderRadius.circular(Radii.x2l),
+                  onTap: () {
+                    pick(c.id);
+                    // المرشد شاشة كاملة فوق «يومي»، والبابان الآخران في الشريط السفلي
+                    c.to == '/self-ruqyah' ? context.push(c.to) : context.go(c.to);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                c.discreetTitle == null ? c.title : discreetLabel(ref, c.title, c.discreetTitle!),
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(c.sub, style: TextStyle(fontSize: 14, color: t.muted, height: 1.6)),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.arrow_back_rounded, color: t.primary, size: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          TextButton(
+            key: const ValueKey('intent-skip'),
+            onPressed: () => pick('skip'),
+            style: TextButton.styleFrom(foregroundColor: t.muted),
+            child: Text(o.skip, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _EmptyToday extends ConsumerWidget {

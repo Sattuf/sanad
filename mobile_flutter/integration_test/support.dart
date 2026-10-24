@@ -69,7 +69,10 @@ class TestApiClient {
 /// تشغيل نظيف: لا تفضيلات ولا جلسة محفوظة من رحلة سابقة، ثم [session] إن أُعطي (كأن المستخدم دخل قبل الإغلاق).
 Future<void> boot(WidgetTester tester, {String? session, bool offline = false, bool clean = true}) async {
   if (clean) {
-    await (await SharedPreferences.getInstance()).clear();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    // سؤال البداية مُجاب، لتبدأ الرحلات من «يومي» المعتاد؛ رحلة السؤال نفسه في اختبارات الواجهة
+    await prefs.setString('sanad.onboarding.v1', 'skip');
     await SecureRefreshTokenStore().write(session);
   }
   await startApp(overrides: [

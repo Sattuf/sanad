@@ -167,7 +167,8 @@ void main() {
     await typeInto(tester, find.byKey(const ValueKey('delete-confirm')), 'احذف حسابي');
     await settle(tester);
     await tapVisible(tester, find.byKey(const ValueKey('delete-account')));
-    await waitFor(tester, find.text('ابدأ رحلتك بخطوة صغيرة'));
+    // المسح يعيد سؤال البداية كأول فتح
+    await waitFor(tester, find.text('ماذا تريد الآن؟'));
 
     expect(await SecureRefreshTokenStore().read(), isNull);
     expect(await companionState(), isNull);

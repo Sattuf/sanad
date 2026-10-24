@@ -35,8 +35,10 @@ Future<SharedPreferences> pumpApp(
   FakeServer? server,
   FakeNativeSignIn? native,
   String? refreshToken,
+  bool onboarded = true,
 }) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  // سؤال البداية مُجاب افتراضياً؛ اختباره نفسه يمرّر onboarded: false
+  SharedPreferences.setMockInitialValues({if (onboarded) 'sanad.onboarding.v1': 'skip', ...prefs});
   final p = await SharedPreferences.getInstance();
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -168,6 +170,23 @@ class FakeAudio implements RecitationAudio {
 }
 
 void main() {
+  testWidgets('أول فتح: «ماذا تريد الآن؟» يقود لبابه ويُحفظ، و«أتصفّح أولاً» يعرض البداية المعتادة', (tester) async {
+    final p = await pumpApp(tester, onboarded: false);
+    expect(find.text('ماذا تريد الآن؟'), findsOneWidget);
+    expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('intent-protect')));
+    await tester.pumpAndSettle();
+    expect(p.getString('sanad.onboarding.v1'), 'protect');
+    expect(find.text('أساس التحصين'), findsWidgets); // صفحة البرنامج في باب «ارقِ نفسك»
+
+    final q = await pumpApp(tester, onboarded: false);
+    await reveal(tester, find.byKey(const ValueKey('intent-skip')));
+    await tester.tap(find.byKey(const ValueKey('intent-skip')));
+    await tester.pumpAndSettle();
+    expect(q.getString('sanad.onboarding.v1'), 'skip');
+    expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);
+  });
+
   testWidgets('بلا برنامج: دعوة للبدء، والبدء يعرض مهام اليوم الأول', (tester) async {
     await pumpApp(tester);
     expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);

@@ -8,6 +8,9 @@ import { PROGRAMS, SLOT_LABEL, TINT, programById, type Program, type ProgramTask
 import { cx } from "../../lib/cx";
 import { arNum } from "../../lib/dates";
 import { QUIZ } from "@sanad/shared/content/companion/quiz";
+import { ONBOARDING, type OnboardingIntent } from "@sanad/shared/content/companion/onboarding";
+import { readJson, writeJson } from "../../lib/safeStorage";
+import { useLabel } from "../../stores/discreet";
 import { dailyReminderIcs, downloadText } from "../../lib/ics";
 import { currentDay, dayProgress, programProgress, useCompanion } from "../../stores/companion";
 import { NotFoundPage } from "../../app/NotFoundPage";
@@ -198,6 +201,41 @@ function greeting() {
   return { title: "مساء السكينة", sub: "اختم يومك بأذكار النوم." };
 }
 
+/** «ماذا تريد الآن؟» — نيّة لا حالة؛ الاختيار يُحفظ محلياً فلا يتكرر السؤال. */
+function IntentPicker({ onPick }: { onPick: (v: OnboardingIntent | "skip") => void }) {
+  const navigate = useNavigate();
+  const label = useLabel();
+  return (
+    <section className="mt-8 rounded-3xl border border-border bg-dawn p-6 md:p-8" aria-labelledby="intent-title">
+      <h2 id="intent-title" className="text-2xl font-bold">{ONBOARDING.title}</h2>
+      <p className="mt-1 text-muted">{ONBOARDING.sub}</p>
+      <ul className="mt-6 grid gap-3">
+        {ONBOARDING.choices.map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              onClick={() => {
+                onPick(c.id);
+                navigate(c.to);
+              }}
+              className="flex w-full items-center justify-between gap-4 rounded-2xl border border-border bg-surface px-5 py-4 text-start transition-colors hover:border-primary"
+            >
+              <span>
+                <span className="block font-bold">{c.discreetTitle ? label(c.title, c.discreetTitle) : c.title}</span>
+                <span className="mt-0.5 block text-sm text-muted">{c.sub}</span>
+              </span>
+              <span aria-hidden className="text-primary">←</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => onPick("skip")} className="mt-4 text-sm font-semibold text-muted underline-offset-4 hover:underline">
+        {ONBOARDING.skip}
+      </button>
+    </section>
+  );
+}
+
 export function TodayPage() {
   const { activeProgramId, startedOn, done, activeDays, toggle, finish } = useCompanion();
   const program = programById(activeProgramId);
@@ -209,6 +247,7 @@ export function TodayPage() {
   const [openTask, setOpenTask] = useState<string | null>(null);
   const reduce = useReducedMotion();
   const committedDays = Object.keys(activeDays).length;
+  const [intent, setIntent] = useState(() => readJson<OnboardingIntent | "skip" | null>(ONBOARDING.storageKey, null));
 
   // حساب صغير لكل رسم؛ React Compiler يتولى الحفظ (useMemo اليدوي هنا كان يمنعه)
   const slots = new Map<Slot, ProgramTask[]>();
@@ -216,6 +255,20 @@ export function TodayPage() {
   const grouped = SLOT_ORDER.filter((s) => slots.has(s)).map((s) => [s, slots.get(s)!] as const);
 
   if (!program || !day) {
+    // أول فتح بلا برنامج: سؤال واحد عن النيّة يقود لأحد الأبواب
+    if (!intent) {
+      return (
+        <div className="mx-auto max-w-2xl">
+          <Header title={g.title} sub={g.sub} />
+          <IntentPicker
+            onPick={(v) => {
+              writeJson(ONBOARDING.storageKey, v);
+              setIntent(v);
+            }}
+          />
+        </div>
+      );
+    }
     return (
       <div className="mx-auto max-w-2xl">
         <Header title={g.title} sub={g.sub} />

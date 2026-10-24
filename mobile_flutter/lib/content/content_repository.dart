@@ -7,6 +7,28 @@ import 'journal.dart';
 import 'ruqyah.dart';
 import 'models.dart';
 
+/// «ماذا تريد الآن؟» — نظير ONBOARDING في content/companion/onboarding.ts.
+class Onboarding {
+  const Onboarding({required this.title, required this.sub, required this.skip, required this.storageKey, required this.choices});
+
+  factory Onboarding.fromJson(Map<String, dynamic> j) => Onboarding(
+        title: j['title'] as String,
+        sub: j['sub'] as String,
+        skip: j['skip'] as String,
+        storageKey: j['storageKey'] as String,
+        choices: [
+          for (final c in (j['choices'] as List).cast<Map<String, dynamic>>())
+            (id: c['id'] as String, title: c['title'] as String, sub: c['sub'] as String, discreetTitle: c['discreetTitle'] as String?, to: c['to'] as String),
+        ],
+      );
+
+  final String title;
+  final String sub;
+  final String skip;
+  final String storageKey;
+  final List<({String id, String title, String sub, String? discreetTitle, String to})> choices;
+}
+
 /// كل المحتوى والسلامة من JSON المولَّد (packages/shared ← scripts/export-dart.mjs).
 /// المنطق هنا نظير TypeScript حرفياً، وتحرسه متجهات التطابق المشتركة.
 class ContentRepository {
@@ -39,6 +61,7 @@ class ContentRepository {
     required this.strings,
     required this.account,
     required this.ruqyah,
+    required this.onboarding,
   });
 
   /// من نصوص JSON (تُقرأ من الأصول في التطبيق، ومن الملفات في الاختبارات).
@@ -107,6 +130,7 @@ class ContentRepository {
       strings: (jsonDecode(stringsJson) as Map<String, dynamic>)['ar'] as Map<String, dynamic>,
       account: AccountStrings.fromJson((jsonDecode(stringsJson) as Map<String, dynamic>)['account'] as Map<String, dynamic>),
       ruqyah: RuqyahContent.fromJson(ruqyahJson),
+      onboarding: Onboarding.fromJson(c['onboarding'] as Map<String, dynamic>),
     );
   }
 
@@ -118,6 +142,7 @@ class ContentRepository {
       );
 
   final Map<String, QuranPassage> quran;
+  final Onboarding onboarding;
   final Map<String, LibraryItem> library;
   final List<Program> programs;
   final Map<Slot, String> slotLabel;
