@@ -121,8 +121,14 @@ public sealed class DirectoryCityConfiguration : IEntityTypeConfiguration<Direct
         b.HasIndex(x => x.Name).IsUnique();
         b.HasData(Initial.Select((c, i) => new
         {
-            Id = StableId(c.Name), c.Name, Latitude = (double?)c.Lat, Longitude = (double?)c.Lng, IsActive = true, SortOrder = (i + 1) * 10,
-            CreatedAtUtc = new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero), UpdatedAtUtc = (DateTimeOffset?)null,
+            Id = StableId(c.Name),
+            c.Name,
+            Latitude = (double?)c.Lat,
+            Longitude = (double?)c.Lng,
+            IsActive = true,
+            SortOrder = (i + 1) * 10,
+            CreatedAtUtc = new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAtUtc = (DateTimeOffset?)null,
         }));
     }
 }

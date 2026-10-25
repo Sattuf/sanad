@@ -26,6 +26,12 @@ public sealed class DevDataSeeder(IServiceScopeFactory scopes, IHostEnvironment 
 {
     public const string DemoPassword = "Demo-Pass-123";
 
+    /// <summary>
+    /// مصدر مفتاح المصادقة الثابت للشيخ التجريبي: المختص يلزمه تحقق ثنائي (ADR-0025)، فيُعدّ مسبقاً ليدخل به
+    /// المطوّر واختبارات المتصفح (frontend/e2e/helpers.ts يحسب الرمز من النص نفسه). للتطوير فقط، كـ DemoPassword.
+    /// </summary>
+    public const string DemoSheikhTotpSeed = "sanad-dev-sheikh-totp";
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (!env.IsDevelopment() || !config.GetValue("DevSeed:Enabled", false)) return;
@@ -35,7 +41,11 @@ public sealed class DevDataSeeder(IServiceScopeFactory scopes, IHostEnvironment 
         var users = sp.GetRequiredService<UserManager<ApplicationUser>>();
         await EnsureContentManagerAsync(users, sp.GetRequiredService<SanadDbContext>(), cancellationToken);
         await DevCompanionSeed.SeedAsync(sp.GetRequiredService<SanadDbContext>(), sp.GetRequiredService<IContentPolicyChecker>(), cancellationToken);
-        if (await users.FindByEmailAsync("beneficiary@sanad.local") is not null) return;
+        if (await users.FindByEmailAsync("beneficiary@sanad.local") is not null)
+        {
+            await EnsureDemoSheikhMfaAsync(users);
+            return;
+        }
 
         var db = sp.GetRequiredService<SanadDbContext>();
         // معاملة واحدة: أي فشل لا يترك بيانات جزئية (UserManager يستخدم نفس السياق)
@@ -65,6 +75,7 @@ public sealed class DevDataSeeder(IServiceScopeFactory scopes, IHostEnvironment 
         await SeedTracksAsync(db, storage, policy, sheikh.Id, now);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await EnsureDemoSheikhMfaAsync(users);
         logger.LogWarning("DEV SEED: synthetic demo data created. Accounts: beneficiary@ / sheikh@sanad.local (password: DevDataSeeder.DemoPassword).");
     }
 
@@ -78,6 +89,40 @@ public sealed class DevDataSeeder(IServiceScopeFactory scopes, IHostEnvironment 
         await CreateUserAsync(users, db, email, "مدير محتوى (تجريبي)", SanadRoles.ContentManager, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
         logger.LogWarning("DEV SEED: content manager account created (see EnsureContentManagerAsync; password: DevDataSeeder.DemoPassword); 2FA setup is required on first sign-in.");
+    }
+
+    /// <summary>
+    /// تحقق ثنائي مُعدّ مسبقاً للشيخ التجريبي بمفتاح ثابت مشتق من [DemoSheikhTotpSeed] — يُضاف أيضاً لقواعد تطوير قائمة.
+    /// </summary>
+    private async Task EnsureDemoSheikhMfaAsync(UserManager<ApplicationUser> users)
+    {
+        var sheikh = await users.FindByEmailAsync("sheikh@sanad.local");
+        if (sheikh is null || sheikh.AuthenticatorConfirmedAtUtc is not null) return;
+        // المخزن الافتراضي يحفظ مفتاح المصادقة رمزاً بهذين الاسمين (UserStore.GetAuthenticatorKeyAsync)
+        await users.SetAuthenticationTokenAsync(sheikh, "[AspNetUserStore]", "AuthenticatorKey", Base32(System.Text.Encoding.ASCII.GetBytes(DemoSheikhTotpSeed)));
+        sheikh.TwoFactorEnabled = true;
+        sheikh.AuthenticatorConfirmedAtUtc = DateTimeOffset.UtcNow;
+        await users.UpdateAsync(sheikh);
+        logger.LogWarning("DEV SEED: demo sheikh has a fixed authenticator key (DevDataSeeder.DemoSheikhTotpSeed) — development only.");
+    }
+
+    private static string Base32(byte[] data)
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        var sb = new System.Text.StringBuilder();
+        int buffer = 0, bits = 0;
+        foreach (var b in data)
+        {
+            buffer = (buffer << 8) | b;
+            bits += 8;
+            while (bits >= 5)
+            {
+                sb.Append(alphabet[(buffer >> (bits - 5)) & 31]);
+                bits -= 5;
+            }
+        }
+        if (bits > 0) sb.Append(alphabet[(buffer << (5 - bits)) & 31]);
+        return sb.ToString();
     }
 
     private static async Task<ApplicationUser> CreateUserAsync(UserManager<ApplicationUser> users, SanadDbContext db, string email, string name, string role, DateTimeOffset now)

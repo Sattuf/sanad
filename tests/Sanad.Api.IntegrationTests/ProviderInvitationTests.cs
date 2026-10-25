@@ -104,7 +104,10 @@ public sealed class ProviderInvitationTests(ApiFixture fixture)
         var user = await _api.RegisterBeneficiaryAsync($"{Guid.NewGuid():N}@sanad.test");
         (await _api.Client(user).PostAsync("/api/v1/admin/provider-invitations", Body(new
         {
-            displayName = "س", declaredTitle = "ر", method = "PhoneInterview", verificationNote = "ن",
+            displayName = "س",
+            declaredTitle = "ر",
+            method = "PhoneInterview",
+            verificationNote = "ن",
         }))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

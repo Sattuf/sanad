@@ -32,8 +32,13 @@ public sealed class CityListTests(ApiFixture fixture)
         var sheikh = _api.Client(p.Session);
         object Profile(string city) => new
         {
-            displayName = "الشيخ مختص تجريبي", declaredTitle = "راقٍ شرعي مجاز", practiceScope = "رقية شرعية وإرشاد ديني ضمن نطاق محدد",
-            languages = new[] { "ar" }, deliveryMode = "Remote", city, professionalBoundariesNote = "الرقية دعاء وسبب، والشفاء بيد الله وحده",
+            displayName = "الشيخ مختص تجريبي",
+            declaredTitle = "راقٍ شرعي مجاز",
+            practiceScope = "رقية شرعية وإرشاد ديني ضمن نطاق محدد",
+            languages = new[] { "ar" },
+            deliveryMode = "Remote",
+            city,
+            professionalBoundariesNote = "الرقية دعاء وسبب، والشفاء بيد الله وحده",
         };
 
         var unknown = await sheikh.PutAsync("/api/v1/me/provider-profile", Body(Profile("مدينة لا توجد")));
