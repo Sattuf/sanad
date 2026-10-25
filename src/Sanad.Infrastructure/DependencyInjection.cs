@@ -168,6 +168,9 @@ public static class DependencyInjection
         services.AddHostedService(sp => sp.GetRequiredService<VerificationExpiryCheckJob>());
         services.AddSingleton<AdhkarReminderJob>();
         services.AddHostedService(sp => sp.GetRequiredService<AdhkarReminderJob>());
+        services.AddSingleton<StarterAudioPackRunner>();
+        services.AddSingleton<IStarterAudioPackRunner>(sp => sp.GetRequiredService<StarterAudioPackRunner>());
+        services.AddHostedService(sp => sp.GetRequiredService<StarterAudioPackRunner>());
 
         // ── فحوصات الصحة ──
         var health = services.AddHealthChecks().AddCheck<ObjectStorageHealthCheck>("object-storage", tags: ["ready"]);

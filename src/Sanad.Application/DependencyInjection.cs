@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<FileUploadService>();
         services.AddScoped<EscalationService>();
         services.AddScoped<SignUpConsents>();
+        services.AddScoped<Modules.RuqyahLibrary.StarterAudioPackImporter>();
         return services;
     }
 }

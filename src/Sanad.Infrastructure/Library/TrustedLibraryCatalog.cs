@@ -64,29 +64,50 @@ public sealed class TrustedLibraryCatalog(IHttpClientFactory httpFactory, IOptio
         if (surah is < 1 or > 114 || fromAyah < 1 || toAyah < fromAyah || toAyah > QuranAyahCounts.Of(surah) || toAyah - fromAyah >= QuranAyahCounts.MaxAyatPerImport)
             throw new RequestValidationException("toAyah", "نطاق الآيات غير صحيح.");
 
+        var name = SurahName(s, surah);
+        var title = fromAyah == toAyah ? $"{name} — الآية {fromAyah}" : $"{name} — الآيات {fromAyah}–{toAyah}";
+        var sourceUrl = fromAyah == toAyah
+            ? AyahUrl(reciter.Id, surah, fromAyah).ToString()
+            : $"https://everyayah.com/data/{reciter.Id}/#{surah:000}{fromAyah:000}-{surah:000}{toAyah:000}";
+        return await MergeAyatAsync(reciter.Id, [new AyahPassage(surah, fromAyah, toAyah)], title, $"{reciter.Name} — everyayah.com", sourceUrl, ct);
+    }
+
+    /// <summary>حد أعلى لآيات الملف المدموج في الحزمة: يكفي سورة البقرة كاملة (286 آية).</summary>
+    private const int MaxAyatPerSequence = 300;
+
+    public async Task<CatalogAudio> FetchAyahSequenceAsync(string reciterFolder, IReadOnlyList<AyahPassage> passages, string title, string sourceUrl,
+        CancellationToken ct)
+    {
+        if (!RecitationReciters.IsKnown(reciterFolder)) throw new RequestValidationException("reciter", "القارئ غير متاح.");
+        if (passages.Count == 0 || passages.Any(p => p.Surah is < 1 or > 114 || p.FromAyah < 1 || p.ToAyah < p.FromAyah || p.ToAyah > QuranAyahCounts.Of(p.Surah))
+            || passages.Sum(p => p.ToAyah - p.FromAyah + 1) > MaxAyatPerSequence)
+            throw new RequestValidationException("passages", "مقاطع الآيات غير صحيحة.");
+        var name = RecitationReciters.All.First(r => r.Id == reciterFolder).Name;
+        return await MergeAyatAsync(reciterFolder, passages, title, $"{name} — everyayah.com", sourceUrl, ct);
+    }
+
+    /// <summary>ينزّل الآيات واحدة واحدة ويدمجها بالترتيب في ملف واحد؛ يرفض اختلاف الصيغ.</summary>
+    private async Task<CatalogAudio> MergeAyatAsync(string folder, IReadOnlyList<AyahPassage> passages, string title, string sourceLabel, string sourceUrl,
+        CancellationToken ct)
+    {
         var output = TrustedSources.CreateTempFile();
         try
         {
             var http = Http();
             var sampleRate = 0;
             double seconds = 0;
-            for (var ayah = fromAyah; ayah <= toAyah; ayah++)
-            {
-                await using var part = await TrustedSources.DownloadToTempAsync(http, AyahUrl(reciter.Id, surah, ayah), MaxAyahFileBytes, ct);
-                var scan = ScanOrReject(part, output);
-                if (sampleRate != 0 && scan.SampleRate != sampleRate) throw new ExternalSourceException("ملفات الآيات بصيغ مختلفة ولا يمكن دمجها.");
-                sampleRate = scan.SampleRate;
-                seconds += scan.DurationSeconds;
-            }
+            foreach (var p in passages)
+                for (var ayah = p.FromAyah; ayah <= p.ToAyah; ayah++)
+                {
+                    await using var part = await TrustedSources.DownloadToTempAsync(http, AyahUrl(folder, p.Surah, ayah), MaxAyahFileBytes, ct);
+                    var scan = ScanOrReject(part, output);
+                    if (sampleRate != 0 && scan.SampleRate != sampleRate) throw new ExternalSourceException("ملفات الآيات بصيغ مختلفة ولا يمكن دمجها.");
+                    sampleRate = scan.SampleRate;
+                    seconds += scan.DurationSeconds;
+                }
             await output.FlushAsync(ct);
             output.Position = 0;
-
-            var name = SurahName(s, surah);
-            var title = fromAyah == toAyah ? $"{name} — الآية {fromAyah}" : $"{name} — الآيات {fromAyah}–{toAyah}";
-            var sourceUrl = fromAyah == toAyah
-                ? AyahUrl(reciter.Id, surah, fromAyah).ToString()
-                : $"https://everyayah.com/data/{reciter.Id}/#{surah:000}{fromAyah:000}-{surah:000}{toAyah:000}";
-            return new CatalogAudio(output, ToSeconds(seconds), title, $"{reciter.Name} — everyayah.com", sourceUrl);
+            return new CatalogAudio(output, ToSeconds(seconds), title, sourceLabel, sourceUrl);
         }
         catch
         {

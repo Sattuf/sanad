@@ -353,6 +353,64 @@ function LibraryAccessGuide() {
   );
 }
 
+interface StarterPackStatus {
+  running: boolean; total: number; done: number; imported: number; skipped: number; failures: string[];
+  startedAtUtc: string | null; finishedAtUtc: string | null;
+}
+
+/**
+ * «حزمة الرقية الأساسية»: استيراد بضغطة من المصادر المعتمدة — الرقية كاملة وسورة البقرة كاملة لثلاثة قرّاء، وأذكار حصن المسلم.
+ * يجري في الخادم بالخلفية، والصفحة تتابع التقدّم كل بضع ثوانٍ، والمقاطع تُنشر فور جاهزيتها.
+ */
+function StarterPackCard({ onProgress }: { onProgress: () => void }) {
+  const qc = useQueryClient();
+  const status = useQuery({
+    queryKey: ["starter-pack"],
+    queryFn: () => api.get<StarterPackStatus>("/api/v1/admin/library/starter-pack"),
+    refetchInterval: (q) => (q.state.data?.running ? 4000 : false),
+  });
+  const s = status.data;
+  const [lastDone, setLastDone] = useState(0);
+  if (s && s.done !== lastDone) {
+    setLastDone(s.done);
+    onProgress();
+  }
+  const start = useMutation({
+    mutationFn: () => api.post<StarterPackStatus>("/api/v1/admin/library/starter-pack"),
+    onSuccess: (r) => qc.setQueryData(["starter-pack"], r),
+  });
+
+  return (
+    <Card className="mb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-xl">
+          <h2 className="font-bold">حزمة الرقية الأساسية</h2>
+          <p className="mt-1 text-sm leading-7 text-muted">
+            «الرقية الشرعية كاملة» و«سورة البقرة كاملة» بأصوات العفاسي والحصري والمنشاوي من everyayah.com، وأذكار الصباح والمساء والنوم من حصن المسلم —
+            تُنشر مباشرة. ما استُورد سابقاً يُتخطّى، فإعادة التشغيل آمنة.
+          </p>
+        </div>
+        <Button busy={start.isPending} disabled={s?.running} onClick={() => start.mutate()}>
+          {s?.running ? "جارٍ الاستيراد…" : "استورد الحزمة"}
+        </Button>
+      </div>
+      {s && (s.running || s.finishedAtUtc) && (
+        <div className="mt-3 text-sm">
+          <p className="num text-muted">
+            {s.running ? "جارٍ" : "اكتمل"}: {s.done} من {s.total} · استُورد {s.imported} · موجود مسبقاً {s.skipped}
+            {s.running && " — قد يستغرق ذلك دقائق، ويمكنك مغادرة الصفحة."}
+          </p>
+          {s.failures.length > 0 && (
+            <ul className="mt-2 grid gap-1 text-danger">
+              {s.failures.map((f) => <li key={f}>تعذّر: {f}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function LibraryManager() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -376,6 +434,7 @@ function LibraryManager() {
   return (
     <div>
       <PageHeader title="إدارة مكتبة الرقية" subtitle="كل مقطع يُحفظ مسودة أولاً ولا يظهر للمستخدمين قبل نشره. كل وصف يمر على فلتر الادعاءات عند الإنشاء وقبل النشر." />
+      <StarterPackCard onProgress={refresh} />
       <div className="mb-5 grid gap-2 sm:grid-cols-3" role="tablist" aria-label="المجلدات">
         {libraryFolders.map((f) => {
           const items = all.filter((tr) => tr.category === f.id);
