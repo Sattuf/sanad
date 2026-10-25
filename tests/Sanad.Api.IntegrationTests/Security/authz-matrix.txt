@@ -19,6 +19,8 @@ POST   /api/v1/admin/escalations/recompute  anon=401 beneficiary=403 coordinator
 POST   /api/v1/admin/escalations/{id:guid}/close  anon=401 beneficiary=403 coordinator=404 admin=403
 GET    /api/v1/admin/library/catalog  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/admin/library/catalog/import  anon=401 beneficiary=403 coordinator=403 admin=403
+GET    /api/v1/admin/library/starter-pack  anon=401 beneficiary=403 coordinator=403 admin=403
+POST   /api/v1/admin/library/starter-pack  anon=401 beneficiary=403 coordinator=403 admin=403
 GET    /api/v1/admin/library/tracks  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/admin/library/tracks  anon=401 beneficiary=403 coordinator=403 admin=403
 PUT    /api/v1/admin/library/tracks/{id:guid}  anon=401 beneficiary=403 coordinator=403 admin=403

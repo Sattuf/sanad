@@ -112,6 +112,9 @@ public static class AdminEndpoints
         lib.MapGet("/catalog", async (ISender s) => Results.Ok(await s.Send(new GetLibraryCatalogQuery())));
         lib.MapPost("/catalog/import", async (ImportCatalogTrackCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
         lib.MapPost("/youtube", async (AddYouTubeTrackCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
+        // حزمة الرقية الأساسية: تُستورد في الخلفية، والحالة تُتابَع بالـ GET
+        lib.MapPost("/starter-pack", async (ISender s) => Results.Ok(await s.Send(new StartStarterAudioPackCommand())));
+        lib.MapGet("/starter-pack", async (ISender s) => Results.Ok(await s.Send(new GetStarterAudioPackStatusQuery())));
 
         // ── الأدعية المكتوبة (ContentManager): مسودة ← مراجعة ← نشر بيد مدير محتوى آخر ──
         var duas = app.MapGroup("/api/v1/admin/ruqyah/duas").WithTags("Admin.Ruqyah").RequireAuthorization(Policies.ManageContentLibrary);

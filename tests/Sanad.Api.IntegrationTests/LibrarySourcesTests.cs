@@ -33,7 +33,17 @@ public sealed class LibrarySourcesFixture : IDisposable
     {
         public Task<LibraryCatalogDto> GetCatalogAsync(CancellationToken ct) => Task.FromResult(new LibraryCatalogDto(
             [new CatalogSurahDto(1, "الفاتحة", 7)], [new CatalogReciterDto(7, "قارئ تجريبي", [new CatalogMoshafDto(70, "حفص عن عاصم", [1])])],
-            [], [], [], []));
+            [], [new CatalogAdhkarDto(1, "ذكر لا صوت له"), new CatalogAdhkarDto(2, "أذكار الصباح والمساء"), new CatalogAdhkarDto(3, "أذكار النوم")], [], []));
+
+        public int SequenceFetches;
+
+        public Task<CatalogAudio> FetchAyahSequenceAsync(string reciterFolder, IReadOnlyList<AyahPassage> passages, string title, string sourceUrl,
+            CancellationToken ct)
+        {
+            Interlocked.Increment(ref SequenceFetches);
+            return Task.FromResult(new CatalogAudio(new MemoryStream(Mp3(passages.Sum(p => p.ToAyah - p.FromAyah + 1))), 9, title,
+                $"{reciterFolder} — everyayah.com", sourceUrl));
+        }
 
         public Task<CatalogAudio> FetchSurahAsync(int reciterId, int moshafId, int surah, CancellationToken ct) =>
             Task.FromResult(new CatalogAudio(new MemoryStream(Mp3(200)), 5, "سورة الفاتحة", "قارئ تجريبي — حفص عن عاصم",
@@ -50,8 +60,10 @@ public sealed class LibrarySourcesFixture : IDisposable
             return Task.FromResult(new CatalogAudio(new MemoryStream(Mp3(20)), 1, $"{surah}:{ayah}", reciterFolder, "https://everyayah.com/data/x.mp3"));
         }
 
-        public Task<CatalogAudio> FetchAdhkarAsync(int adhkarId, CancellationToken ct) =>
-            Task.FromResult(new CatalogAudio(new MemoryStream("<html>not audio</html>"u8.ToArray()), 5, "ذكر", "حصن المسلم", "https://www.hisnmuslim.com/audio/ar/x.mp3"));
+        // الذكر 1 يعيد صفحة لا صوتاً (لاختبار الرفض)، وبقية الأذكار صوت صالح
+        public Task<CatalogAudio> FetchAdhkarAsync(int adhkarId, CancellationToken ct) => Task.FromResult(adhkarId == 1
+            ? new CatalogAudio(new MemoryStream("<html>not audio</html>"u8.ToArray()), 5, "ذكر", "حصن المسلم", "https://www.hisnmuslim.com/audio/ar/x.mp3")
+            : new CatalogAudio(new MemoryStream(Mp3(30)), 3, $"ذكر {adhkarId}", "حصن المسلم — hisnmuslim.com", $"https://www.hisnmuslim.com/audio/ar/{adhkarId}.mp3"));
 
         private static byte[] Mp3(int frames)
         {
@@ -172,5 +184,41 @@ public sealed class LibrarySourcesTests(LibrarySourcesFixture fixture) : IClassF
         (await anonymous.GetAsync("/api/v1/public/recitation/unknown_reciter/1/1")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await anonymous.GetAsync("/api/v1/public/recitation/Husary_128kbps/1/8")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await anonymous.GetAsync("/api/v1/public/recitation/Husary_128kbps/115/1")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private static async Task<System.Text.Json.Nodes.JsonNode> WaitForPackAsync(HttpClient cm)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var status = await Ok(await cm.GetAsync("/api/v1/admin/library/starter-pack"));
+            if (!status["running"]!.GetValue<bool>()) return status;
+            await Task.Delay(100);
+        }
+        throw new TimeoutException("الحزمة لم تنتهِ.");
+    }
+
+    [Fact]
+    public async Task Starter_pack_imports_full_ruqyah_baqarah_and_adhkar_once_and_publishes_them()
+    {
+        var cm = _api.Client(await _api.ContentManagerAsync());
+        await Ok(await cm.PostAsync("/api/v1/admin/library/starter-pack", null));
+        var status = await WaitForPackAsync(cm);
+        // 3 قرّاء × (الرقية كاملة + البقرة كاملة) + بابان من حصن المسلم
+        status["total"]!.GetValue<int>().Should().Be(8);
+        status["imported"]!.GetValue<int>().Should().Be(8);
+        status["failures"]!.AsArray().Should().BeEmpty();
+
+        var beneficiary = _api.Client(await _api.RegisterBeneficiaryAsync());
+        var library = await Ok(await beneficiary.GetAsync("/api/v1/library"));
+        var titles = library.AsArray().Select(t => t!["title"]!.GetValue<string>()).ToList();
+        titles.Should().Contain("الرقية الشرعية كاملة — مشاري راشد العفاسي");
+        titles.Should().Contain("سورة البقرة كاملة — محمود خليل الحصري");
+        titles.Should().Contain("أذكار النوم");
+
+        // إعادة التشغيل لا تكرّر شيئاً
+        await Ok(await cm.PostAsync("/api/v1/admin/library/starter-pack", null));
+        var again = await WaitForPackAsync(cm);
+        again["imported"]!.GetValue<int>().Should().Be(0);
+        again["skipped"]!.GetValue<int>().Should().Be(8);
     }
 }
