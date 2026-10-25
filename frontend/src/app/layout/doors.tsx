@@ -44,7 +44,7 @@ const DOOR_TABS: Record<DoorId, DoorTab[]> = {
   ],
 };
 
-export const DOOR_ORDER: DoorId[] = ["today", "ruqyah", "directory", "awareness"];
+export const DOOR_ORDER: DoorId[] = ["today", "directory", "ruqyah", "awareness"];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`);
 

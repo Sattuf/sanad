@@ -163,6 +163,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ASPNETCORE_ENVIRONMENT: Development
+      # اختبار صفحة المشاركة يحتاج مقطعاً منشوراً: المقاطع الصامتة التجريبية لهذه القاعدة المؤقتة فقط
+      DevSeed__DemoTracks: "true"
       SANAD_API_URL: http://localhost:5080
       SANAD_WEB_URL: http://localhost:5173
     steps:
