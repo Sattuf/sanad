@@ -26,8 +26,8 @@ import '../theme/theme.dart';
   الرفيق بلا حساب كاملاً، والرقية والمكتبة، والدليل والحجز والمحادثة والتوصيات والإشعارات (الأسابيع 7–9).
 */
 final router = GoRouter(
-  // التطبيق يفتح على «ارقِ نفسك»: الباب الأوسط في الشريط السفلي
-  initialLocation: '/programs',
+  // التطبيق يفتح لكل قادم على «ارقِ نفسك ← الآيات والأذكار»: الباب الأوسط في الشريط السفلي
+  initialLocation: '/ruqyah',
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
@@ -42,11 +42,6 @@ final router = GoRouter(
         // الأبواب (doors في النصوص المشتركة): يومي، شيخ موثوق، ارقِ نفسك (الوسط والبداية)، الوعي — ثم حسابي
         StatefulShellBranch(routes: [
           GoRoute(
-            path: '/programs',
-            builder: (_, _) => const ProgramsScreen(),
-            routes: [GoRoute(path: ':id', builder: (_, state) => ProgramDetailScreen(id: state.pathParameters['id']!))],
-          ),
-          GoRoute(
             path: '/ruqyah',
             builder: (_, _) => const RuqyahHubScreen(),
             routes: [
@@ -57,6 +52,11 @@ final router = GoRouter(
                 builder: (_, state) => CollectionScreen(key: ValueKey(state.pathParameters['collectionId']), collectionId: state.pathParameters['collectionId']!),
               ),
             ],
+          ),
+          GoRoute(
+            path: '/programs',
+            builder: (_, _) => const ProgramsScreen(),
+            routes: [GoRoute(path: ':id', builder: (_, state) => ProgramDetailScreen(id: state.pathParameters['id']!))],
           ),
         ]),
         // أدلة «توعية وتحذير» من باب الوعي، ورابطها على /ruqyah/guide يعمل أيضاً كالويب

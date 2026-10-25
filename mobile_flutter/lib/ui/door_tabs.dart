@@ -19,8 +19,8 @@ const List<DoorTab> todayDoorTabs = [
 ];
 
 const List<DoorTab> ruqyahDoorTabs = [
-  (to: '/programs', label: 'الخطط', discreet: null, auth: false, push: false),
   (to: '/ruqyah', label: 'الآيات والأذكار', discreet: 'الأذكار', auth: false, push: false),
+  (to: '/programs', label: 'الخطط', discreet: null, auth: false, push: false),
   (to: '/self-ruqyah', label: 'جلسة رقية', discreet: 'جلسة', auth: false, push: true),
   (to: '/library', label: 'الاستماع', discreet: null, auth: true, push: true),
 ];

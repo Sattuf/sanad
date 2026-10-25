@@ -59,8 +59,6 @@ Future<ProviderContainer> startApp({List<Override> overrides = const []}) async 
       ...overrides,
     ],
   );
-  // التطبيق يفتح على «ارقِ نفسك» (initialLocation)، إلا لمن لم يبدأ بعد: سؤال البداية في «يومي» حتى يُجاب أو يبدأ برنامجاً
-  if (prefs.getString(content.onboarding.storageKey) == null && container.read(companionProvider).activeProgramId == null) router.go('/today');
   runApp(UncontrolledProviderScope(container: container, child: const SanadApp()));
   // الوضع المتحفّظ محفوظ: نعيد ضبط الأيقونة في المهام الأخيرة بعد كل تشغيل
   final discreet = container.read(discreetProvider);
