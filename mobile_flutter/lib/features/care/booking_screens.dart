@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../app/navigation.dart';
 
 import '../../core/api.dart';
 import '../../core/format.dart';
@@ -295,10 +296,11 @@ class MyBookingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 12),
-            child: FilledButton(onPressed: () => context.push('/directory'), child: const Text('حجز جديد')),
-          ),
+          if (directoryVisible)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: FilledButton(onPressed: () => context.push('/directory'), child: const Text('حجز جديد')),
+            ),
         ],
       ),
       body: RefreshIndicator(

@@ -161,9 +161,10 @@ void main() {
     expect(find.text('يومي'), findsWidgets);
   });
 
-  testWidgets('بلا جلسة: صفحات الحساب تدعو للدخول، والدليل وحده ظاهر في الروابط', (tester) async {
+  testWidgets('بلا جلسة: صفحات الحساب تدعو للدخول، والدليل مخفيّ من الروابط الآن', (tester) async {
     await pumpApp(tester, location: '/account', server: FakeServer());
-    expect(find.byKey(const ValueKey('link-/directory')), findsOneWidget);
+    expect(find.byKey(const ValueKey('link-/directory')), findsNothing);
+    expect(find.byKey(const ValueKey('link-/journal')), findsOneWidget);
     expect(find.byKey(const ValueKey('link-/bookings')), findsNothing);
     await pumpApp(tester, location: '/recommendations', server: FakeServer());
     expect(find.text('هذه الصفحة تتطلب الدخول'), findsOneWidget);

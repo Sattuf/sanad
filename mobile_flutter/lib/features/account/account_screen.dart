@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../app/navigation.dart';
 
 import '../../core/api.dart';
 import '../../core/format.dart';
@@ -78,7 +79,7 @@ class AccountScreen extends ConsumerWidget {
     final signedIn = ref.watch(signedInProvider);
     final me = ref.watch(meProvider);
     final links = [
-      (to: '/directory', label: content.label('nav.directory')),
+      if (directoryVisible) (to: '/directory', label: content.label('nav.directory')),
       if (signedIn) ...[
         (to: '/bookings', label: content.label('nav.bookings')),
         (to: '/recommendations', label: content.label('nav.recommendations')),
@@ -235,16 +236,17 @@ class _Upcoming extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('لا مواعيد قادمة. ', style: TextStyle(color: t.muted)),
-              TapTarget(
-                onTap: () => context.push('/directory'),
-                child: Semantics(
-                  link: true,
-                  child: Text(
-                    'تصفّح الدليل',
-                    style: TextStyle(color: t.primary, decoration: TextDecoration.underline),
+              if (directoryVisible)
+                TapTarget(
+                  onTap: () => context.push('/directory'),
+                  child: Semantics(
+                    link: true,
+                    child: Text(
+                      'تصفّح الدليل',
+                      style: TextStyle(color: t.primary, decoration: TextDecoration.underline),
+                    ),
                   ),
                 ),
-              ),
             ],
           )
         else
