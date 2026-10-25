@@ -72,7 +72,8 @@ public sealed class DevDataSeeder(IServiceScopeFactory scopes, IHostEnvironment 
             "الرقية دعاء وسبب، والشفاء بيد الله وحده.", "جلسة رقية شرعية وإرشاد",
             org.Id, coordinatorStandIn, now);
 
-        await SeedTracksAsync(db, storage, policy, sheikh.Id, now);
+        // المقاطع الصامتة لاختبارات e2e فقط (DevSeed:DemoTracks=true)؛ التطوير العادي يستورد «حزمة الرقية الأساسية» الحقيقية
+        if (config.GetValue("DevSeed:DemoTracks", false)) await SeedTracksAsync(db, storage, policy, sheikh.Id, now);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         await EnsureDemoSheikhMfaAsync(users);

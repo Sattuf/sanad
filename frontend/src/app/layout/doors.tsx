@@ -28,8 +28,8 @@ const DOOR_TABS: Record<DoorId, DoorTab[]> = {
     { to: "/journal", label: "مذكّرتي", prefixes: ["/journal"] },
   ],
   ruqyah: [
-    { to: "/programs", label: "الخطط", prefixes: ["/programs"] },
     { to: "/ruqyah", label: "الآيات والأذكار", discreet: "الأذكار", prefixes: ["/ruqyah"] },
+    { to: "/programs", label: "الخطط", prefixes: ["/programs"] },
     { to: "/self-ruqyah", label: "جلسة رقية", discreet: "جلسة", prefixes: ["/self-ruqyah"] },
     { to: "/library", label: "الاستماع", prefixes: ["/library", "/favorites"], auth: true },
   ],
@@ -44,7 +44,7 @@ const DOOR_TABS: Record<DoorId, DoorTab[]> = {
   ],
 };
 
-export const DOOR_ORDER: DoorId[] = ["today", "ruqyah", "directory", "awareness"];
+export const DOOR_ORDER: DoorId[] = ["today", "directory", "ruqyah", "awareness"];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`);
 

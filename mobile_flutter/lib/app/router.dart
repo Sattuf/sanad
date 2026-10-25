@@ -26,19 +26,21 @@ import '../theme/theme.dart';
   الرفيق بلا حساب كاملاً، والرقية والمكتبة، والدليل والحجز والمحادثة والتوصيات والإشعارات (الأسابيع 7–9).
 */
 final router = GoRouter(
-  initialLocation: '/today',
+  // التطبيق يفتح لكل قادم على «ارقِ نفسك ← الآيات والأذكار»: الباب الأوسط في الشريط السفلي
+  initialLocation: '/ruqyah',
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
       branches: [
         StatefulShellBranch(routes: [GoRoute(path: '/today', builder: (_, _) => const TodayScreen())]),
-        // الأبواب (doors في النصوص المشتركة): يومي، ارقِ نفسك، شيخ موثوق، الوعي — ثم حسابي
+        // الدليل عام؛ الحجز والمحادثة والتوصيات تطلب الدخول وتُفتح فوقه
         StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/programs',
-            builder: (_, _) => const ProgramsScreen(),
-            routes: [GoRoute(path: ':id', builder: (_, state) => ProgramDetailScreen(id: state.pathParameters['id']!))],
-          ),
+          GoRoute(path: '/directory', builder: (_, state) => DirectoryScreen(initialTrack: state.uri.queryParameters['track'] ?? '')),
+          GoRoute(path: '/providers/:id', builder: (_, state) => ProviderScreen(id: state.pathParameters['id']!)),
+          GoRoute(path: '/organizations/:id', builder: (_, state) => OrganizationScreen(id: state.pathParameters['id']!)),
+        ]),
+        // الأبواب (doors في النصوص المشتركة): يومي، شيخ موثوق، ارقِ نفسك (الوسط والبداية)، الوعي — ثم حسابي
+        StatefulShellBranch(routes: [
           GoRoute(
             path: '/ruqyah',
             builder: (_, _) => const RuqyahHubScreen(),
@@ -51,12 +53,11 @@ final router = GoRouter(
               ),
             ],
           ),
-        ]),
-        // الدليل عام؛ الحجز والمحادثة والتوصيات تطلب الدخول وتُفتح فوقه
-        StatefulShellBranch(routes: [
-          GoRoute(path: '/directory', builder: (_, state) => DirectoryScreen(initialTrack: state.uri.queryParameters['track'] ?? '')),
-          GoRoute(path: '/providers/:id', builder: (_, state) => ProviderScreen(id: state.pathParameters['id']!)),
-          GoRoute(path: '/organizations/:id', builder: (_, state) => OrganizationScreen(id: state.pathParameters['id']!)),
+          GoRoute(
+            path: '/programs',
+            builder: (_, _) => const ProgramsScreen(),
+            routes: [GoRoute(path: ':id', builder: (_, state) => ProgramDetailScreen(id: state.pathParameters['id']!))],
+          ),
         ]),
         // أدلة «توعية وتحذير» من باب الوعي، ورابطها على /ruqyah/guide يعمل أيضاً كالويب
         StatefulShellBranch(routes: [
@@ -164,8 +165,8 @@ class AppShell extends ConsumerWidget {
           onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
           destinations: [
             NavigationDestination(icon: const Icon(Icons.wb_twilight_outlined), selectedIcon: const Icon(Icons.wb_twilight), label: door('today')),
-            NavigationDestination(icon: const Icon(Icons.menu_book_outlined), selectedIcon: const Icon(Icons.menu_book), label: door('ruqyah')),
             NavigationDestination(icon: const Icon(Icons.verified_user_outlined), selectedIcon: const Icon(Icons.verified_user), label: door('directory')),
+            NavigationDestination(icon: const Icon(Icons.menu_book_outlined), selectedIcon: const Icon(Icons.menu_book), label: door('ruqyah')),
             NavigationDestination(icon: const Icon(Icons.balance_outlined), selectedIcon: const Icon(Icons.balance), label: door('awareness')),
             const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
           ],
