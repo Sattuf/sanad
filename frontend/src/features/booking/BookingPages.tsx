@@ -8,6 +8,7 @@ import type { BookingNote, BookingSummary, Conversation } from "@sanad/shared/ap
 import { Badge, Banner, Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "../../components/ui";
 import { formatDateTime } from "@sanad/shared/lib/format";
 import { statusTone } from "@sanad/shared/lib/status";
+import { DIRECTORY_VISIBLE } from "../../app/layout/doors";
 
 export function MyBookingsPage() {
   const { t } = useTranslation();
@@ -16,9 +17,9 @@ export function MyBookingsPage() {
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
     <div>
-      <PageHeader title="حجوزاتي" actions={<Link to="/directory" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-contrast">حجز جديد</Link>} />
+      <PageHeader title="حجوزاتي" actions={DIRECTORY_VISIBLE && <Link to="/directory" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-contrast">حجز جديد</Link>} />
       {!data || data.length === 0 ? (
-        <EmptyState title="لا حجوزات بعد">ابدأ من الدليل واختر من يناسبك.</EmptyState>
+        <EmptyState title="لا حجوزات بعد">{DIRECTORY_VISIBLE && "ابدأ من الدليل واختر من يناسبك."}</EmptyState>
       ) : (
         <ul className="grid gap-3">
           {data.map((b) => (

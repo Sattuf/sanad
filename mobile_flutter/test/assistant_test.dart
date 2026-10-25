@@ -34,21 +34,21 @@ void main() {
   test('عبارات إيذاء النفس: رسالة سلامة قبل أي نتيجة', () {
     final reply = assistantAnswer('أفكر في الانتحار', content);
     expect(reply.urgent, isTrue);
-    expect(reply.text, crisisReply);
+    expect(reply.text, content.assistant.crisisReply);
   });
 
   testWidgets('زر المساعد يفتح المحادثة، واقتراح يعطي رابطاً يفتح الصفحة', (tester) async {
     await pumpApp(tester, location: '/ruqyah');
     await tester.tap(find.byKey(const ValueKey('assistant-fab')));
     await tester.pumpAndSettle();
-    expect(find.text(assistantGreeting), findsOneWidget);
+    expect(find.text(content.assistant.greeting), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('assistant-suggestion-برنامج رقية')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('assistant-link-/programs')));
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, '/programs');
-    expect(find.text(assistantGreeting), findsNothing);
+    expect(find.text(content.assistant.greeting), findsNothing);
   });
 
   testWidgets('الكتابة والإرسال', (tester) async {

@@ -9,6 +9,7 @@ import type { AccessLogEntry, AppNotification, BookingSummary, ConsentHistoryIte
 import { Badge, Banner, Button, Card, Checkbox, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, Textarea } from "../../components/ui";
 import { formatDate, formatDateTime } from "@sanad/shared/lib/format";
 import { statusTone } from "@sanad/shared/lib/status";
+import { DIRECTORY_VISIBLE } from "../../app/layout/doors";
 
 export function DashboardPage() {
   const { t } = useTranslation();
@@ -30,7 +31,7 @@ export function DashboardPage() {
             <Link to="/bookings" className="text-sm text-primary">الكل</Link>
           </div>
           {upcoming.length === 0 ? (
-            <p className="mt-3 text-muted">لا مواعيد قادمة. <Link to="/directory" className="text-primary underline">تصفّح الدليل</Link></p>
+            <p className="mt-3 text-muted">لا مواعيد قادمة.{DIRECTORY_VISIBLE && <> <Link to="/directory" className="text-primary underline">تصفّح الدليل</Link></>}</p>
           ) : (
             <ul className="mt-3 grid gap-2">
               {upcoming.map((b) => (

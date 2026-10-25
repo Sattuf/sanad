@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useMe } from "../../api/hooks";
 import { cx } from "../../lib/cx";
 import { NotFoundPage } from "../../app/NotFoundPage";
+import { linkVisible } from "../../app/layout/doors";
 import { GROUP_ORDER, HERO_VERSES as heroVerses, awarenessGuides, collections, findCollection, findGuide, groups, guidePath, methodGuides, suggestedWird, type Collection, type Guide, type Item, type SceneTheme } from "@sanad/shared/content/ruqyah";
 import { quran } from "@sanad/shared/content/quran";
 import { useDailyProgress, useCollectionEntries, useMyWird, type MyWird } from "./progress";
@@ -569,7 +570,7 @@ export function RuqyahGuidePage() {
                 </li>
               ))}
             </ul>
-            {s.cta && (
+            {s.cta && linkVisible(s.cta.to) && (
               <Link
                 to={s.cta.to}
                 className="mt-5 inline-block rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-contrast"

@@ -6,11 +6,20 @@ import { cx } from "../../lib/cx";
 import { useLabel } from "../../stores/discreet";
 
 /*
-  أبواب سند: يومي، ارقِ نفسك، شيخ موثوق، الوعي. كل صفحة تنتمي لباب واحد، وصفحات الباب تظهر تبويبات تحت الترويسة،
+  أبواب سند: يومي، سكينة، ارقِ نفسك، الوعي — و«شيخ موثوق» حين يظهر الدليل (DIRECTORY_VISIBLE). كل صفحة تنتمي لباب واحد، وصفحات الباب تظهر تبويبات تحت الترويسة،
   فلا يتوه المستخدم بين روابط متشابهة. المسارات نفسها لم تتغيّر، فالروابط القديمة والإشعارات تعمل كما هي.
 */
 
-export type DoorId = "today" | "ruqyah" | "directory" | "awareness";
+export type DoorId = "today" | "sakina" | "ruqyah" | "directory" | "awareness";
+
+/**
+  «شيخ موثوق» (الدليل والحجز) مخفيّ مؤقتاً من الواجهة: لا باب في الترويسة ولا روابط إليه — نظير directoryVisible في Flutter.
+  مساراته باقية فتعمل الروابط القديمة، وإعادته بتغيير هذه القيمة.
+*/
+export const DIRECTORY_VISIBLE = false;
+
+/** هل يُعرض رابط إلى هذا المسار؟ روابط الدليل لا تظهر ما دام مخفياً. */
+export const linkVisible = (to: string) => DIRECTORY_VISIBLE || !/^\/directory(?:[/?#]|$)/.test(to);
 
 interface DoorTab {
   to: string;
@@ -27,6 +36,8 @@ const DOOR_TABS: Record<DoorId, DoorTab[]> = {
     { to: "/today", label: "اليوم", prefixes: ["/today"] },
     { to: "/journal", label: "مذكّرتي", prefixes: ["/journal"] },
   ],
+  // شاشة خافتة مستقلة بلا ترويسة، فلا تبويبات لها
+  sakina: [{ to: "/sakina", label: "سكينة", prefixes: ["/sakina"] }],
   ruqyah: [
     { to: "/ruqyah", label: "الآيات والأذكار", discreet: "الأذكار", prefixes: ["/ruqyah"] },
     { to: "/programs", label: "الخطط", prefixes: ["/programs"] },
@@ -44,7 +55,10 @@ const DOOR_TABS: Record<DoorId, DoorTab[]> = {
   ],
 };
 
-export const DOOR_ORDER: DoorId[] = ["today", "directory", "ruqyah", "awareness"];
+const ALL_DOORS: DoorId[] = ["today", "sakina", "directory", "ruqyah", "awareness"];
+
+/** أبواب الترويسة بترتيبها. صفحات الدليل تبقى منسوبة لبابها وإن لم يظهر. */
+export const DOOR_ORDER = ALL_DOORS.filter((d) => d !== "directory" || DIRECTORY_VISIBLE);
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`);
 
@@ -60,7 +74,7 @@ function bestTab(path: string, tabs: DoorTab[]) {
 export function doorOf(path: string): DoorId | null {
   const guide = path.match(/^\/ruqyah\/guide\/([^/]+)/);
   if (guide && findGuide(decodeURIComponent(guide[1]))?.kind === "awareness") return "awareness";
-  return DOOR_ORDER.find((d) => bestTab(path, DOOR_TABS[d])) ?? null;
+  return ALL_DOORS.find((d) => bestTab(path, DOOR_TABS[d])) ?? null;
 }
 
 /** اسم الباب من النصوص المشتركة، مع اسمه البديل في وضع التمويه. */

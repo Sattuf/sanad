@@ -110,3 +110,28 @@ test("7) نص المستخدم يُعرض نصاً: لا تنفيذ لسكربت
     await request.patch(`${API}/api/v1/me`, { headers: auth, data: { displayName: original } });
   }
 });
+
+test("8) الأبواب: يومي، سكينة، ارقِ نفسك، الوعي — والمساعد يدلّ على المحتوى بلا إرسال لأي جهة", async ({ page }) => {
+  const outbound: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") outbound.push(`${r.method()} ${r.url()}`);
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/ruqyah");
+  const nav = page.getByRole("navigation", { name: "التنقل الرئيسي" });
+  await expect(nav.getByRole("link")).toHaveText(["يومي", "سكينة", "ارقِ نفسك", "الوعي"]);
+  // «شيخ موثوق» مخفيّ، ومساره باقٍ للروابط القديمة
+  await expect(page.getByRole("link", { name: "شيخ موثوق" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: /المساعد/ }).click();
+  const panel = page.getByRole("dialog", { name: "المساعد" });
+  await panel.getByLabel("ما الذي تبحث عنه؟").fill("لا أستطيع النوم");
+  await panel.getByRole("button", { name: "إرسال" }).click();
+  await panel.getByRole("link", { name: /سكينة: لا أستطيع النوم/ }).click();
+  await expect(page).toHaveURL(/\/sakina\?for=sleep$/);
+  await expect(page.getByRole("button", { name: "لا أستطيع النوم" })).toHaveAttribute("aria-pressed", "true");
+  expect(outbound).toEqual([]);
+
+  await page.goto("/directory");
+  await expect(page).toHaveURL(/\/directory$/);
+});

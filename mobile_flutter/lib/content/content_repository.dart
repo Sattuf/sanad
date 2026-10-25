@@ -29,6 +29,62 @@ class Onboarding {
   final List<({String id, String title, String sub, String? discreetTitle, String to})> choices;
 }
 
+typedef AssistantTopicData = ({String title, String sub, String to, String icon, List<String> keywords});
+
+/// المساعد — نظير ASSISTANT وASSISTANT_TOPICS في content/companion/assistant.ts.
+class AssistantContent {
+  const AssistantContent({
+    required this.greeting,
+    required this.suggestions,
+    required this.found,
+    required this.notFound,
+    required this.fallback,
+    required this.maxLinks,
+    required this.crisisWords,
+    required this.crisisReply,
+    required this.crisisLinks,
+    required this.topics,
+  });
+
+  factory AssistantContent.fromJson(Map<String, dynamic> j) {
+    List<AssistantTopicData> topics(Object? list) => [
+          for (final t in (list as List).cast<Map<String, dynamic>>())
+            (title: t['title'] as String, sub: t['sub'] as String, to: t['to'] as String, icon: t['icon'] as String, keywords: ((t['keywords'] as List?) ?? const []).cast<String>()),
+        ];
+    return AssistantContent(
+      greeting: j['greeting'] as String,
+      suggestions: (j['suggestions'] as List).cast<String>(),
+      found: j['found'] as String,
+      notFound: j['notFound'] as String,
+      fallback: (j['fallback'] as List).cast<String>(),
+      maxLinks: j['maxLinks'] as int,
+      crisisWords: (j['crisisWords'] as List).cast<String>(),
+      crisisReply: j['crisisReply'] as String,
+      crisisLinks: topics(j['crisisLinks']),
+      topics: topics(j['topics']),
+    );
+  }
+
+  final String greeting;
+
+  /// اقتراحات البداية — كل واحدة تُرسل كأن المستخدم كتبها.
+  final List<String> suggestions;
+  final String found;
+  final String notFound;
+
+  /// أبواب البداية حين لا يطابق شيء.
+  final List<String> fallback;
+  final int maxLinks;
+
+  /// عبارات إيذاء النفس: تُقدَّم السلامة على أي نتيجة.
+  final List<String> crisisWords;
+  final String crisisReply;
+  final List<AssistantTopicData> crisisLinks;
+
+  /// المواضيع بترتيبها (الترتيب يحسم التعادل)؛ مقاطع المكتبة تُلحق بعدها.
+  final List<AssistantTopicData> topics;
+}
+
 /// كل المحتوى والسلامة من JSON المولَّد (packages/shared ← scripts/export-dart.mjs).
 /// المنطق هنا نظير TypeScript حرفياً، وتحرسه متجهات التطابق المشتركة.
 class ContentRepository {
@@ -62,6 +118,7 @@ class ContentRepository {
     required this.account,
     required this.ruqyah,
     required this.onboarding,
+    required this.assistant,
   });
 
   /// من نصوص JSON (تُقرأ من الأصول في التطبيق، ومن الملفات في الاختبارات).
@@ -131,6 +188,7 @@ class ContentRepository {
       account: AccountStrings.fromJson((jsonDecode(stringsJson) as Map<String, dynamic>)['account'] as Map<String, dynamic>),
       ruqyah: RuqyahContent.fromJson(ruqyahJson),
       onboarding: Onboarding.fromJson(c['onboarding'] as Map<String, dynamic>),
+      assistant: AssistantContent.fromJson(c['assistant'] as Map<String, dynamic>),
     );
   }
 
@@ -169,6 +227,9 @@ class ContentRepository {
   final int trendDays;
   final int trendMinEntries;
   final double stableDelta;
+
+  /// المساعد: مواضيعه ونصوص رده (companion.json).
+  final AssistantContent assistant;
 
   /// «الرقية والتحصين» والورد (ruqyah.json).
   final RuqyahContent ruqyah;
