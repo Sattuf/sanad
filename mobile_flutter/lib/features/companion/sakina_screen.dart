@@ -119,11 +119,15 @@ class _SakinaScreenState extends ConsumerState<SakinaScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      TextButton(
-                        onPressed: () => context.canPop() ? context.pop() : context.go('/today'),
-                        style: TextButton.styleFrom(foregroundColor: t.sakinaMuted, shape: const StadiumBorder()),
-                        child: const Text('→ خروج'),
-                      ),
+                      // باب في الشريط السفلي: لا خروج منه إلا إن فُتح فوق شاشة أخرى
+                      if (context.canPop())
+                        TextButton(
+                          onPressed: () => context.pop(),
+                          style: TextButton.styleFrom(foregroundColor: t.sakinaMuted, shape: const StadiumBorder()),
+                          child: const Text('→ خروج'),
+                        )
+                      else
+                        const SizedBox(width: 64),
                       Flexible(
                         child: Text(
                           'سكينة',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../app/navigation.dart';
 
 import '../../content/arabic.dart';
 import '../../content/content_repository.dart';
@@ -264,7 +265,7 @@ class _StartState extends ConsumerState<_Start> {
           const SizedBox(height: 4),
           Text(o.sub, style: TextStyle(color: t.muted, height: 1.8)),
           const SizedBox(height: 16),
-          for (final c in o.choices)
+          for (final c in o.choices.where((c) => directoryVisible || !c.to.startsWith('/directory')))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(

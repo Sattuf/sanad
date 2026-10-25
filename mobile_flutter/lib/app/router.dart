@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/account/account_screen.dart';
+import '../features/assistant/assistant_sheet.dart';
 import '../features/account/login_screen.dart';
 import '../features/care/booking_screens.dart';
 import '../features/care/chat_screens.dart';
@@ -33,13 +34,10 @@ final router = GoRouter(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
       branches: [
         StatefulShellBranch(routes: [GoRoute(path: '/today', builder: (_, _) => const TodayScreen())]),
-        // الدليل عام؛ الحجز والمحادثة والتوصيات تطلب الدخول وتُفتح فوقه
         StatefulShellBranch(routes: [
-          GoRoute(path: '/directory', builder: (_, state) => DirectoryScreen(initialTrack: state.uri.queryParameters['track'] ?? '')),
-          GoRoute(path: '/providers/:id', builder: (_, state) => ProviderScreen(id: state.pathParameters['id']!)),
-          GoRoute(path: '/organizations/:id', builder: (_, state) => OrganizationScreen(id: state.pathParameters['id']!)),
+          GoRoute(path: '/sakina', builder: (_, state) => SakinaScreen(need: state.uri.queryParameters['for'])),
         ]),
-        // الأبواب (doors في النصوص المشتركة): يومي، شيخ موثوق، ارقِ نفسك (الوسط والبداية)، الوعي — ثم حسابي
+        // الأبواب (doors في النصوص المشتركة): يومي، سكينة، ارقِ نفسك (الوسط والبداية)، الوعي — ثم حسابي
         StatefulShellBranch(routes: [
           GoRoute(
             path: '/ruqyah',
@@ -75,7 +73,10 @@ final router = GoRouter(
         ]),
       ],
     ),
-    GoRoute(path: '/sakina', builder: (_, state) => SakinaScreen(need: state.uri.queryParameters['for'])),
+    // الدليل مخفيّ من الشريط الآن (directoryVisible)؛ مساراته باقية للروابط القديمة وتُفتح فوق الشاشة الحالية
+    GoRoute(path: '/directory', builder: (_, state) => DirectoryScreen(initialTrack: state.uri.queryParameters['track'] ?? '')),
+    GoRoute(path: '/providers/:id', builder: (_, state) => ProviderScreen(id: state.pathParameters['id']!)),
+    GoRoute(path: '/organizations/:id', builder: (_, state) => OrganizationScreen(id: state.pathParameters['id']!)),
     GoRoute(path: '/self-ruqyah', builder: (_, _) => const SelfRuqyahScreen()),
     GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
     GoRoute(path: '/privacy-mode', builder: (_, _) => const PrivacyScreen()),
@@ -85,7 +86,11 @@ final router = GoRouter(
       routes: [GoRoute(path: 'two-factor', builder: (_, state) => TwoFactorScreen(ticket: state.extra! as String))],
     ),
     GoRoute(path: '/consent', builder: (_, _) => const ConsentScreen()),
-    GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+    // ?q= و?category= يفتحان المكتبة على مقطع أو قسم بعينه (من المساعد)
+    GoRoute(
+      path: '/library',
+      builder: (_, state) => LibraryScreen(initialQuery: state.uri.queryParameters['q'] ?? '', initialCategory: state.uri.queryParameters['category'] ?? ''),
+    ),
     GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
     // الحجز والمحادثة والتوصيات والإشعارات والبلاغ تطلب الدخول (الأسابيع 7–9)
     GoRoute(
@@ -144,19 +149,20 @@ class AppShell extends ConsumerWidget {
                 Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: shell)),
               ],
             ),
-      // زر السكينة حاضر في كل الشاشات، في الجهة نفسها كالويب (يسار الشاشة في RTL)
+      // المساعد حاضر في كل الشاشات، في الجهة نفسها كالويب (يسار الشاشة في RTL): وصول سريع للصوتيات والأدعية والبرامج.
+      // يغيب عن سكينة (شاشة هادئة) وعن صفحة البرنامج (لها شريط إجراء ثابت في الأسفل)
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      // صفحة البرنامج لها شريط إجراء ثابت في الأسفل، فلا يغطّيه الزر
-      floatingActionButton: location.startsWith('/programs/') ? null : FloatingActionButton.extended(
-        heroTag: 'sakina',
-        onPressed: () => context.push('/sakina'),
+      floatingActionButton: location.startsWith('/programs/') || location == '/sakina' ? null : FloatingActionButton.extended(
+        key: const ValueKey('assistant-fab'),
+        heroTag: 'assistant',
+        onPressed: () => showAssistant(context),
         backgroundColor: t.surface,
         foregroundColor: t.text,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.full), side: BorderSide(color: t.border)),
-        icon: CircleAvatar(radius: 16, backgroundColor: t.sky, child: Icon(Icons.waves_rounded, size: 18, color: t.skyStrong)),
-        label: const Text('سكينة', style: TextStyle(fontWeight: FontWeight.w600)),
-        tooltip: 'وضع السكينة: ذكر وآيات هادئة عند الضيق',
+        icon: CircleAvatar(radius: 16, backgroundColor: t.sky, child: Icon(Icons.chat_bubble_outline_rounded, size: 17, color: t.skyStrong)),
+        label: const Text('مساعد', style: TextStyle(fontWeight: FontWeight.w600)),
+        tooltip: 'المساعد: اكتب ما تبحث عنه — صوتيات أو أدعية أو برامج رقية',
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(border: Border(top: BorderSide(color: t.border))),
@@ -165,7 +171,7 @@ class AppShell extends ConsumerWidget {
           onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
           destinations: [
             NavigationDestination(icon: const Icon(Icons.wb_twilight_outlined), selectedIcon: const Icon(Icons.wb_twilight), label: door('today')),
-            NavigationDestination(icon: const Icon(Icons.verified_user_outlined), selectedIcon: const Icon(Icons.verified_user), label: door('directory')),
+            const NavigationDestination(icon: Icon(Icons.waves_outlined), selectedIcon: Icon(Icons.waves_rounded), label: 'سكينة'),
             NavigationDestination(icon: const Icon(Icons.menu_book_outlined), selectedIcon: const Icon(Icons.menu_book), label: door('ruqyah')),
             NavigationDestination(icon: const Icon(Icons.balance_outlined), selectedIcon: const Icon(Icons.balance), label: door('awareness')),
             const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),

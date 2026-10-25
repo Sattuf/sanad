@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../app/navigation.dart';
 
 import '../../content/arabic.dart';
 import '../../content/content_repository.dart' show localDay;
@@ -25,9 +26,9 @@ import 'scene.dart';
   المحتوى كله من ruqyah.json المولَّد (المجموعات والأدلة والآيات من المصحف المشترك).
 */
 
-/// روابط الأدلة الموجودة في التطبيق، ومنها الدليل (/directory?track=…).
+/// روابط الأدلة الموجودة في التطبيق، ومنها الدليل (/directory?track=…) ما دام ظاهراً.
 bool _routeInApp(String to) =>
-    to.startsWith('/ruqyah') || to.startsWith('/directory') || to.startsWith('/awareness') || to == '/self-ruqyah' || to == '/sakina' || to == '/journal';
+    to.startsWith('/ruqyah') || (directoryVisible && to.startsWith('/directory')) || to.startsWith('/awareness') || to == '/self-ruqyah' || to == '/sakina' || to == '/journal';
 
 class _LampButton extends StatelessWidget {
   const _LampButton({required this.label, required this.onPressed});
@@ -1259,9 +1260,9 @@ class GuideScreen extends ConsumerWidget {
                     if (s.cta != null && _routeInApp(s.cta!.to))
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        // الدليل باب مستقل في الشريط السفلي، فيُنتقل إليه لا يُفتح فوق الدليل الحالي
+                        // أبواب الشريط السفلي يُنتقل إليها، وما سواها يُفتح فوق الدليل الحالي
                         child: FilledButton(
-                          onPressed: () => s.cta!.to.startsWith('/directory') ? context.go(s.cta!.to) : context.push(s.cta!.to),
+                          onPressed: () => openRoute(context, s.cta!.to),
                           child: Text(s.cta!.label),
                         ),
                       ),

@@ -175,16 +175,20 @@ class _SignInPrompt extends ConsumerWidget {
 }
 
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.initialQuery = '', this.initialCategory = ''});
+
+  /// بحث وقسم مبدئيان (/library?q=…&category=…) — يفتح بهما المساعد مقطعاً أو قسماً بعينه.
+  final String initialQuery;
+  final String initialCategory;
 
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  String category = '';
-  String search = '';
-  final _q = TextEditingController();
+  late String category = libraryCategories.contains(widget.initialCategory) ? widget.initialCategory : '';
+  late String search = widget.initialQuery.trim();
+  late final _q = TextEditingController(text: search);
 
   @override
   void dispose() {
