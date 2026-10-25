@@ -10,6 +10,7 @@ import { cx } from "../../lib/cx";
 import { useRealtime } from "../../features/realtime/useRealtime";
 import { useTheme } from "../theme";
 import { applyDiscreet, quickExit, useDiscreet } from "../../stores/discreet";
+import { AssistantButton } from "../../features/assistant/Assistant";
 import { DOOR_ORDER, DoorTabs, doorHome, doorOf, useDoorLabel } from "./doors";
 
 export function AppLayout() {
@@ -26,7 +27,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <AdministrativeDisclaimerFooter />
-      <SakinaFab />
+      <AssistantButton />
       <ScrollRestoration />
     </div>
   );
@@ -48,26 +49,6 @@ function useDiscreetMode() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [on]);
-}
-
-/** زر السكينة — حاضر في كل الصفحات لمن يشعر بضيق مفاجئ. */
-function SakinaFab() {
-  return (
-    <Link
-      to="/sakina"
-      className="fixed bottom-5 end-5 z-40 flex items-center gap-2 rounded-full border border-border bg-surface/95 py-2 pe-4 ps-2 text-sm font-semibold shadow-lg backdrop-blur transition-transform hover:-translate-y-0.5"
-      aria-label="وضع السكينة: ذكر وآيات هادئة عند الضيق"
-    >
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-sky">
-        <span className="absolute inset-0 animate-ping rounded-full bg-sky opacity-40 [animation-duration:3s]" aria-hidden />
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sky-strong)" strokeWidth="2" strokeLinecap="round" aria-hidden>
-          <path d="M3 12c3-4 6-4 9 0s6 4 9 0" />
-          <path d="M3 17c3-4 6-4 9 0s6 4 9 0" opacity=".5" />
-        </svg>
-      </span>
-      سكينة
-    </Link>
-  );
 }
 
 function SiteHeader() {

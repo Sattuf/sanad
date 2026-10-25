@@ -9,6 +9,7 @@ import { expandRef } from "../../content/library";
 import { MYTHS, VERDICT_META } from "@sanad/shared/content/companion/myths";
 import { programById } from "../../content/programs";
 import { arNum } from "../../lib/dates";
+import { DIRECTORY_VISIBLE } from "../../app/layout/doors";
 import { currentDay, useCompanion } from "../../stores/companion";
 
 /*
@@ -162,6 +163,7 @@ export function HomePage() {
         <Link to="/awareness" className="mt-5 inline-block font-semibold text-primary">اسأل الميزان عن أي ممارسة ←</Link>
       </section>
 
+      {DIRECTORY_VISIBLE && (
       <section className="grid items-center gap-8 md:grid-cols-2">
         <div>
           <h2 className="text-3xl font-bold">مشايخ وجهات موثّقون</h2>
@@ -181,6 +183,7 @@ export function HomePage() {
           <p className="text-xs text-muted sm:col-span-2">دليل موثّق إدارياً — المسارات متكافئة، وأنت تختار.</p>
         </div>
       </section>
+      )}
 
       <section className="grid gap-4 md:grid-cols-2">
         <Card>

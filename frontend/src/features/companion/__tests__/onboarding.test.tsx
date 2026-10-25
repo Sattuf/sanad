@@ -8,7 +8,7 @@ function renderToday() {
     <MemoryRouter initialEntries={["/today"]}>
       <Routes>
         <Route path="/today" element={<TodayPage />} />
-        <Route path="/directory" element={<p>صفحة الدليل</p>} />
+        <Route path="/self-ruqyah" element={<p>صفحة الجلسة</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -20,9 +20,11 @@ describe("سؤال البداية", () => {
   it("يسأل عن النيّة عند أول فتح، والاختيار يقود لبابه ويُحفظ فلا يتكرر", () => {
     renderToday();
     expect(screen.getByText("ماذا تريد الآن؟")).toBeTruthy();
-    fireEvent.click(screen.getByText("أبحث عن شيخ موثوق"));
-    expect(screen.getByText("صفحة الدليل")).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem("sanad.onboarding.v1")!)).toBe("sheikh");
+    // الدليل مخفيّ (DIRECTORY_VISIBLE)، فلا يُعرض خياره
+    expect(screen.queryByText("أبحث عن شيخ موثوق")).toBeNull();
+    fireEvent.click(screen.getByText("أرقي نفسي أو أهلي"));
+    expect(screen.getByText("صفحة الجلسة")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("sanad.onboarding.v1")!)).toBe("self");
   });
 
   it("«أتصفّح أولاً» يعرض البداية المعتادة، ولا يعود السؤال", () => {

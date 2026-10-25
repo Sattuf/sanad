@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doorOf } from "../doors";
+import { DOOR_ORDER, doorOf, linkVisible } from "../doors";
 
 describe("الأبواب", () => {
   it("كل صفحة تنتمي لبابها، والروابط القديمة كما هي", () => {
@@ -16,6 +16,16 @@ describe("الأبواب", () => {
     expect(doorOf("/book/p1")).toBe("directory");
     expect(doorOf("/bookings/b1")).toBe("directory");
     expect(doorOf("/awareness/quiz")).toBe("awareness");
+    expect(doorOf("/awareness/guide/yoga")).toBe("awareness");
+    expect(doorOf("/sakina")).toBe("sakina");
+  });
+
+  it("الترويسة: يومي، سكينة، ارقِ نفسك، الوعي — والدليل مخفيّ وروابطه معه", () => {
+    expect(DOOR_ORDER).toEqual(["today", "sakina", "ruqyah", "awareness"]);
+    expect(linkVisible("/directory")).toBe(false);
+    expect(linkVisible("/directory?track=DawahGuidance")).toBe(false);
+    expect(linkVisible("/directoryx")).toBe(true);
+    expect(linkVisible("/self-ruqyah")).toBe(true);
   });
 
   it("أدلة «توعية وتحذير» من باب الوعي رغم مسارها تحت /ruqyah", () => {

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api } from "../../api/client";
 import { useMe } from "../../api/hooks";
 import type { AudioCategory, AudioTrack, PublicSharedTrack, SharedLink } from "@sanad/shared/api/types";
@@ -16,9 +16,16 @@ const categories: Array<AudioCategory | ""> = ["", "QuranRecitation", "Dua", "Ad
 export function LibraryPage() {
   const { t } = useTranslation();
   const { data: me } = useMe();
-  const [category, setCategory] = useState<AudioCategory | "">("");
-  const [q, setQ] = useState("");
-  const [search, setSearch] = useState("");
+  // القسم والبحث في الرابط (/library?q=…&category=…) — يفتح بهما المساعد مقطعاً أو قسماً بعينه
+  const [params, setParams] = useSearchParams();
+  const category = categories.find((c) => c && c === params.get("category")) ?? "";
+  const search = params.get("q")?.trim() ?? "";
+  const update = (key: "category" | "q", value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
   const qs = new URLSearchParams();
   if (category) qs.set("category", category);
   if (search) qs.set("q", search);
@@ -57,16 +64,24 @@ export function LibraryPage() {
               key={c || "all"}
               role="tab"
               aria-selected={category === c}
-              onClick={() => setCategory(c)}
+              onClick={() => update("category", c)}
               className={cx("rounded-lg px-3 py-1.5 text-sm font-semibold", category === c ? "bg-primary text-primary-contrast" : "text-muted hover:text-text")}
             >
               {c ? t(`audioCategory.${c}`) : "الكل"}
             </button>
           ))}
         </div>
-        <form className="flex flex-1 gap-2" role="search" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); }}>
+        <form
+          className="flex flex-1 gap-2"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            update("q", String(new FormData(e.currentTarget).get("q") ?? "").trim());
+          }}
+        >
           <label htmlFor="lq" className="sr-only">بحث في المكتبة</label>
-          <Input id="lq" placeholder="ابحث بالعنوان أو المصدر" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+          {/* المفتاح يعيد الحقل إلى بحث الرابط حين يتغيّر من خارج الصفحة */}
+          <Input key={search} id="lq" name="q" placeholder="ابحث بالعنوان أو المصدر" defaultValue={search} className="max-w-xs" />
           <Button type="submit" variant="secondary">بحث</Button>
         </form>
       </div>

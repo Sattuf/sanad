@@ -14,6 +14,7 @@ import { useLabel } from "../../stores/discreet";
 import { dailyReminderIcs, downloadText } from "../../lib/ics";
 import { currentDay, dayProgress, programProgress, useCompanion } from "../../stores/companion";
 import { NotFoundPage } from "../../app/NotFoundPage";
+import { linkVisible } from "../../app/layout/doors";
 
 function ProgramArt({ program, size = 56 }: { program: Program; size?: number }) {
   const tint = TINT[program.tint];
@@ -210,7 +211,7 @@ function IntentPicker({ onPick }: { onPick: (v: OnboardingIntent | "skip") => vo
       <h2 id="intent-title" className="text-2xl font-bold">{ONBOARDING.title}</h2>
       <p className="mt-1 text-muted">{ONBOARDING.sub}</p>
       <ul className="mt-6 grid gap-3">
-        {ONBOARDING.choices.map((c) => (
+        {ONBOARDING.choices.filter((c) => linkVisible(c.to)).map((c) => (
           <li key={c.id}>
             <button
               type="button"

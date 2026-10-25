@@ -57,6 +57,8 @@ export const router = createBrowserRouter([
       // الرقية والتحصين المكتوبة: عامة بلا تسجيل (محتوى ثابت، لا بيانات مستخدم)
       { path: "/ruqyah", element: <RuqyahHubPage /> },
       { path: "/ruqyah/guide/:guideId", element: <RuqyahGuidePage /> },
+      // أدلة «توعية وتحذير» برابطها في باب الوعي (كتطبيق Flutter والمساعد)، ورابطها تحت /ruqyah يعمل أيضاً
+      { path: "/awareness/guide/:guideId", element: <RuqyahGuidePage /> },
       { path: "/ruqyah/:collectionId", element: <RuqyahCollectionPage /> },
       // رفيق السكينة اليومي — بلا تسجيل دخول، محلي على الجهاز (docs/adr/0022)
       // تُحمَّل عند الطلب؛ السكينة وحدها محمّلة مسبقاً لتعمل فوراً ودون إنترنت

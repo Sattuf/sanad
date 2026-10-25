@@ -20,6 +20,15 @@ test("لقطات الشاشات الرئيسية", async ({ page, request }, inf
   await page.waitForLoadState("networkidle");
   await page.screenshot(shot("directory", p));
 
+  await page.goto("/sakina");
+  await page.waitForTimeout(600);
+  await page.screenshot(shot("sakina", p));
+
+  await page.goto("/ruqyah");
+  await page.getByRole("button", { name: /المساعد/ }).click();
+  await page.getByRole("button", { name: "الرقية الشرعية كاملة" }).click();
+  await page.screenshot({ path: `test-results/screens/${p}-assistant.png` });
+
 
   const bookingId = await acceptedBookingWithSheikh(request);
   await loginViaUi(page, "sheikh@sanad.local");

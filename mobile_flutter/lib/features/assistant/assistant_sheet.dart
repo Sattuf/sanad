@@ -32,7 +32,7 @@ class AssistantSheet extends ConsumerStatefulWidget {
 class _AssistantSheetState extends ConsumerState<AssistantSheet> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
-  final List<_Message> _messages = [(fromUser: false, text: assistantGreeting, links: const [], urgent: false)];
+  late final List<_Message> _messages = [(fromUser: false, text: ref.read(contentProvider).assistant.greeting, links: const [], urgent: false)];
 
   @override
   void dispose() {
@@ -96,7 +96,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final s in assistantSuggestions)
+                      for (final s in ref.read(contentProvider).assistant.suggestions)
                         ActionChip(key: ValueKey('assistant-suggestion-$s'), label: Text(s), onPressed: () => _send(s)),
                     ],
                   ),

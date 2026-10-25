@@ -29,6 +29,7 @@ const { GUIDE_MODES, GUIDE_NAFTH_ITEM, HAND_STEP, INTENTION_TIPS, guideSteps } =
 const { PACED_DHIKR, PULSE_SECONDS, SAKINA_NEEDS, SAKINA_NEED_ORDER, SAKINA_REPEAT } = await import(src("content/companion/sakina.ts"));
 const { JOURNAL_METRICS, STABLE_DELTA, TREND_DAYS, TREND_MIN_ENTRIES } = await import(src("content/companion/journal.ts"));
 const { ONBOARDING } = await import(src("content/companion/onboarding.ts"));
+const { ASSISTANT, ASSISTANT_TOPICS } = await import(src("content/companion/assistant.ts"));
 const { ar } = await import(src("i18n/ar.ts"));
 const { ACCESS_LOG_ACTION_LABELS, ACCESS_LOG_ROLE_LABELS, DELETE_CONFIRMATION } = await import(src("api/account.ts"));
 const { GROUP_ORDER, HERO_VERSES, collections, groups, guides, suggestedWird } = await import(src("content/ruqyah.ts"));
@@ -59,6 +60,8 @@ const files = {
     },
     journal: { metrics: JOURNAL_METRICS, trendDays: TREND_DAYS, trendMinEntries: TREND_MIN_ENTRIES, stableDelta: STABLE_DELTA },
     sakina: { needOrder: SAKINA_NEED_ORDER, needs: SAKINA_NEEDS, repeat: SAKINA_REPEAT, pacedDhikr: PACED_DHIKR, pulseSeconds: PULSE_SECONDS },
+    // المساعد: المواضيع ونصوص الرد والسلامة؛ Flutter يُلحق بها مقاطع المكتبة ويطابق بـ matchScore نفسه
+    assistant: { ...ASSISTANT, topics: ASSISTANT_TOPICS },
   },
   // «الرقية والتحصين»: المجموعات والأدلة، وأوقات الورد
   "ruqyah.json": {
