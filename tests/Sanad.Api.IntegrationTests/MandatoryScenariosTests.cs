@@ -446,6 +446,20 @@ public sealed class MandatoryScenariosTests(ApiFixture fixture)
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task Library_listing_is_public_and_shows_published_tracks_only()
+    {
+        var published = await _api.TrackAsync();
+        var draft = await _api.TrackAsync(publish: false);
+        var res = await _api.Client().GetAsync("/api/v1/library");
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var ids = (await Ok(res)).AsArray().Select(t => t!["id"]!.GetValue<Guid>()).ToList();
+        ids.Should().Contain(published);
+        ids.Should().NotContain(draft);
+        // المفضلة تبقى للمسجّلين
+        (await _api.Client().GetAsync("/api/v1/me/favorites")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     // 16 ─────────────────────────────────────────────────────────────────────
     [Fact]
     public async Task T16_public_share_page_needs_no_auth_but_creating_link_does()

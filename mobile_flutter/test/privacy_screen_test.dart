@@ -26,7 +26,6 @@ void main() {
     expect(find.text('وِردي'), findsOneWidget);
     expect(find.text('ارقِ نفسك'), findsNothing);
     expect(find.text('الرقية'), findsNothing);
-    await reveal(tester, find.text('جلسة'));
     expect(find.byKey(const ValueKey('quick-exit')), findsOneWidget);
   });
 
@@ -45,14 +44,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quick-exit')));
     await tester.pumpAndSettle();
     expect(container.read(journalProvider).unlocked, isFalse);
-    expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);
+    expect(find.text('صباح الخير'), findsOneWidget);
     expect(calls, contains('SystemNavigator.pop'));
   });
 
   testWidgets('خارج الوضع المتحفّظ لا زر خروج والتسميات كما هي', (tester) async {
     await pumpApp(tester);
     expect(find.byKey(const ValueKey('quick-exit')), findsNothing);
-    expect(find.text('ارقِ نفسك'), findsWidgets);
+    expect(find.text('الرقية'), findsWidgets);
     expect(find.text('وِردي'), findsNothing);
   });
 
@@ -88,9 +87,9 @@ void main() {
     expect(device.reminders.scheduled, isEmpty);
     expect(device.privacy.calls, contains(('setNeutralIcon', false)));
     expect(audio.cached, isEmpty);
-    // المسح يعيد سؤال البداية كأول فتح
+    // المسح يعيد سؤال البداية كأول فتح، ويعود إلى «اليوم»
     expect(prefs.getString('sanad.onboarding.v1'), isNull);
-    expect(find.text('ماذا تريد الآن؟'), findsOneWidget);
+    expect(find.text('صباح الخير'), findsOneWidget);
   });
 
   testWidgets('حسابي يربط المذكّرة والخصوصية حتى تُبنى بقية الصفحة', (tester) async {

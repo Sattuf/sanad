@@ -93,7 +93,7 @@ GET    /api/v1/directory  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [p
 GET    /api/v1/directory/cities  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [public]
 GET    /api/v1/directory/transparency  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [public]
 GET    /api/v1/files/signed  anon=400 beneficiary=400 coordinator=400 admin=400  [public]
-GET    /api/v1/library/  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
+GET    /api/v1/library/  anon=2xx beneficiary=2xx coordinator=2xx admin=2xx  [public]
 POST   /api/v1/library/tracks/{id:guid}/share-link  anon=401 beneficiary=404 coordinator=404 admin=404
 DELETE /api/v1/me/  anon=401 beneficiary=400 coordinator=400 admin=400
 GET    /api/v1/me/  anon=401 beneficiary=2xx coordinator=2xx admin=2xx

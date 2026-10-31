@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 const directoryVisible = false;
 
 /// أبواب الشريط السفلي: يُنتقل إليها (go) فلا تُفتح نسخة من الشريط فوق نفسه.
-const _shellRoots = ['/today', '/sakina', '/programs', '/ruqyah', '/awareness', '/account'];
+const _shellRoots = ['/today', '/ruqyah', '/programs', '/awareness', '/library'];
 
 bool isShellPath(String to) {
   final path = Uri.parse(to).path;

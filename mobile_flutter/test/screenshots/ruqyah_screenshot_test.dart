@@ -32,7 +32,7 @@ void main() {
 
   shot('الرقية — الأقسام', (tester) async {
     await pumpApp(tester, location: '/ruqyah', reduceMotion: true);
-    await reveal(tester, find.text(r.groups[r.groupOrder.first]!.title));
+    await reveal(tester, find.text('كل الأوراد'));
     await withScenes(tester);
     await snap('ruqyah_groups.png');
   });
@@ -43,8 +43,8 @@ void main() {
     await snap('ruqyah_hub_dark.png');
   });
 
-  shot('ورد المساء', (tester) async {
-    await pumpApp(tester, location: '/ruqyah/${r.collections.first.id}', reduceMotion: true);
+  shot('الورد بالعدّاد', (tester) async {
+    await pumpApp(tester, location: '/wird/${r.collections.first.id}?from=الأوراد', reduceMotion: true);
     await withScenes(tester);
     await snap('ruqyah_collection.png');
   });

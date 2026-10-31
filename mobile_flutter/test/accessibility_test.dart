@@ -41,6 +41,9 @@ Open _at(String location, {FakeServer Function()? server, bool signedIn = false}
 
 final screens = <String, Open>{
   'يومي': _at('/today'),
+  'خطة اليوم': _at('/plan'),
+  'الورد بالعدّاد': _at('/wird/ruqyah-quran'),
+  'التذكيرات': _at('/reminders'),
   'البرامج': _at('/programs'),
   'برنامج': _at('/programs/foundation-7'),
   'الرقية': _at('/ruqyah'),
@@ -55,6 +58,7 @@ final screens = <String, Open>{
   'الحساب — زائر': _at('/account'),
   'الحساب — مسجَّل': _at('/account', server: signedInServer, signedIn: true),
   'المكتبة': _at('/library'),
+  'المكتبة — مسجَّل': _at('/library', server: () => signedInServer()..json('GET /api/v1/library', [])..json('GET /api/v1/me/favorites', []), signedIn: true),
   'الدليل': _at('/directory', server: _directory),
   'المختص': _at('/providers/p1', server: () => signedInServer()..json('GET /api/v1/providers/p1', provider), signedIn: true),
   'الحجز': _at('/book/p1?offering=off1',

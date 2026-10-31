@@ -37,9 +37,11 @@ void main() {
     expect(reply.text, content.assistant.crisisReply);
   });
 
-  testWidgets('زر المساعد يفتح المحادثة، واقتراح يعطي رابطاً يفتح الصفحة', (tester) async {
-    await pumpApp(tester, location: '/ruqyah');
-    await tester.tap(find.byKey(const ValueKey('assistant-fab')));
+  testWidgets('المساعد من الإعدادات يفتح المحادثة، واقتراح يعطي رابطاً يفتح الصفحة', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('open-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-assistant')));
     await tester.pumpAndSettle();
     expect(find.text(content.assistant.greeting), findsOneWidget);
 
@@ -52,8 +54,10 @@ void main() {
   });
 
   testWidgets('الكتابة والإرسال', (tester) async {
-    await pumpApp(tester, location: '/ruqyah');
-    await tester.tap(find.byKey(const ValueKey('assistant-fab')));
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('open-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-assistant')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('assistant-input')), 'أشعر بضيق');
     await tester.tap(find.byKey(const ValueKey('assistant-send')));
@@ -62,6 +66,8 @@ void main() {
     // نبض سكينة دائم فلا يستقر pumpAndSettle
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(router.routerDelegate.currentConfiguration.uri.toString(), '/sakina?for=distress');
+    // سكينة شاشة تُفتح فوق الحالية (push) على حالة الضيق
+    expect(find.text('→ خروج'), findsOneWidget);
+    expect(find.text(loadContent().sakinaNeeds.firstWhere((n) => n.id == 'distress').label), findsOneWidget);
   });
 }

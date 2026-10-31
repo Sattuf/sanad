@@ -44,10 +44,11 @@ public static class PublicEndpoints
         dir.MapGet("/providers/{id:guid}/availability", async (Guid id, DateTimeOffset? from, DateTimeOffset? to, ISender s) =>
             Results.Ok(await s.Send(new GetProviderAvailabilityQuery(id, from, to)))).RequireAuthorization();
 
-        // ── مكتبة الرقية (مصادَق) ──
+        // ── مكتبة الرقية: قائمة المنشور عامة (باب «استمع» بلا حساب، والبث عام أصلاً)؛ رابط المشاركة مصادَق ──
         var lib = app.MapGroup("/api/v1/library").WithTags("RuqyahLibrary").RequireAuthorization();
         lib.MapGet("", async (Domain.RuqyahLibrary.AudioTrackCategory? category, string? q, ISender s) =>
-            Results.Ok(await s.Send(new GetLibraryQuery(category, q))));
+                Results.Ok(await s.Send(new GetLibraryQuery(category, q))))
+            .AllowAnonymous().RequireRateLimiting("public");
         lib.MapPost("/tracks/{id:guid}/share-link", async (Guid id, ISender s) => Results.Ok(await s.Send(new CreateSharedLinkCommand(id))))
             .RequireRateLimiting("share");
 

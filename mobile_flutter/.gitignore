@@ -52,3 +52,6 @@ app.*.map.json
 google-services.json
 GoogleService-Info.plist
 *service-account*.json
+
+# صور فروق اختبارات اللقطات (تُولَّد عند الفشل)
+/test/screenshots/failures/

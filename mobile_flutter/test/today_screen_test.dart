@@ -174,8 +174,60 @@ class FakeAudio implements RecitationAudio {
 }
 
 void main() {
+  testWidgets('اليوم: التحية وبطاقة «الآن» بورد الوقت، و«ابدأ الورد» يفتح الورد بالعدّاد', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('صباح الخير'), findsOneWidget);
+    expect(find.text('الخميس، ١٥ أكتوبر'), findsOneWidget);
+    expect(find.text('الآن · أذكار الصباح'), findsOneWidget);
+    expect(find.text('ابدأ يومك محصّناً'), findsOneWidget);
+    // ثلاثة أبواب فقط
+    for (final door in ['اليوم', 'الرقية', 'استمع']) {
+      expect(find.text(door), findsWidgets);
+    }
+    expect(find.text('حسابي'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('now-start')));
+    await tester.pumpAndSettle();
+    expect(find.text('أذكار الصباح والمساء'), findsOneWidget);
+    expect(find.text('الآن'), findsOneWidget); // السطر الصغير فوق العنوان
+    expect(find.byKey(const ValueKey('wird-counter')), findsOneWidget);
+  });
+
+  testWidgets('شريط الخطة بلا خطة يقود للخطط', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('اختر خطة صغيرة تثبّت وِردك'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('plan-strip')));
+    await tester.pumpAndSettle();
+    expect(find.text('خطة واحدة، مهام صغيرة كل يوم'), findsOneWidget);
+  });
+
+  testWidgets('شريط الخطة مع خطة جارية: اليوم من أيامها، ويفتح مهامه', (tester) async {
+    await pumpApp(tester, prefs: {
+      'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-14', 'done': {}, 'activeDays': {}, 'finished': []}),
+    });
+    expect(find.text('اليوم ٢ من ٧'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('plan-strip')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('أساس التحصين · اليوم ٢ من ٧'), findsOneWidget);
+  });
+
+  testWidgets('حين تحتاج: سكينة شاشة كاملة بزر خروج، وجلسة الرقية تفتح المرشد', (tester) async {
+    await pumpApp(tester, reduceMotion: true);
+    await reveal(tester, find.byKey(const ValueKey('door-sakina')));
+    await tester.tap(find.byKey(const ValueKey('door-sakina')));
+    await tester.pumpAndSettle();
+    expect(find.text('→ خروج'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(find.text('→ خروج'));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('door-session')));
+    await tester.tap(find.byKey(const ValueKey('door-session')));
+    await tester.pumpAndSettle();
+    expect(find.text('المرشد التفاعلي'), findsOneWidget);
+  });
+
   testWidgets('أول فتح: «ماذا تريد الآن؟» يقود لبابه ويُحفظ، و«أتصفّح أولاً» يعرض البداية المعتادة', (tester) async {
-    final p = await pumpApp(tester, onboarded: false);
+    final p = await pumpApp(tester, location: '/plan', onboarded: false);
     expect(find.text('ماذا تريد الآن؟'), findsOneWidget);
     expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('intent-protect')));
@@ -183,7 +235,7 @@ void main() {
     expect(p.getString('sanad.onboarding.v1'), 'protect');
     expect(find.text('أساس التحصين'), findsWidgets); // صفحة البرنامج في باب «ارقِ نفسك»
 
-    final q = await pumpApp(tester, onboarded: false);
+    final q = await pumpApp(tester, location: '/plan', onboarded: false);
     await reveal(tester, find.byKey(const ValueKey('intent-skip')));
     await tester.tap(find.byKey(const ValueKey('intent-skip')));
     await tester.pumpAndSettle();
@@ -192,26 +244,25 @@ void main() {
   });
 
   testWidgets('بلا برنامج: دعوة للبدء، والبدء يعرض مهام اليوم الأول', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, location: '/plan');
     expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);
 
     await tester.tap(find.text('ابدأ بـ«أساس التحصين» (٧ أيام)'));
     await tester.pumpAndSettle();
     expect(find.text('النية قبل العمل'), findsOneWidget);
     expect(find.textContaining('أساس التحصين · اليوم ١ من ٧'), findsOneWidget);
-    // تبويبات «يومي» أعلى الشاشة تدفع المهام للأسفل
     await reveal(tester, find.text('الصباح'));
     await reveal(tester, find.text('ذكر الحفظ'));
   });
 
   testWidgets('إنجاز مهمة يُحفظ بصيغة الويب نفسها (sanad.companion.v1)', (tester) async {
-    final p = await pumpApp(tester, prefs: {
+    final p = await pumpApp(tester, location: '/plan', prefs: {
       'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-14', 'done': {}, 'activeDays': {}, 'finished': []}),
     });
     expect(find.textContaining('اليوم ٢ من ٧'), findsOneWidget);
 
     final check = find.descendant(of: find.byKey(const ValueKey('task-morning-bismillah-3')), matching: find.byKey(const ValueKey('check')));
-    await reveal(tester, check); // قد تقع المهمة تحت شريط التبويب حسب طول التحية
+    await reveal(tester, check);
     await tester.tap(check);
     await tester.pumpAndSettle();
 
@@ -222,11 +273,10 @@ void main() {
   });
 
   testWidgets('«اقرأ» يعرض نص الذكر ومصدره من المحتوى المولَّد', (tester) async {
-    await pumpApp(tester, prefs: {
+    await pumpApp(tester, location: '/plan', prefs: {
       'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-15', 'done': {}, 'activeDays': {}, 'finished': []}),
     });
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300)); // بعيداً عن زر السكينة العائم
-    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('task-morning-bismillah-3')));
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('task-morning-bismillah-3')), matching: find.text('اقرأ')));
     await tester.pumpAndSettle();
     expect(find.text(loadContent().item('bismillah-3').text!), findsOneWidget);

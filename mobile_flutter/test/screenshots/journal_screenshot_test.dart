@@ -67,7 +67,7 @@ void main() {
   });
 
   shot('يومي — الوضع المتحفّظ والتذكير', (tester) async {
-    await pumpApp(tester, prefs: {'sanad.companion.v1': active, 'sanad.discreet': 'true', 'sanad.reminders': jsonEncode(['night'])});
+    await pumpApp(tester, location: '/reminders', prefs: {'sanad.companion.v1': active, 'sanad.discreet': 'true', 'sanad.reminders': jsonEncode(['night'])});
     await reveal(tester, find.text('ذكّرني كل يوم'));
     await snap('today_reminders.png');
   });

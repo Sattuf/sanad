@@ -13,27 +13,10 @@ import '../theme/theme.dart';
 */
 typedef DoorTab = ({String to, String label, String? discreet, bool auth, bool push});
 
-const List<DoorTab> todayDoorTabs = [
-  (to: '/today', label: 'اليوم', discreet: null, auth: false, push: false),
-  (to: '/journal', label: 'مذكّرتي', discreet: null, auth: false, push: true),
-];
-
-const List<DoorTab> ruqyahDoorTabs = [
-  (to: '/ruqyah', label: 'الآيات والأذكار', discreet: 'الأذكار', auth: false, push: false),
-  (to: '/programs', label: 'الخطط', discreet: null, auth: false, push: false),
-  (to: '/self-ruqyah', label: 'جلسة رقية', discreet: 'جلسة', auth: false, push: true),
-  (to: '/library', label: 'الاستماع', discreet: null, auth: true, push: true),
-];
-
 const List<DoorTab> directoryDoorTabs = [
   (to: '/directory', label: 'الدليل', discreet: null, auth: false, push: false),
   (to: '/bookings', label: 'حجوزاتي', discreet: null, auth: true, push: true),
   (to: '/recommendations', label: 'توصياتي', discreet: null, auth: true, push: true),
-];
-
-const List<DoorTab> awarenessDoorTabs = [
-  (to: '/awareness', label: 'الميزان والأدلة', discreet: null, auth: false, push: false),
-  (to: '/awareness/quiz', label: 'اختبر وعيك', discreet: null, auth: false, push: false),
 ];
 
 class DoorTabs extends ConsumerWidget {

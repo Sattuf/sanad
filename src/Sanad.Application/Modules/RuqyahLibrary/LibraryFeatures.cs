@@ -29,6 +29,8 @@ public sealed record AudioTrackAdminDto(Guid Id, string Title, string SourceLabe
     bool IsPublished, DateTimeOffset? PublishedAtUtc, string? AudioUrl, string MediaKind, string? YouTubeVideoId, string? SourceUrl);
 
 // ── تصفّح المكتبة (منشور فقط، مستخدم مصادَق) ────────────────────────────────────
+// المنشور فقط وبلا أي بيانات مستخدم: باب «استمع» يعمل بلا حساب (والبث نفسه عام)
+[AllowAnonymousRequest]
 public sealed record GetLibraryQuery(AudioTrackCategory? Category, string? Q) : IQuery<IReadOnlyList<AudioTrackSummaryDto>>;
 
 public sealed class GetLibraryQueryValidator : AbstractValidator<GetLibraryQuery>

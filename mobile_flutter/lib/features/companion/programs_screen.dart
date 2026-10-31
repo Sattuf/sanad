@@ -7,7 +7,8 @@ import '../../content/content_repository.dart';
 import '../../content/models.dart';
 import '../../theme/theme.dart';
 import '../../ui/components.dart';
-import '../../ui/door_tabs.dart';
+import '../../theme/palette.dart';
+import '../../ui/v2.dart';
 import 'companion_store.dart';
 
 /*
@@ -23,27 +24,16 @@ class ProgramsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final content = ref.watch(contentProvider);
     final s = ref.watch(companionProvider);
+    final pal = context.p;
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
+        padding: const EdgeInsets.fromLTRB(22, 6, 22, 32),
         children: [
-          const DoorTabs(tabs: ruqyahDoorTabs, current: '/programs'),
-          const PageHeader(
-            title: 'برامج الالتزام',
-            subtitle:
-                'بدل أن تتوه بين عشرات السور والأدعية: اختر برنامجاً واضحاً بمهام يومية صغيرة. كل ما فيه مأثور بمصدره، وعدد الأيام وسيلة للاستمرار لا وعدٌ بنتيجة.',
-          ),
-          if (s.quiz == null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: DawnLink(
-                title: 'لا تعرف من أين تبدأ؟',
-                sub: 'اختبار وعي من ${arNum(content.quizQuestions.length)} أسئلة يقترح عليك البرنامج الأنسب — دقيقتان فقط.',
-                cta: 'ابدأ الاختبار',
-                onTap: () => context.go('/awareness/quiz'),
-              ),
-            ),
+          BackHeader(title: 'الخطط', onBack: () => context.go('/ruqyah')),
+          const SizedBox(height: 20),
+          const DisplayTitle('خطة واحدة، مهام صغيرة كل يوم', size: 32, sub: 'كل ما فيها مأثور بمصدره، وعدد الأيام وسيلة للاستمرار لا وعدٌ بنتيجة.'),
+          const SizedBox(height: 20),
           for (final p in content.programs)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -53,6 +43,43 @@ class ProgramsScreen extends ConsumerWidget {
                 active: p.id == s.activeProgramId,
                 finished: s.finished.contains(p.id),
                 ratio: programProgress(p, s.done).ratio,
+                day: p.id == s.activeProgramId ? currentProgramDay(s.startedOn, p.days, ref.watch(todayProvider)) : null,
+              ),
+            ),
+          // دعوة الاختبار قبل إجرائه فقط
+          if (s.quiz == null)
+            Semantics(
+              button: true,
+              child: InkWell(
+                key: const ValueKey('quiz-link'),
+                borderRadius: BorderRadius.circular(24),
+                onTap: () => context.go('/awareness/quiz'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: pal.line),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.quiz_rounded, size: 24, color: pal.peachInk),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('لا تعرف أيّها يناسبك؟', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                            Text(
+                              'اختبار وعي من ${arNum(content.quizQuestions.length)} أسئلة — دقيقتان فقط',
+                              style: TextStyle(fontSize: 12.5, color: pal.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_left_rounded, size: 22, color: pal.faint),
+                    ],
+                  ),
+                ),
               ),
             ),
         ],
@@ -62,73 +89,88 @@ class ProgramsScreen extends ConsumerWidget {
 }
 
 class _ProgramCard extends StatelessWidget {
-  const _ProgramCard({super.key, required this.program, required this.active, required this.finished, required this.ratio});
+  const _ProgramCard({super.key, required this.program, required this.active, required this.finished, required this.ratio, this.day});
   final Program program;
   final bool active;
   final bool finished;
   final double ratio;
 
+  /// يوم الخطة الجارية
+  final int? day;
+
   @override
   Widget build(BuildContext context) {
-    final t = context.t;
+    final pal = context.p;
     final p = program;
-    return Material(
-      color: t.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.x2l),
-        side: active ? BorderSide(color: t.primary, width: 2) : BorderSide(color: t.border),
+    final (IconData icon, Color bg, Color ink) = switch (p.tint) {
+      Tint.teal => (Icons.shield_rounded, pal.sage, pal.sageInk),
+      Tint.sky => (Icons.lightbulb_rounded, pal.peach, pal.peachInk),
+      Tint.sage => (Icons.spa_rounded, pal.sage, pal.sageInk),
+      Tint.sand => (Icons.bedtime_rounded, pal.sand, pal.muted),
+    };
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: pal.card,
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(color: active ? pal.clayDeep : Colors.transparent, width: 2),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.x2l),
-        onTap: () => context.go('/programs/${p.id}'),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProgramArt(program: p),
-              const SizedBox(width: 16),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
+                child: Icon(icon, size: 26, color: ink),
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(p.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        if (active) const SanadBadge(label: 'برنامجك الحالي', tone: 'success'),
-                        if (finished) SanadBadge(label: 'أتممته ✓', colors: (bg: t.sand, fg: t.lamp, border: Colors.transparent)),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
+                    Text(p.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     Text(
                       p.tagline,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: tintColors(t, p.tint).ink),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: ink),
                     ),
-                    const SizedBox(height: 8),
-                    Text(p.description, style: TextStyle(fontSize: 14, height: 2, color: t.muted)),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
-                      children: [
-                        Text('⏱ نحو ${arNum(p.minutesPerDay)} دقيقة يومياً', style: TextStyle(fontSize: 12, color: t.muted)),
-                        Text('· ${p.forWhom}', style: TextStyle(fontSize: 12, color: t.muted)),
-                      ],
-                    ),
-                    if (active)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: ProgressBar(value: ratio, label: 'تقدّم ${p.title}'),
+                    if (active || finished) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(color: active ? pal.sage : pal.sand, borderRadius: BorderRadius.circular(Radii.full)),
+                        child: Text(
+                          active ? 'برنامجك الحالي' : 'أتممته ✓',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? pal.sageInk : pal.muted),
+                        ),
                       ),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Text(p.description, style: TextStyle(fontSize: 14, height: 1.7, color: pal.ink2)),
+          const SizedBox(height: 10),
+          Text('نحو ${arNum(p.minutesPerDay)} دقيقة يومياً · ${p.forWhom}', style: TextStyle(fontSize: 12.5, color: pal.muted)),
+          if (active) ...[const SizedBox(height: 12), ProgressBar(value: ratio, color: pal.clay, label: 'تقدّم ${p.title}')],
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () => active ? context.push('/plan') : context.go('/programs/${p.id}'),
+            style: active ? null : FilledButton.styleFrom(backgroundColor: pal.sand, foregroundColor: pal.ink),
+            child: Text(active ? 'تابع اليوم ${arNum(day ?? 1)}' : 'تعرّف عليها وابدأ'),
+          ),
+          if (active)
+            TextButton(
+              onPressed: () => context.go('/programs/${p.id}'),
+              style: TextButton.styleFrom(foregroundColor: pal.muted),
+              child: const Text('أيام الخطة كلها'),
+            ),
+        ],
       ),
     );
   }
@@ -295,7 +337,7 @@ class _ProgramDetailScreenState extends ConsumerState<ProgramDetailScreen> {
           const SizedBox(width: 12),
           Expanded(child: Text('أنت في اليوم ${arNum(today)} من ${arNum(program.days)}.', style: note)),
           const SizedBox(width: 12),
-          FilledButton(onPressed: () => context.go('/today'), child: const Text('متابعة اليوم')),
+          FilledButton(onPressed: () => context.push('/plan'), child: const Text('متابعة اليوم')),
         ],
       );
     }
@@ -321,7 +363,10 @@ class _ProgramDetailScreenState extends ConsumerState<ProgramDetailScreen> {
           child: FilledButton(
             onPressed: () {
               ref.read(companionProvider.notifier).start(program.id);
-              context.go('/today');
+              // إلى «اليوم»، ثم مهام اليوم الأول فوقه
+              GoRouter.of(context)
+                ..go('/today')
+                ..push('/plan');
             },
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),

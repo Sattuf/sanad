@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../today_screen_test.dart' show pumpApp;
+import '../today_screen_test.dart' show pumpApp, reveal;
 
 /// تحميل خطوط التطبيق الحقيقية حتى تُشبه اللقطة الجهاز (الاختبارات تستخدم خطاً مربّعاً افتراضياً).
 Future<void> loadFonts() async {
@@ -46,10 +46,9 @@ void main() {
     await snap('today_light.png');
   });
 
-  shot('يومي — مهمة مفتوحة', (tester) async {
-    await pumpApp(tester, prefs: {'sanad.companion.v1': state});
-    await tester.drag(find.byType(ListView).first, const Offset(0, -420));
-    await tester.pumpAndSettle();
+  shot('خطة اليوم — مهمة مفتوحة', (tester) async {
+    await pumpApp(tester, location: '/plan', prefs: {'sanad.companion.v1': state});
+    await reveal(tester, find.byKey(const ValueKey('task-morning-muawwidhat')));
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('task-morning-muawwidhat')), matching: find.text('اقرأ')));
     await tester.pumpAndSettle();
     await snap('today_open.png');
@@ -58,6 +57,22 @@ void main() {
   shot('يومي — بلا برنامج', (tester) async {
     await pumpApp(tester);
     await snap('today_empty.png');
+  });
+
+  shot('الإعدادات', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('open-settings')));
+    await tester.pumpAndSettle();
+    await snap('settings.png');
+  });
+
+  shot('ورقة الدخول', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('open-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sync')));
+    await tester.pumpAndSettle();
+    await snap('sign_in_sheet.png');
   });
 }
 
