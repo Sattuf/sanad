@@ -158,7 +158,7 @@ void main() {
     expect(device.reminders.scheduled, isEmpty);
     expect(prefs.getString('sanad.companion.v1'), isNull);
     expect(prefs.getString('sanad.reminders'), isNull);
-    expect(find.text('يومي'), findsWidgets);
+    expect(find.text('صباح الخير'), findsOneWidget);
   });
 
   testWidgets('بلا جلسة: صفحات الحساب تدعو للدخول، والدليل مخفيّ من الروابط الآن', (tester) async {

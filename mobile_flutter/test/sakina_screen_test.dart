@@ -38,20 +38,20 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('سكينة باب في الشريط: الدائرة تنبض بلا توقف حين لا يُطلب تقليل الحركة، والعودة من الشريط', (tester) async {
+  testWidgets('سكينة فوق «اليوم»: الدائرة تنبض بلا توقف حين لا يُطلب تقليل الحركة، والخروج يعود', (tester) async {
     await pumpApp(tester, location: '/today');
+    await reveal(tester, find.byKey(const ValueKey('door-sakina')));
     // pumpAndSettle لا يستقر مع نبض دائم، فننتقل بإطارات محددة
-    await tester.tap(find.text('سكينة').first);
+    await tester.tap(find.byKey(const ValueKey('door-sakina')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(tester.hasRunningAnimations, isTrue);
-    // باب لا شاشة فوق أخرى: لا زر خروج، ولا زر المساعد فوق الشاشة الهادئة
-    expect(find.text('→ خروج'), findsNothing);
-    expect(find.byKey(const ValueKey('assistant-fab')), findsNothing);
-    await tester.tap(find.text('يومي').last);
+    // شاشة كاملة هادئة: لا شريط أبواب
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(find.text('→ خروج'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);
+    expect(find.byKey(const ValueKey('door-sakina')), findsOneWidget);
   });
 
   testWidgets('الحالات: الأذكار من المحتوى المشترك، والمس للذكر التالي', (tester) async {

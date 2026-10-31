@@ -252,12 +252,8 @@ class PlayIcon extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => playing
-      ? Icon(Icons.pause_rounded, size: size, color: color)
-      : Transform.flip(
-          flipX: true,
-          child: Icon(Icons.play_arrow_rounded, size: size, color: color),
-        );
+  // كتصميم v2 وإرشاد Material: أزرار التشغيل لا تُعكس في العربية
+  Widget build(BuildContext context) => Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: size, color: color);
 }
 
 /// عدّاد تسبيح بلمسة — للأذكار ذات العدد الوارد فقط (TapCounter في الويب).

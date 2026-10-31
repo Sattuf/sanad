@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,13 +21,13 @@ void main() {
 
   testWidgets('القائمة: كل البرامج من المحتوى، ودعوة الاختبار قبل إجرائه', (tester) async {
     await pumpApp(tester, location: '/programs');
-    expect(find.text('برامج الالتزام'), findsWidgets);
-    expect(find.text('لا تعرف من أين تبدأ؟'), findsOneWidget);
-    expect(find.textContaining('اختبار وعي من ${arNum(content.quizQuestions.length)} أسئلة'), findsOneWidget);
+    expect(find.text('خطة واحدة، مهام صغيرة كل يوم'), findsOneWidget);
     for (final p in content.programs) {
       await reveal(tester, find.text(p.tagline));
       expect(find.text(p.title), findsWidgets);
     }
+    await reveal(tester, find.text('لا تعرف أيّها يناسبك؟'));
+    expect(find.textContaining('اختبار وعي من ${arNum(content.quizQuestions.length)} أسئلة'), findsOneWidget);
   });
 
   testWidgets('القائمة: شارة البرنامج الحالي وما أُتمّ، ولا دعوة للاختبار بعد إجرائه', (tester) async {
@@ -38,7 +39,7 @@ void main() {
         quiz: {'score': 12, 'programId': 'foundation-7', 'at': '2026-10-14'},
       ),
     });
-    expect(find.text('لا تعرف من أين تبدأ؟'), findsNothing);
+    expect(find.text('لا تعرف أيّها يناسبك؟', skipOffstage: false), findsNothing);
     expect(find.text('برنامجك الحالي'), findsOneWidget);
     final semantics = tester.ensureSemantics();
     await tester.pump();
@@ -47,11 +48,12 @@ void main() {
     await reveal(tester, find.text('أتممته ✓'));
   });
 
-  testWidgets('التفاصيل ثم البدء: يُحفظ البرنامج بصيغة الويب ويُفتح «يومي»', (tester) async {
+  testWidgets('التفاصيل ثم البدء: يُحفظ البرنامج بصيغة الويب وتُفتح مهام اليوم الأول', (tester) async {
     final p = content.programs[1];
     final prefs = await pumpApp(tester, location: '/programs');
-    await reveal(tester, find.text(p.tagline));
-    await tester.tap(find.text(p.tagline));
+    final open = find.descendant(of: find.byKey(ValueKey('program-${p.id}')), matching: find.text('تعرّف عليها وابدأ'));
+    await reveal(tester, open);
+    await tester.tap(open);
     await tester.pumpAndSettle();
 
     expect(find.text(p.description), findsOneWidget);

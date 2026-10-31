@@ -17,14 +17,17 @@ import '../journal/journal_store.dart';
   ليس «خطوات علاج» ولا وعداً بنتيجة (البند 4).
 */
 class SelfRuqyahScreen extends ConsumerStatefulWidget {
-  const SelfRuqyahScreen({super.key});
+  const SelfRuqyahScreen({super.key, this.initialMode});
+
+  /// self | family | child — من «من سترقي اليوم؟» في باب الرقية: تبدأ الجلسة مباشرة
+  final String? initialMode;
 
   @override
   ConsumerState<SelfRuqyahScreen> createState() => _SelfRuqyahScreenState();
 }
 
 class _SelfRuqyahScreenState extends ConsumerState<SelfRuqyahScreen> {
-  GuideMode? mode;
+  late GuideMode? mode = GuideMode.values.where((m) => m.name == widget.initialMode).firstOrNull;
   int? before;
   int i = 0;
   bool finished = false;

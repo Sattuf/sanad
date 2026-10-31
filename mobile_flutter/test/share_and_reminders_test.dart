@@ -14,7 +14,7 @@ void main() {
 
   testWidgets('التذكير: يُجدول بعنوان محايد في الأوقات نفسها، ويُلغى بلمسة، ويُحفظ اختياره', (tester) async {
     final device = FakeDevice();
-    final prefs = await pumpApp(tester, device: device, prefs: {'sanad.companion.v1': _active});
+    final prefs = await pumpApp(tester, location: '/reminders', device: device, prefs: {'sanad.companion.v1': _active});
     await reveal(tester, find.text('ذكّرني كل يوم'));
     await reveal(tester, find.byKey(const ValueKey('reminder-morning')));
     await tester.tap(find.byKey(const ValueKey('reminder-morning')));
@@ -47,7 +47,7 @@ void main() {
 
   testWidgets('رفض إذن الإشعارات: لا جدولة ورسالة تشرح', (tester) async {
     final device = FakeDevice()..reminders.grant = false;
-    await pumpApp(tester, device: device, prefs: {'sanad.companion.v1': _active});
+    await pumpApp(tester, location: '/reminders', device: device, prefs: {'sanad.companion.v1': _active});
     await reveal(tester, find.byKey(const ValueKey('reminder-evening')));
     await tester.tap(find.byKey(const ValueKey('reminder-evening')));
     await tester.pumpAndSettle();
@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets('بلا برنامج لا بطاقة تذكير (كالويب)', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, location: '/reminders');
     expect(find.text('ذكّرني كل يوم', skipOffstage: false), findsNothing);
   });
 

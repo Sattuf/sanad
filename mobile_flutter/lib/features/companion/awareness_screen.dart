@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../content/arabic.dart';
 import '../../theme/theme.dart';
 import '../../ui/components.dart';
-import '../../ui/door_tabs.dart';
+import '../../theme/palette.dart';
+import '../../ui/v2.dart';
 import '../../ui/share_card.dart';
 import '../ruqyah/ruqyah_screens.dart' show GuideGrid;
 import 'companion_store.dart';
@@ -46,14 +47,16 @@ class _AwarenessScreenState extends ConsumerState<AwarenessScreen> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
+        padding: const EdgeInsets.fromLTRB(22, 6, 22, 32),
         children: [
-          const DoorTabs(tabs: awarenessDoorTabs, current: '/awareness'),
-          const PageHeader(
-            title: 'ميزان الوعي: هل هذا صحيح؟',
-            subtitle:
-                'سمعت عن ممارسة لـ«الطاقة» أو «الحماية» ولا تعرف حكمها؟ اكتبها هنا، وسيظهر لك الحكم الشرعي بدليله، والتفسير العلمي والنفسي، والبديل الصحيح — بهدوء ودون تخويف.',
+          BackHeader(title: 'ميزان الوعي', onBack: () => context.go('/ruqyah')),
+          const SizedBox(height: 18),
+          const DisplayTitle(
+            'هل هذا صحيح شرعاً؟',
+            size: 32,
+            sub: 'اكتب الممارسة التي سمعت عنها، فيظهر الحكم بدليله، والتفسير العلمي، والبديل الصحيح — بهدوء ودون تخويف.',
           ),
+          const SizedBox(height: 16),
           TextField(
             controller: _q,
             onChanged: (_) => setState(() {}),
@@ -63,15 +66,16 @@ class _AwarenessScreenState extends ConsumerState<AwarenessScreen> {
               hintText: 'مثال: التبخير بملح الهملايا لطرد الطاقة السلبية',
               hintStyle: TextStyle(color: t.muted, fontSize: 16),
               filled: true,
-              fillColor: t.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              fillColor: context.p.card,
+              prefixIcon: Icon(Icons.search_rounded, color: context.p.faint),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Radii.x2l),
-                borderSide: BorderSide(color: t.border),
+                borderRadius: BorderRadius.circular(Radii.full),
+                borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Radii.x2l),
-                borderSide: BorderSide(color: t.focus, width: 2),
+                borderRadius: BorderRadius.circular(Radii.full),
+                borderSide: BorderSide(color: context.p.clay, width: 2),
               ),
             ),
             textInputAction: TextInputAction.search,
@@ -102,31 +106,14 @@ class _AwarenessScreenState extends ConsumerState<AwarenessScreen> {
           const SizedBox(height: 24),
           Semantics(
             label: 'تصفية حسب الحكم',
-            child: Wrap(
-              spacing: 4,
+            child: ChipRow(
               children: [
                 for (final v in _filters)
-                  TapTarget(
+                  PillChip(
+                    key: ValueKey('verdict-$v'),
+                    label: v == 'all' ? 'الكل' : content.verdictLabel[v]!,
+                    selected: filter == v,
                     onTap: () => setState(() => filter = v),
-                    child: Semantics(
-                      selected: filter == v,
-                      button: true,
-                      child: Material(
-                        color: filter == v ? t.primary : Colors.transparent,
-                        shape: const StadiumBorder(),
-                        child: InkWell(
-                          customBorder: const StadiumBorder(),
-                          onTap: () => setState(() => filter = v),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            child: Text(
-                              v == 'all' ? 'الكل' : content.verdictLabel[v]!,
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: filter == v ? t.primaryContrast : t.muted),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   ),
               ],
             ),

@@ -32,7 +32,7 @@ Future<void> afterSignIn(BuildContext context, WidgetRef ref) async {
   } else if (context.canPop()) {
     context.pop();
   } else {
-    context.go('/account');
+    context.go('/today');
   }
 }
 
@@ -501,7 +501,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                           });
                           try {
                             await ref.read(authProvider).recordConsents(['TermsOfService', 'PrivacyPolicy', if (marketing) 'MarketingCommunication']);
-                            if (context.mounted) context.go('/account');
+                            if (context.mounted) context.canPop() ? context.pop() : context.go('/today');
                           } on ApiError catch (e) {
                             if (mounted) setState(() => error = e.friendly);
                           } finally {

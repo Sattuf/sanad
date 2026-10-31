@@ -22,7 +22,7 @@ Future<void> wipeLocalData(WidgetRef ref) async {
   await prefs.remove('sanad.myCity');
   ref.invalidate(companionProvider);
   // عدّاد الورد اليومي واختيار القارئ وحجم الخط — تقدّم وتفضيلات تكشف الاستخدام أيضاً
-  for (final key in prefs.getKeys().where((k) => k.startsWith('sanad.ruqyah.progress.') || k == 'sanad.ruqyah.reciter' || k == 'sanad.ruqyah.fontScale').toList()) {
+  for (final key in prefs.getKeys().where((k) => k.startsWith('sanad.ruqyah.progress.') || k == 'sanad.ruqyah.reciter' || k == 'sanad.ruqyah.fontScale' || k == 'sanad.wird.textSize').toList()) {
     await prefs.remove(key);
   }
   ref.invalidate(dailyProgressProvider);

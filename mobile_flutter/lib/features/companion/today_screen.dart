@@ -9,7 +9,6 @@ import '../../content/content_repository.dart';
 import '../../content/models.dart';
 import '../../theme/theme.dart';
 import '../../ui/components.dart';
-import '../../ui/door_tabs.dart';
 import '../../ui/share_card.dart';
 import '../privacy/discreet.dart';
 import 'companion_store.dart';
@@ -32,14 +31,15 @@ const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي
   return (title: 'مساء السكينة', sub: 'اختم يومك بأذكار النوم.');
 }
 
-class TodayScreen extends ConsumerStatefulWidget {
-  const TodayScreen({super.key});
+/// خطة اليوم: مهام البرنامج الجاري حسب الوقت (تُفتح من شريط الخطة في «اليوم» ومن «الخطط»).
+class PlanDayScreen extends ConsumerStatefulWidget {
+  const PlanDayScreen({super.key});
 
   @override
-  ConsumerState<TodayScreen> createState() => _TodayScreenState();
+  ConsumerState<PlanDayScreen> createState() => _PlanDayScreenState();
 }
 
-class _TodayScreenState extends ConsumerState<TodayScreen> {
+class _PlanDayScreenState extends ConsumerState<PlanDayScreen> {
   int? viewDay;
   String? openTask;
 
@@ -51,12 +51,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final now = ref.watch(clockProvider)();
     final g = _greeting(now.hour);
 
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
+    return Scaffold(
+      appBar: AppBar(title: Text(program?.title ?? 'خطتك', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
-          const DoorTabs(tabs: todayDoorTabs, current: '/today'),
           _Header(title: g.title, sub: g.sub, date: '${_weekdays[now.weekday - 1]}، ${arNum(now.day)} ${_months[now.month - 1]}'),
           const SizedBox(height: 24),
           if (program == null) const _Start() else ..._programDay(context, content, s, program),

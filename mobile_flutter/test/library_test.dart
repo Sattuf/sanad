@@ -49,24 +49,50 @@ FakeServer libraryServer({List<Map<String, dynamic>>? tracks, Set<String>? favor
 }
 
 void main() {
-  testWidgets('بلا جلسة: دعوة للدخول ولا طلب للمكتبة', (tester) async {
-    final server = libraryServer();
+  testWidgets('بلا جلسة: الاستماع متاح، والقلب يفتح ورقة جوجل ثم يحفظ المقطع', (tester) async {
+    final server = libraryServer()
+      ..json('POST /api/v1/auth/google/native', {'userId': 'u1', 'stage': 'Succeeded', 'isNewUser': false, 'accessToken': 'a1', 'refreshToken': 'r1', 'ticket': null})
+      ..json('GET /api/v1/me', {
+        'id': 'u1',
+        'displayName': 'سالم',
+        'email': 's@example.com',
+        'roles': ['Beneficiary'],
+        'activeConsents': ['TermsOfService', 'PrivacyPolicy'],
+      });
     await pumpApp(tester, location: '/library', server: server);
-    expect(find.text('المكتبة الصوتية'), findsOneWidget);
-    expect(find.text('المزيد من التلاوات والأدعية في مكتبة سند'), findsOneWidget);
-    expect(server.calls('GET /api/v1/library'), isEmpty);
-    await tester.tap(find.text('دخول'));
+    expect(find.text('سورة الفاتحة'), findsOneWidget);
+    // القائمة تُطلب بلا رمز دخول
+    expect(server.calls('GET /api/v1/library').single.headers['Authorization'], isNull);
+    expect(server.calls('GET /api/v1/me/favorites'), isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('fav-t1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('google')), findsWidgets);
+    expect(find.text('احفظها في مفضلتك'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sheet-google')));
+    await tester.pumpAndSettle();
+    expect(server.calls('POST /api/v1/auth/google/native'), hasLength(1));
+    expect(find.text('احفظها في مفضلتك'), findsNothing);
+    expect(jsonDecode(server.calls('POST /api/v1/me/favorites').single.data as String), {'audioTrackId': 't1'});
+    expect(find.byTooltip('إزالة من المفضلة'), findsOneWidget);
   });
 
-  testWidgets('المقاطع بمصدرها وتصنيفها، والتصنيف والبحث يُرسلان للخادم', (tester) async {
+  testWidgets('بلا جلسة: «ليس الآن» يغلق الورقة ولا يحفظ شيئاً', (tester) async {
+    final server = libraryServer();
+    await pumpApp(tester, location: '/library', server: server);
+    await tester.tap(find.byKey(const ValueKey('fav-t1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sheet-not-now')));
+    await tester.pumpAndSettle();
+    expect(server.calls('POST /api/v1/me/favorites'), isEmpty);
+    expect(find.byTooltip('أضف للمفضلة'), findsWidgets);
+  });
+
+  testWidgets('المقاطع بمصدرها وتصنيفها ومدّتها، والتصنيف والبحث يُرسلان للخادم', (tester) async {
     final server = libraryServer();
     await pumpApp(tester, location: '/library', server: server, refreshToken: 'r1');
     expect(find.text('سورة الفاتحة'), findsOneWidget);
     expect(find.text('مشاري العفاسي · تلاوات'), findsOneWidget);
-    expect(find.text('تلاوة مرتّلة'), findsOneWidget);
-    expect(find.text('0:00 / 2:05'), findsNWidgets(2));
+    expect(find.text('2:05'), findsNWidgets(3));
 
     await tester.tap(find.byKey(const ValueKey('category-Dua')));
     await tester.pumpAndSettle();
@@ -75,8 +101,8 @@ void main() {
     expect(find.text('دعاء الكرب'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('category-all')));
-    await tester.enterText(find.byType(TextField), ' الفاتحة ');
-    await tester.tap(find.text('بحث'));
+    await tester.enterText(find.byKey(const ValueKey('library-search')), ' الفاتحة ');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(server.calls('GET /api/v1/library').last.uri.queryParameters, {'q': 'الفاتحة'});
     expect(find.text('دعاء الكرب'), findsNothing);
@@ -84,17 +110,16 @@ void main() {
 
   testWidgets('لا نتائج: حالة فارغة؛ وخطأ الخادم يُعرض مع إعادة المحاولة', (tester) async {
     var fail = true;
-    final server = libraryServer(tracks: [])
-      ..on('GET /api/v1/library', (_) => fail ? jsonBody({'title': 'خطأ'}, 500) : jsonBody([]));
+    final server = libraryServer(tracks: [])..on('GET /api/v1/library', (_) => fail ? jsonBody({'title': 'خطأ'}, 500) : jsonBody([]));
     await pumpApp(tester, location: '/library', server: server, refreshToken: 'r1');
     expect(find.text('تعذّر عرض هذه الصفحة'), findsOneWidget);
     fail = false;
     await tester.tap(find.text('إعادة المحاولة'));
     await tester.pumpAndSettle();
-    expect(find.text('لا مقاطع هنا بعد'), findsOneWidget);
+    expect(find.textContaining('لا مقاطع هنا بعد'), findsOneWidget);
   });
 
-  testWidgets('المفضلة: النجمة تضيف وتحذف، وصفحة المفضلة تعرض القائمة', (tester) async {
+  testWidgets('المفضلة: القلب يضيف ويحذف، وشريحة «المفضلة» تعرض القائمة', (tester) async {
     final server = libraryServer();
     await pumpApp(tester, location: '/library', server: server, refreshToken: 'r1');
     await tester.tap(find.byKey(const ValueKey('fav-t1')));
@@ -102,27 +127,30 @@ void main() {
     expect(jsonDecode(server.calls('POST /api/v1/me/favorites').single.data as String), {'audioTrackId': 't1'});
     expect(find.byTooltip('إزالة من المفضلة'), findsOneWidget);
 
-    await tester.tap(find.text('المفضلة'));
+    await tester.ensureVisible(find.byKey(const ValueKey('category-favorites')));
     await tester.pumpAndSettle();
-    expect(find.text('قائمتك الشخصية — لا يراها أحد غيرك.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('category-favorites')));
+    await tester.pumpAndSettle();
     expect(find.text('سورة الفاتحة'), findsOneWidget);
     expect(find.text('دعاء الكرب'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('fav-t1')));
     await tester.pumpAndSettle();
     expect(server.calls('DELETE /api/v1/me/favorites/t1'), hasLength(1));
-    expect(find.text('لم تضف مقاطع بعد'), findsOneWidget);
+    expect(find.textContaining('لم تضف مقاطع بعد'), findsOneWidget);
   });
 
-  testWidgets('التشغيل: يُبثّ من خادم سند باسم المقطع، والضغط ثانية يوقفه مؤقتاً', (tester) async {
+  testWidgets('التشغيل: يُبثّ من خادم سند باسم المقطع، والمشغّل المصغّر يتابعه ويُغلق', (tester) async {
     final audio = FakeAudio();
     await pumpApp(tester, location: '/library', server: libraryServer(), refreshToken: 'r1', audio: audio);
+    expect(find.byKey(const ValueKey('mini-player')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('play-t1')));
     await tester.pump();
     expect(audio.played, ['$apiBase/api/v1/library/tracks/t1/audio']);
     expect(audio.streamed, audio.played);
     expect(audio.infos.single, (title: 'سورة الفاتحة', subtitle: 'مشاري العفاسي'));
     expect(find.byTooltip('إيقاف سورة الفاتحة'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mini-player')), findsOneWidget);
 
     audio.progressController.add((position: const Duration(seconds: 65), duration: const Duration(seconds: 125)));
     await tester.pump();
@@ -133,8 +161,13 @@ void main() {
     expect(audio.paused, isTrue);
     expect(find.byTooltip('تشغيل سورة الفاتحة'), findsOneWidget);
 
-    audio.finishCurrent();
+    // المشغّل يبقى في الأبواب الأخرى، ويُغلق بلمسة
+    await tester.tap(find.text('اليوم'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mini-player')), findsOneWidget);
+    await tester.tap(find.byTooltip('إغلاق المشغّل'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mini-player')), findsNothing);
   });
 
   testWidgets('في الوضع المتحفّظ: إشعار التشغيل وشاشة القفل بعنوان محايد', (tester) async {
@@ -152,7 +185,6 @@ void main() {
     final audio = FakeAudio();
     await pumpApp(tester, location: '/library', server: libraryServer(), refreshToken: 'r1', device: device, audio: audio);
     await reveal(tester, find.byKey(const ValueKey('youtube-t3')));
-    expect(find.text('يُشغَّل من YouTube عند الضغط.'), findsOneWidget);
     expect(device.outbound.opened, isEmpty);
     await tester.tap(find.byKey(const ValueKey('youtube-t3')));
     await tester.pumpAndSettle();
@@ -160,7 +192,7 @@ void main() {
     expect(audio.played, isEmpty);
   });
 
-  testWidgets('المشاركة: رابط عام على موقع سند يُنسخ', (tester) async {
+  testWidgets('المشاركة: من تفاصيل المقطع، رابط عام على موقع سند يُنسخ', (tester) async {
     final copied = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
@@ -168,8 +200,10 @@ void main() {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await pumpApp(tester, location: '/library', server: libraryServer(), refreshToken: 'r1');
-    await reveal(tester, find.text('شارك هذا المقطع').first);
-    await tester.tap(find.text('شارك هذا المقطع').first);
+    await tester.tap(find.text('سورة الفاتحة'));
+    await tester.pumpAndSettle();
+    expect(find.text('تلاوة مرتّلة'), findsOneWidget);
+    await tester.tap(find.text('شارك هذا المقطع'));
     await tester.pumpAndSettle();
     expect(find.text('https://sanad.app/s/xyz'), findsOneWidget);
     await tester.tap(find.text('نسخ الرابط'));

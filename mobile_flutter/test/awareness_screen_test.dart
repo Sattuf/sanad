@@ -13,20 +13,22 @@ void main() {
 
   testWidgets('الميزان: كل الممارسات، والتصفية بالحكم', (tester) async {
     await pumpApp(tester, location: '/awareness');
-    expect(find.text('ميزان الوعي: هل هذا صحيح؟'), findsOneWidget);
+    expect(find.text('هل هذا صحيح شرعاً؟'), findsOneWidget);
     for (final m in content.myths) {
       await reveal(tester, find.text(m.title));
     }
 
     await toTop(tester);
-    await reveal(tester, find.text(content.verdictLabel['legit']!).first);
-    await tester.tap(find.text(content.verdictLabel['legit']!).first);
+    // الشرائح تمرّ أفقياً، والأخيرة قد تكون خارج الشاشة
+    await tester.ensureVisible(find.byKey(const ValueKey('verdict-legit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verdict-legit')));
     await tester.pumpAndSettle();
     final legit = content.myths.where((m) => m.verdict == 'legit').toList();
-    expect(find.byType(MythCard, skipOffstage: false), findsNWidgets(legit.length));
     for (final m in legit) {
-      expect(find.text(m.title, skipOffstage: false), findsOneWidget);
+      await reveal(tester, find.text(m.title));
     }
+    expect(find.byType(MythCard, skipOffstage: false), findsNWidgets(legit.length));
   });
 
   testWidgets('اقتراح البحث: النتيجة الأولى مفتوحة بحكمها ودليلها وبديلها', (tester) async {
