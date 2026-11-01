@@ -27,6 +27,8 @@ void main() {
 
   testWidgets('1) بدء «أساس التحصين» بلا حساب، وإنجاز مهمة، ثم إعادة الفتح: التقدّم محفوظ', (tester) async {
     await boot(tester);
+    // تصميم v2: «اليوم» يعرض بطاقة «الآن»، ومهام الخطة وبدايتها في /plan
+    await openPlan(tester);
     expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);
     await tapVisible(tester, find.text('ابدأ بـ«أساس التحصين» (٧ أيام)'));
     expect(find.textContaining('أساس التحصين · اليوم ١ من ٧'), findsOneWidget);
@@ -37,12 +39,14 @@ void main() {
 
     // إعادة الفتح: حاوية جديدة تقرأ من تخزين الجهاز نفسه
     await boot(tester, clean: false);
+    await openPlan(tester);
     expect(find.textContaining('أساس التحصين · اليوم ١ من ٧'), findsOneWidget);
     expect((await companionState())!['done'], done);
   });
 
   testWidgets('2) بلا شبكة: يومي والبرامج والسكينة تعمل، وما يحتاج الخادم يقول ذلك بوضوح', (tester) async {
     await boot(tester, offline: true);
+    await openPlan(tester);
     await tapVisible(tester, find.text('ابدأ بـ«أساس التحصين» (٧ أيام)'));
     expect(find.textContaining('اليوم ١ من ٧'), findsOneWidget);
 
@@ -50,7 +54,8 @@ void main() {
     await settle(tester);
     expect(find.textContaining('أساس التحصين'), findsWidgets);
 
-    router.go('/sakina');
+    // كما يفتحها التطبيق من «اليوم»: فوق شاشة أخرى، فيظهر زر خروجها
+    router.push('/sakina');
     await settle(tester);
     // شاشة السكينة كاملة دون خادم: زر خروجها ظاهر ولا رسالة تعذّر
     expect(find.text('→ خروج'), findsOneWidget);
@@ -157,6 +162,7 @@ void main() {
   testWidgets('6) حذف الحساب يمسح كل شيء على الجهاز وفي الخادم', (tester) async {
     final user = await api.register();
     await boot(tester, session: user.refresh);
+    await openPlan(tester);
     await tapVisible(tester, find.text('ابدأ بـ«أساس التحصين» (٧ أيام)'));
     expect(await companionState(), isNotNull);
 
@@ -167,8 +173,9 @@ void main() {
     await typeInto(tester, find.byKey(const ValueKey('delete-confirm')), 'احذف حسابي');
     await settle(tester);
     await tapVisible(tester, find.byKey(const ValueKey('delete-account')));
-    // المسح يعيد سؤال البداية كأول فتح
-    await waitFor(tester, find.text('ماذا تريد الآن؟'));
+    // بعد الحذف يعود إلى «اليوم» كأول فتح، وقد مُسح جواب سؤال البداية
+    await waitFor(tester, find.byKey(const ValueKey('open-settings')));
+    expect((await SharedPreferences.getInstance()).getString('sanad.onboarding.v1'), isNull);
 
     expect(await SecureRefreshTokenStore().read(), isNull);
     expect(await companionState(), isNull);
