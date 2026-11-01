@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +23,20 @@ const demoPassword = 'Demo-Pass-123';
 const beneficiaryEmail = 'beneficiary@sanad.local';
 const sheikhEmail = 'sheikh@sanad.local';
 
+/// الشيخ التجريبي مختص، والتحقق الثنائي إلزامي له (ADR-0025). بذور التطوير تعدّ له مفتاحاً ثابتاً من هذا النص
+/// (DevDataSeeder.DemoSheikhTotpSeed)، كما في frontend/e2e/helpers.ts.
+const demoSheikhTotpSeed = 'sanad-dev-sheikh-totp';
+
+/// رمز TOTP بست خانات (RFC 6238، SHA-1، 30 ثانية) — المفتاح هو بايتات النص نفسها.
+String totp([String seed = demoSheikhTotpSeed, DateTime? at]) {
+  final step = (at ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000 ~/ 30;
+  final counter = ByteData(8)..setInt64(0, step);
+  final h = Hmac(sha1, ascii.encode(seed)).convert(counter.buffer.asUint8List()).bytes;
+  final o = h[h.length - 1] & 0xf;
+  final bin = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return (bin % 1000000).toString().padLeft(6, '0');
+}
+
 /// طلبات الاختبار نفسه إلى الخادم (التهيئة، وفعل الطرف الآخر كالشيخ)، من الجهاز.
 class TestApiClient {
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
@@ -38,7 +54,11 @@ class TestApiClient {
   }
 
   Future<({String access, String refresh})> login(String email, [String password = demoPassword]) async {
-    final j = await send('POST', '/api/v1/auth/login/email', body: {'email': email, 'password': password}) as Map<String, dynamic>;
+    var j = await send('POST', '/api/v1/auth/login/email', body: {'email': email, 'password': password}) as Map<String, dynamic>;
+    // المختص يُطلب منه رمز التحقق الثنائي قبل الرموز
+    if (j['stage'] == 'RequiresTwoFactorCode') {
+      j = await send('POST', '/api/v1/auth/login/2fa/verify', body: {'ticket': j['ticket'], 'code': totp()}) as Map<String, dynamic>;
+    }
     return (access: j['accessToken'] as String, refresh: j['refreshToken'] as String);
   }
 
@@ -85,6 +105,12 @@ Future<void> boot(WidgetTester tester, {String? session, bool offline = false, b
   await settle(tester);
 }
 
+/// شاشة الخطة (/plan): بداية البرنامج ومهام اليوم — في تصميم v2 لم تعد على «اليوم» نفسه.
+Future<void> openPlan(WidgetTester tester) async {
+  router.go('/plan');
+  await settle(tester);
+}
+
 /// pumpAndSettle بزمن حقيقي محدود: الحركات المتكررة (السكينة، المصباح) لا تستقر أبداً.
 Future<void> settle(WidgetTester tester, [Duration max = const Duration(seconds: 3)]) async {
   final end = DateTime.now().add(max);
@@ -94,11 +120,16 @@ Future<void> settle(WidgetTester tester, [Duration max = const Duration(seconds:
 }
 
 /// ينتظر ظهور عنصر يأتي من الشبكة أو من الوقت الفعلي (SignalR) حتى [timeout].
-Future<void> waitFor(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 20)}) async {
+/// [scroll]: العنصر في قائمة كسولة قد يقع تحت حافة الشاشة (كنتائج الدليل تحت المدينة والمرشّحات)،
+/// فلا يُبنى حتى يُمرَّر إليه — فنمرّر القائمة العمودية نزولاً أثناء الانتظار.
+Future<void> waitFor(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 20), bool scroll = false}) async {
   final end = DateTime.now().add(timeout);
   while (DateTime.now().isBefore(end)) {
     await tester.pump(const Duration(milliseconds: 250));
     if (finder.evaluate().isNotEmpty) return;
+    if (scroll && _mainScroll.evaluate().isNotEmpty) {
+      await tester.drag(_mainScroll.first, const Offset(0, -250), warnIfMissed: false);
+    }
   }
   // ما على الشاشة لحظة الفشل: يكفي غالباً لمعرفة السبب دون إعادة التشغيل
   throw TestFailure('لم يظهر خلال ${timeout.inSeconds} ث: $finder\n— الشاشة الآن —\n${screenText(tester)}');
