@@ -120,11 +120,16 @@ Future<void> settle(WidgetTester tester, [Duration max = const Duration(seconds:
 }
 
 /// ينتظر ظهور عنصر يأتي من الشبكة أو من الوقت الفعلي (SignalR) حتى [timeout].
-Future<void> waitFor(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 20)}) async {
+/// [scroll]: العنصر في قائمة كسولة قد يقع تحت حافة الشاشة (كنتائج الدليل تحت المدينة والمرشّحات)،
+/// فلا يُبنى حتى يُمرَّر إليه — فنمرّر القائمة العمودية نزولاً أثناء الانتظار.
+Future<void> waitFor(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 20), bool scroll = false}) async {
   final end = DateTime.now().add(timeout);
   while (DateTime.now().isBefore(end)) {
     await tester.pump(const Duration(milliseconds: 250));
     if (finder.evaluate().isNotEmpty) return;
+    if (scroll && _mainScroll.evaluate().isNotEmpty) {
+      await tester.drag(_mainScroll.first, const Offset(0, -250), warnIfMissed: false);
+    }
   }
   // ما على الشاشة لحظة الفشل: يكفي غالباً لمعرفة السبب دون إعادة التشغيل
   throw TestFailure('لم يظهر خلال ${timeout.inSeconds} ث: $finder\n— الشاشة الآن —\n${screenText(tester)}');

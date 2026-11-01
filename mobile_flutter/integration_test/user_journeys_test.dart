@@ -62,7 +62,7 @@ void main() {
     expect(find.text('تعذّر عرض هذه الصفحة'), findsNothing);
 
     router.go('/directory');
-    await waitFor(tester, find.text('تعذّر عرض هذه الصفحة'));
+    await waitFor(tester, find.text('تعذّر عرض هذه الصفحة'), scroll: true);
     expect(find.text('تعذّر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.'), findsOneWidget);
   });
 
@@ -130,7 +130,7 @@ void main() {
 
     await boot(tester, session: me.refresh);
     router.go('/directory');
-    await waitFor(tester, find.text(providerItem['displayName'] as String));
+    await waitFor(tester, find.text(providerItem['displayName'] as String), scroll: true);
     await tapVisible(tester, find.text(providerItem['displayName'] as String));
     await waitFor(tester, find.text('نطاق الممارسة'));
     await tapVisible(tester, find.byKey(ValueKey('book-$offeringId')));
