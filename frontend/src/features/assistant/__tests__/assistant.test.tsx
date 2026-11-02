@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ASSISTANT } from "@sanad/shared/content/companion/assistant";
 import { fakeServer, renderRoute, signIn, signOutLocally } from "../../../test/harness";
 import { AssistantButton } from "../Assistant";
+import { useAssistant } from "../../../stores/assistant";
 
 afterEach(() => {
   signOutLocally();
   vi.unstubAllGlobals();
+  useAssistant.getState().setOpen(false);
 });
 
 const open = () => fireEvent.click(screen.getByRole("button", { name: /المساعد/ }));

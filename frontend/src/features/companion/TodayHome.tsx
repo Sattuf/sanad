@@ -95,7 +95,7 @@ function NowCard({ hour }: { hour: number }) {
       <p className="display mt-2.5 text-[2rem] text-white">{title}</p>
       <p className="mt-1.5 text-sm text-[#E6DFD0]">{meta}</p>
       <Link
-        to={`/ruqyah/${collection.id}`}
+        to={`/wird/${collection.id}?from=${encodeURIComponent("الآن")}`}
         className="mt-4 inline-flex items-center gap-2 rounded-full bg-p-gold px-6 py-3 font-semibold text-p-on-gold transition-transform hover:-translate-y-0.5"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

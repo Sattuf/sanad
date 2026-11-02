@@ -111,15 +111,15 @@ test("7) نص المستخدم يُعرض نصاً: لا تنفيذ لسكربت
   }
 });
 
-test("8) الأبواب: يومي، سكينة، ارقِ نفسك، الوعي — والمساعد يدلّ على المحتوى بلا إرسال لأي جهة", async ({ page }) => {
+test("8) الأبواب: اليوم، الرقية، استمع — والمساعد يدلّ على المحتوى بلا إرسال لأي جهة", async ({ page }) => {
   const outbound: string[] = [];
   page.on("request", (r) => {
     if (r.method() !== "GET") outbound.push(`${r.method()} ${r.url()}`);
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/ruqyah");
-  const nav = page.getByRole("navigation", { name: "التنقل الرئيسي" });
-  await expect(nav.getByRole("link")).toHaveText(["يومي", "سكينة", "ارقِ نفسك", "الوعي"]);
+  const nav = page.getByRole("navigation", { name: "الأبواب" });
+  await expect(nav.getByRole("link")).toHaveText(["اليوم", "الرقية", "استمع"]);
   // «شيخ موثوق» مخفيّ، ومساره باقٍ للروابط القديمة
   await expect(page.getByRole("link", { name: "شيخ موثوق" })).toHaveCount(0);
 
@@ -134,4 +134,32 @@ test("8) الأبواب: يومي، سكينة، ارقِ نفسك، الوعي 
 
   await page.goto("/directory");
   await expect(page).toHaveURL(/\/directory$/);
+});
+
+test("9) الورد بالعدّاد والإعدادات كالتطبيق (جوال)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // الرابط القديم لمجموعة يفتح الورد بالعدّاد
+  await page.goto("/ruqyah/sleep");
+  await expect(page).toHaveURL(/\/wird\/sleep$/);
+  const counter = page.getByRole("button", { name: /^عدّ:/ });
+  const first = await page.getByRole("heading", { level: 2 }).textContent();
+  // عدّ حتى يكتمل الذكر الأول فينتقل وحده إلى التالي
+  for (let k = 0; k < 40 && (await page.getByRole("heading", { level: 2 }).textContent()) === first; k++) await counter.click();
+  await expect(page.getByRole("heading", { level: 2 })).not.toHaveText(first!);
+
+  // «من سترقي اليوم؟» تبدأ الجلسة بالحال المختارة
+  await page.goto("/ruqyah");
+  await page.getByRole("button", { name: "أحد أهلي" }).click();
+  await page.getByRole("button", { name: "ابدأ الجلسة" }).click();
+  await expect(page).toHaveURL(/\/self-ruqyah\?mode=family$/);
+
+  // زر الحساب الدائري يفتح الإعدادات، والوضع المتحفّظ يُبدَّل منها
+  await page.getByRole("button", { name: /^الإعدادات/ }).click();
+  const sheet = page.getByRole("dialog", { name: "الإعدادات" });
+  await expect(sheet.getByText("على هذا الجهاز فقط")).toBeVisible();
+  await sheet.getByRole("switch", { name: /الوضع المتحفّظ/ }).click();
+  await expect(page).toHaveTitle("ملاحظاتي");
+  await sheet.getByRole("switch", { name: /الوضع المتحفّظ/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
 });

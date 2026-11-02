@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { api } from "../../api/client";
-import { STAFF_ROLES, useMe, useSignOut } from "../../api/hooks";
+import { STAFF_ROLES, useMe } from "../../api/hooks";
 import type { AppNotification } from "@sanad/shared/api/types";
 import { AdministrativeDisclaimerFooter } from "../../components/safety";
 import { cx } from "../../lib/cx";
@@ -11,6 +11,8 @@ import { useRealtime } from "../../features/realtime/useRealtime";
 import { useTheme } from "../theme";
 import { applyDiscreet, quickExit, useDiscreet } from "../../stores/discreet";
 import { AssistantButton } from "../../features/assistant/Assistant";
+import { MiniPlayer } from "../../features/library/LibraryPages";
+import { SettingsSheet } from "./SettingsSheet";
 import { DOOR_ORDER, DoorTabs, doorHome, doorOf, useDoorLabel, type DoorId } from "./doors";
 
 export function AppLayout() {
@@ -30,6 +32,7 @@ export function AppLayout() {
         <AdministrativeDisclaimerFooter />
       </div>
       <AssistantButton />
+      <MiniPlayer />
       <BottomDoors />
       <ScrollRestoration />
     </div>
@@ -117,10 +120,9 @@ function BottomDoors() {
 function SiteHeader() {
   const { t } = useTranslation();
   const { data: me } = useMe();
-  const signOut = useSignOut();
-  const navigate = useNavigate();
   const { pref, cycle } = useTheme();
   const [open, setOpen] = useState(false);
+  const [settings, setSettings] = useState(false);
   const discreet = useDiscreet((s) => s.on);
   const doorLabel = useDoorLabel();
   const current = doorOf(useLocation().pathname);
@@ -161,18 +163,23 @@ function SiteHeader() {
             {pref === "dark" ? "☾" : pref === "light" ? "☀" : "◐"}
           </button>
           {me && <NotificationsBell />}
-          {/* زر الحساب الدائري كالتطبيق: طيني بعد الدخول، رملي قبله */}
-          <Link
-            to={me ? "/account" : "/login"}
-            aria-label={me ? `حسابي — ${me.displayName}` : t("nav.login")}
-            title={me ? me.displayName : t("nav.login")}
+          {/* زر الحساب الدائري كالتطبيق (طيني بعد الدخول، رملي قبله) يفتح ورقة الإعدادات */}
+          <button
+            type="button"
+            onClick={() => setSettings(true)}
+            aria-haspopup="dialog"
+            aria-label={me ? `الإعدادات — ${me.displayName}` : "الإعدادات"}
+            title={me ? me.displayName : "الإعدادات"}
             className={cx("flex h-10 w-10 items-center justify-center rounded-full", me ? "bg-p-clay-deep text-p-on-clay" : "bg-p-sand text-p-ink")}
           >
             <DoorIcon door="directory" active={false} />
-          </Link>
-          <button type="button" className="rounded-full px-2.5 py-2" aria-expanded={open} aria-label="القائمة" onClick={() => setOpen((v) => !v)}>
-            ☰
           </button>
+          {/* بوابتا المختص وفريق العمل لمن له دور فقط؛ كل ما سواهما في الإعدادات */}
+          {extras.some((l) => l.show) && (
+            <button type="button" className="rounded-full px-2.5 py-2" aria-expanded={open} aria-label="القائمة" onClick={() => setOpen((v) => !v)}>
+              ☰
+            </button>
+          )}
         </div>
       </div>
       {open && (
@@ -182,29 +189,9 @@ function SiteHeader() {
               {l.label}
             </NavLink>
           ))}
-          <NavLink to="/journal" className={({ isActive }) => cx(navClass({ isActive }), "block")} onClick={() => setOpen(false)}>
-            مذكّرتي
-          </NavLink>
-          <NavLink to="/sakina" className={({ isActive }) => cx(navClass({ isActive }), "block")} onClick={() => setOpen(false)}>
-            سكينة
-          </NavLink>
-          <NavLink to="/privacy-mode" className={({ isActive }) => cx(navClass({ isActive }), "block")} onClick={() => setOpen(false)}>
-            الخصوصية والتمويه
-          </NavLink>
-          {me && (
-            <button
-              type="button"
-              className="block w-full rounded-full px-4 py-2 text-start text-sm text-muted"
-              onClick={async () => {
-                await signOut();
-                navigate("/today");
-              }}
-            >
-              {t("nav.logout")}
-            </button>
-          )}
         </nav>
       )}
+      {settings && <SettingsSheet onClose={() => setSettings(false)} />}
     </header>
   );
 }

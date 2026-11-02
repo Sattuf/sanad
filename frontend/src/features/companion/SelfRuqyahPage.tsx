@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ItemView, ProgressBar, TapCounter } from "../../components/companion";
 import { Button } from "../../components/ui";
 import { item, type LibraryItem } from "../../content/library";
@@ -12,7 +12,9 @@ import { GUIDE_MODES as MODES, GUIDE_NAFTH_ITEM, HAND_STEP, INTENTION_TIPS, guid
 type Mode = GuideMode;
 
 export function SelfRuqyahPage() {
-  const [mode, setMode] = useState<Mode | null>(null);
+  // من «من سترقي اليوم؟» في باب الرقية (?mode=self|family|child): تبدأ الجلسة مباشرة، كالتطبيق
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<Mode | null>(() => MODES.find((m) => m.id === params.get("mode"))?.id ?? null);
   const [before, setBefore] = useState<number | null>(null);
   const [i, setI] = useState(0);
   const [finished, setFinished] = useState(false);

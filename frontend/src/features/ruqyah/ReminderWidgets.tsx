@@ -284,3 +284,13 @@ export function DueWirdNudge({ wird }: { wird?: MyWird }) {
     </AnimatePresence>
   );
 }
+
+/** «التذكيرات» من الإعدادات — نظير RemindersScreen في التطبيق. */
+export function RemindersPage() {
+  return (
+    <div className="mx-auto max-w-xl">
+      <h1 className="display mb-4 text-[2.4rem] text-p-ink">التذكيرات</h1>
+      <ReminderCard />
+    </div>
+  );
+}

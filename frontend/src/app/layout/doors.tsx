@@ -35,16 +35,10 @@ interface DoorTab {
 const DOOR_TABS: Record<DoorId, DoorTab[]> = {
   // كالتطبيق: «اليوم» صفحة واحدة بلا تبويبات؛ المذكّرة والخطة تُفتحان منها ومن القائمة
   today: [{ to: "/today", label: "اليوم", prefixes: ["/today", "/sakina", "/plan", "/journal"] }],
-  ruqyah: [
-    { to: "/ruqyah", label: "الآيات والأذكار", discreet: "الأذكار", prefixes: ["/ruqyah"] },
-    { to: "/self-ruqyah", label: "جلسة رقية", discreet: "جلسة", prefixes: ["/self-ruqyah"] },
-    { to: "/programs", label: "الخطط", prefixes: ["/programs"] },
-    { to: "/awareness", label: "الوعي", prefixes: ["/awareness"] },
-  ],
-  listen: [
-    { to: "/library", label: "المكتبة", prefixes: ["/library"] },
-    { to: "/favorites", label: "المفضلة", prefixes: ["/favorites"], auth: true },
-  ],
+  // كالتطبيق: باب «الرقية» صفحة واحدة تفتح الجلسة والأوراد والخطط والوعي، فلا تبويبات تحته
+  ruqyah: [{ to: "/ruqyah", label: "الرقية", prefixes: ["/ruqyah", "/self-ruqyah", "/programs", "/awareness"] }],
+  // «المفضلة» شريحة في «استمع» بجانب الأقسام
+  listen: [{ to: "/library", label: "استمع", prefixes: ["/library", "/favorites"] }],
   directory: [
     { to: "/directory", label: "الدليل", prefixes: ["/directory", "/providers", "/organizations", "/book/", "/about-verification"] },
     { to: "/bookings", label: "حجوزاتي", prefixes: ["/bookings", "/conversations"], auth: true },
