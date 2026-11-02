@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 128 336 252">
+  <!-- شعار سند: «س» بأسنانها الثلاثة، ونقطة في وسط الوعاء تشير إلى «ن»، وطرف حاد مائل كقلم القصب يشير إلى زاوية «د».
+       المصدر الوحيد للشعار — كل الأحجام تُولَّد منه بـ frontend/scripts/export-brand.mjs -->
+  <path d="M398 156 V222 Q398 252 370 252 Q342 252 342 222 V190 V222 Q342 252 314 252 Q286 252 286 222 V190 V236 C286 320 252 352 202 352 C150 352 118 322 118 288" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M118 292 V259" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="butt"/>
+  <path d="M98 260 L138 260 L190 182 Z" fill="currentColor"/>
+  <circle cx="202" cy="260" r="26" fill="currentColor"/>
+</svg>

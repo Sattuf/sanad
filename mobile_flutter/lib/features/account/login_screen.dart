@@ -7,6 +7,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../core/api.dart';
 import '../../core/platform_services.dart';
+import '../../theme/palette.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/components.dart';
@@ -21,7 +22,6 @@ import 'auth.dart';
 const legalBase = String.fromEnvironment('SANAD_LEGAL_BASE', defaultValue: 'https://sattuf.github.io/sanad');
 Uri legalUrl(String path) => Uri.parse('$legalBase$path/');
 
-const _promises = ['لا كلمة مرور تحفظها ولا رمز ينتظرك', 'لا نطلب أي مستند — حسابك جاهز من أول دخول', 'مجاني بالكامل، ويمكنك حذف حسابك متى شئت'];
 
 /// بعد دخول مكتمل: الموافقات أولاً إن لزمت، ثم العودة لما قبل الدخول.
 Future<void> afterSignIn(BuildContext context, WidgetRef ref) async {
@@ -36,68 +36,54 @@ Future<void> afterSignIn(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// خلفية الفجر مع هالتين خافتتين وبطاقة الدخول — AuthShell في الويب.
+/// غلاف شاشات الدخول — AuthShell في الويب: الشعار وحده على ورق الهوية، والمحتوى تحته.
+/// [card] يضع المحتوى في بطاقة (شاشات فيها نماذج كالتحقق الثنائي)؛ شاشة الدخول نفسها بلا بطاقة ولا نص.
 class AuthShell extends StatelessWidget {
-  const AuthShell({super.key, required this.child});
+  const AuthShell({super.key, required this.child, this.card = true});
   final Widget child;
+  final bool card;
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    Widget halo(Color c, double size) => IgnorePointer(
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)])),
-          ),
-        );
+    final p = context.p;
     return Scaffold(
+      backgroundColor: p.paper,
       appBar: AppBar(backgroundColor: Colors.transparent),
       extendBodyBehindAppBar: true,
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: t.dawn),
-        child: Stack(
-          children: [
-            PositionedDirectional(top: -128, end: -128, child: halo(t.surface.withValues(alpha: 0.5), 384)),
-            PositionedDirectional(bottom: -160, start: -96, child: halo(t.sky.withValues(alpha: 0.7), 384)),
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 40, 16, 40),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 416),
-                    child: Column(
-                      children: [
-                        Semantics(
-                          label: 'سند',
-                          excludeSemantics: true,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ClipRRect(borderRadius: BorderRadius.circular(Radii.x2l), child: Image.asset('assets/brand/logo.png', width: 44, height: 44)),
-                              const SizedBox(width: 8),
-                              const Text('سند', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Container(
-                          padding: const EdgeInsets.all(28),
-                          decoration: BoxDecoration(
-                            color: t.surface.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(32),
-                            border: Border.all(color: t.border),
-                            boxShadow: [BoxShadow(color: t.text.withValues(alpha: 0.12), blurRadius: 25, offset: const Offset(0, 20), spreadRadius: -5)],
-                          ),
-                          child: child,
-                        ),
-                      ],
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 40, 24, 40),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 352),
+              child: Column(
+                children: [
+                  Semantics(
+                    label: 'سند',
+                    image: true,
+                    excludeSemantics: true,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: [BoxShadow(color: p.ink.withValues(alpha: 0.18), blurRadius: 24, offset: const Offset(0, 12), spreadRadius: -6)],
+                      ),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.asset('assets/brand/logo.png', width: 112, height: 112)),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 48),
+                  if (card)
+                    Container(
+                      padding: const EdgeInsets.all(28),
+                      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(32), border: Border.all(color: t.border)),
+                      child: child,
+                    )
+                  else
+                    child,
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -149,29 +135,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final t = context.t;
     final native = ref.watch(nativeSignInProvider);
     return AuthShell(
+      card: false,
       child: FutureBuilder(
         future: Future.wait([_providers, _apple]),
         builder: (context, snap) {
           final providers = snap.data?[0] as AuthProviders?;
           final appleOk = (snap.data?[1] as bool? ?? false) && (providers?.apple ?? false);
-          // كالويب: تنبيه حين يكون جوجل غير مُفعّل في هذه البيئة (الخادم أو إعداد البناء)
+          // كالويب: سطر صغير حين يكون جوجل غير مُفعّل في هذه البيئة (الخادم أو إعداد البناء)
           final googleOff = snap.hasData && (!(providers?.googleNative ?? false) || !native.googleConfigured);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(header: true, child: const Text('أهلاً بك في سند', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.4))),
-              const SizedBox(height: 8),
-              Text('ادخل بحساب جوجل لتحفظ وِردك وتتابع حجوزاتك من أي جهاز.', textAlign: TextAlign.center, style: TextStyle(height: 1.75, color: t.muted)),
-              if (error != null) ...[const SizedBox(height: 20), _Banner(text: error!, tone: 'danger')],
-              if (googleOff) ...[const SizedBox(height: 20), const _Banner(text: 'الدخول بجوجل غير مُفعّل في هذه البيئة بعد.', tone: 'warning')],
-              const SizedBox(height: 28),
+              Semantics(header: true, label: 'الدخول إلى سند', child: const SizedBox.shrink()),
               if (appleOk) ...[
                 SizedBox(
-                  height: 56,
+                  height: 52,
                   child: SignInWithAppleButton(
                     text: 'المتابعة باستخدام Apple',
                     style: Theme.of(context).brightness == Brightness.dark ? SignInWithAppleButtonStyle.white : SignInWithAppleButtonStyle.black,
-                    borderRadius: BorderRadius.circular(Radii.x2l),
+                    borderRadius: BorderRadius.circular(Radii.full),
                     onPressed: () => busy == null ? _run('apple', ref.read(authProvider).withApple) : null,
                   ),
                 ),
@@ -182,79 +164,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 enabled: busy == null && snap.hasData && !googleOff,
                 onPressed: () => _run('google', ref.read(authProvider).withGoogle),
               ),
-              const SizedBox(height: 28),
-              for (final p in _promises)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    children: [
-                      ExcludeSemantics(
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: t.sage, shape: BoxShape.circle),
-                          child: Text('✓', style: TextStyle(fontSize: 12, color: t.success)),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(p, style: TextStyle(fontSize: 14, color: t.muted))),
-                    ],
+              if (error != null || googleOff) ...[
+                const SizedBox(height: 16),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error ?? 'الدخول بجوجل غير مُفعّل في هذه البيئة.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, height: 1.7, color: error != null ? t.danger : t.muted),
                   ),
                 ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(Radii.x2l)),
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: 'لا تريد حساباً الآن؟ ', style: TextStyle(color: t.muted)),
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.baseline,
-                      baseline: TextBaseline.alphabetic,
-                      child: GestureDetector(
-                        onTap: () => context.go('/today'),
-                        child: Text('ابدأ بلا تسجيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.primary)),
-                      ),
-                    ),
-                    TextSpan(text: ' — برامجك ومذكّرتك تعمل على جهازك.', style: TextStyle(color: t.muted)),
-                  ]),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, height: 1.75),
-                ),
-              ),
-              const SizedBox(height: 24),
-              _LegalLine(onOpen: (path) => ref.read(outboundProvider).openUrl(legalUrl(path))),
+              ],
             ],
           );
         },
       ),
-    );
-  }
-}
-
-class _LegalLine extends StatelessWidget {
-  const _LegalLine({required this.onOpen});
-  final void Function(String path) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final style = TextStyle(fontSize: 12, height: 2, color: t.muted);
-    Widget link(String text, String path) => TapTarget(
-          onTap: () => onOpen(path),
-          child: Semantics(link: true, child: Text(text, style: style.copyWith(decoration: TextDecoration.underline))),
-        );
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text('بالمتابعة توافق على ', style: style),
-        link('شروط الاستخدام', '/terms'),
-        Text(' و', style: style),
-        link('سياسة الخصوصية', '/privacy'),
-        Text('.', style: style),
-      ],
     );
   }
 }
@@ -297,13 +221,13 @@ class _GoogleButton extends StatelessWidget {
       child: Material(
         color: t.googleSurface,
         elevation: enabled ? 1 : 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.x2l), side: BorderSide(color: t.googleBorder)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.full), side: BorderSide(color: t.googleBorder)),
         child: InkWell(
           key: const ValueKey('google'),
-          borderRadius: BorderRadius.circular(Radii.x2l),
+          borderRadius: BorderRadius.circular(Radii.full),
           onTap: enabled ? onPressed : null,
           child: SizedBox(
-            height: 56,
+            height: 52,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

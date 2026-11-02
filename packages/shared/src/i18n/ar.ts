@@ -16,11 +16,13 @@ export const ar = {
     becomeProvider: "كن مقدّم خدمة",
   },
   // الأبواب الرئيسية في الويب وتطبيق Flutter — وما بعد «|» هو الاسم في وضع التمويه
+  // أبواب تصميم v2 (الويب والتطبيق): اليوم، الرقية، استمع — والاسم البديل بعد | للوضع المتحفّظ
   doors: {
-    today: "يومي",
-    sakina: "سكينة",
-    ruqyah: "ارقِ نفسك|وِردي",
+    today: "اليوم",
+    ruqyah: "الرقية|وِردي",
+    listen: "استمع",
     directory: "شيخ موثوق|الدليل",
+    sakina: "سكينة",
     awareness: "الوعي",
   },
   practitionerType: { ReligiousPractitioner: "شيخ / راقٍ شرعي" },

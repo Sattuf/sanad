@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- مولَّد بـ frontend/scripts/export-brand.mjs — لون خلفية أيقونة سند -->
+<resources>
+    <color name="ic_launcher_background">#0E1E24</color>
+</resources>

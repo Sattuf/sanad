@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE, ApiError, api } from "../../api/client";
 import { useCompleteSignIn } from "../../api/hooks";
@@ -32,23 +32,21 @@ function useSignInFlow() {
   return { stage, setStage, onResult, from };
 }
 
+/** غلاف شاشات الدخول: الشعار وحده على ورق الهوية، بلا أي نص (الويب مطابق للتطبيق). */
 function AuthShell({ children }: { children: ReactNode }) {
   const reduce = useReducedMotion();
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-dawn px-4 py-10">
-      <div className="pointer-events-none absolute -top-32 end-[-8rem] h-96 w-96 rounded-full bg-white/50 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -bottom-40 start-[-6rem] h-96 w-96 rounded-full bg-sky/70 blur-3xl" aria-hidden />
+    <div className="flex min-h-dvh items-center justify-center bg-bg px-6 py-10">
       <motion.main
-        initial={reduce ? false : { opacity: 0, y: 16 }}
+        initial={reduce ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
-        className="relative w-full max-w-[26rem]"
+        className="flex w-full max-w-[22rem] flex-col items-center"
       >
-        <Link to="/" className="mx-auto flex w-fit items-center gap-2" aria-label="سند — الرئيسية">
-          <img src="/favicon.svg" alt="" width={44} height={44} className="rounded-2xl shadow-sm" />
-          <span className="text-2xl font-bold">سند</span>
+        <Link to="/" aria-label="سند — الرئيسية">
+          <img src="/icons/icon.svg" alt="سند" width={112} height={112} className="rounded-[28px] shadow-lg" />
         </Link>
-        <div className="mt-6 rounded-[2rem] border border-border bg-surface/90 p-7 shadow-xl backdrop-blur md:p-9">{children}</div>
+        <div className="mt-12 w-full">{children}</div>
       </motion.main>
     </div>
   );
@@ -65,14 +63,112 @@ function GoogleMark() {
   );
 }
 
-const PROMISES = ["لا كلمة مرور تحفظها ولا رمز ينتظرك", "لا نطلب أي مستند — حسابك جاهز من أول دخول", "مجاني بالكامل، ويمكنك حذف حسابك متى شئت"];
+/*
+  زر جوجل بضغطة واحدة: Google Identity Services يعرض زراً باسم حساب جوجل المفتوح في المتصفح (وOne Tap)،
+  وضغطة واحدة تعيد رمز هوية يتحقق منه الخادم في /google/native — بلا مغادرة الصفحة.
+  حتى تجهز مكتبة جوجل (أو إن تعذّر تحميلها) يعمل الزر نفسه شكلاً بمسار التحويل المعتاد (/google/challenge).
+*/
+type Gis = {
+  accounts: {
+    id: {
+      initialize: (o: Record<string, unknown>) => void;
+      renderButton: (el: HTMLElement, o: Record<string, unknown>) => void;
+      prompt: () => void;
+    };
+  };
+};
+
+let gisScript: Promise<Gis> | null = null;
+function loadGis(): Promise<Gis> {
+  gisScript ??= new Promise<Gis>((resolve, reject) => {
+    const w = window as unknown as { google?: Gis };
+    if (w.google?.accounts?.id) return resolve(w.google);
+    const el = document.createElement("script");
+    el.src = "https://accounts.google.com/gsi/client?hl=ar"; // لغة الزر من الرابط، لا من خيارات renderButton
+    el.async = true;
+    el.onload = () => (w.google?.accounts?.id ? resolve(w.google) : reject(new Error("gis")));
+    el.onerror = () => reject(new Error("gis"));
+    document.head.appendChild(el);
+  }).catch((e) => {
+    gisScript = null;
+    throw e;
+  });
+  return gisScript;
+}
+
+function GoogleOneClick({ clientId, onResult, disabled }: { clientId: string | null; onResult: (r: AuthResponse) => Promise<void>; disabled: boolean }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"gis" | "redirect">("redirect");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!clientId || disabled) return;
+    let alive = true;
+    loadGis()
+      .then((g) => {
+        if (!alive || !slot.current) return;
+        g.accounts.id.initialize({
+          client_id: clientId,
+          ux_mode: "popup",
+          context: "signin",
+          auto_select: true,
+          itp_support: true,
+          use_fedcm_for_prompt: true,
+          callback: async ({ credential }: { credential?: string }) => {
+            if (!credential) return;
+            setBusy(true);
+            setError(null);
+            try {
+              await onResult(await api.post<AuthResponse>("/api/v1/auth/google/native", { idToken: credential }, { auth: false }));
+            } catch (err) {
+              setError(err instanceof ApiError ? err.friendly : "تعذّر الدخول بجوجل.");
+            } finally {
+              setBusy(false);
+            }
+          },
+        });
+        const width = Math.min(352, slot.current.clientWidth || 320);
+        g.accounts.id.renderButton(slot.current, { type: "standard", theme: "outline", size: "large", shape: "pill", text: "continue_with", locale: "ar", width });
+        g.accounts.id.prompt();
+        setMode("gis");
+      })
+      .catch(() => alive && setMode("redirect"));
+    return () => {
+      alive = false;
+    };
+  }, [clientId, disabled, onResult]);
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      {/* مكان زر جوجل: ظاهر دائماً حتى يقيس جوجل عرضه، وLTR لأن عناصره الداخلية تنزاح في RTL */}
+      <div ref={slot} dir="ltr" className={busy ? "hidden" : "flex w-full justify-center empty:hidden"} />
+      {(mode !== "gis" || busy) && (
+        <button
+          type="button"
+          disabled={disabled || busy}
+          onClick={() => {
+            setBusy(true);
+            window.location.href = `${API_BASE}/api/v1/auth/google/challenge`;
+          }}
+          aria-label="المتابعة باستخدام Google"
+          className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-[var(--google-border)] bg-[var(--google-surface)] px-5 font-semibold text-[var(--google-text)] shadow-sm transition-shadow hover:shadow-md disabled:opacity-60"
+        >
+          {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--google-text)] border-t-transparent" aria-hidden /> : <GoogleMark />}
+          <span>Google</span>
+        </button>
+      )}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </div>
+  );
+}
 
 export function LoginScreen() {
   const { stage, setStage, onResult } = useSignInFlow();
   const [params] = useSearchParams();
-  const [redirecting, setRedirecting] = useState(false);
   const providers = useQuery({ queryKey: ["auth-providers"], queryFn: () => api.get<AuthProviders>("/api/v1/auth/providers", { auth: false }) });
   const googleOff = providers.data ? !providers.data.google : false;
+  const handle = useCallback((r: AuthResponse) => onResult(r), [onResult]);
 
   if (stage)
     return (
@@ -83,54 +179,20 @@ export function LoginScreen() {
 
   return (
     <AuthShell>
-      <h1 className="text-center text-2xl font-bold leading-snug">أهلاً بك في سند</h1>
-      <p className="mt-2 text-center leading-7 text-muted">ادخل بحساب جوجل لتحفظ وِردك وتتابع حجوزاتك من أي جهاز.</p>
-
-      {params.get("error") === "google" && (
-        <div className="mt-5">
-          <Banner tone="warning" role="alert">تعذّر إكمال الدخول بجوجل. حاول مجدداً.</Banner>
-        </div>
+      <h1 className="sr-only">الدخول إلى سند</h1>
+      {providers.isLoading ? (
+        <div className="h-12" aria-hidden />
+      ) : (
+        <GoogleOneClick clientId={providers.data?.googleClientId ?? null} onResult={handle} disabled={googleOff} />
       )}
-      {googleOff && (
-        <div className="mt-5">
-          <Banner tone="warning">الدخول بجوجل غير مُفعّل في هذه البيئة بعد.</Banner>
-        </div>
+      {(params.get("error") === "google" || googleOff) && (
+        <p role="alert" className="mt-4 text-center text-sm text-muted">
+          {googleOff ? "الدخول بجوجل غير مُفعّل في هذه البيئة." : "تعذّر إكمال الدخول بجوجل. حاول مجدداً."}
+        </p>
       )}
-
-      <button
-        type="button"
-        disabled={googleOff || redirecting}
-        onClick={() => {
-          setRedirecting(true);
-          window.location.href = `${API_BASE}/api/v1/auth/google/challenge`;
-        }}
-        className="mt-7 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl border border-[var(--google-border)] bg-[var(--google-surface)] px-5 text-base font-semibold text-[var(--google-text)] shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none"
-      >
-        {redirecting ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--google-text)] border-t-transparent" aria-hidden /> : <GoogleMark />}
-        {redirecting ? "جارٍ التحويل إلى جوجل…" : "المتابعة باستخدام Google"}
-      </button>
-
-      <ul className="mt-7 flex flex-col gap-2.5">
-        {PROMISES.map((p) => (
-          <li key={p} className="flex items-center gap-3 text-sm text-muted">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage text-xs text-success" aria-hidden>✓</span>
-            {p}
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-7 rounded-2xl bg-surface-2 px-4 py-3 text-center text-sm leading-7">
-        <span className="text-muted">لا تريد حساباً الآن؟ </span>
-        <Link to="/today" className="font-semibold text-primary">ابدأ بلا تسجيل</Link>
-        <span className="text-muted"> — برامجك ومذكّرتك تعمل على جهازك.</span>
-      </div>
-
-      <p className="mt-6 text-center text-xs leading-6 text-muted">
-        بالمتابعة توافق على <Link to="/terms" className="underline">شروط الاستخدام</Link> و<Link to="/privacy" className="underline">سياسة الخصوصية</Link>.
-      </p>
       {import.meta.env.DEV && (
-        <p className="mt-3 text-center text-xs">
-          <Link to="/staff/login" className="text-muted underline">بيئة التطوير: دخول بحسابات العرض</Link>
+        <p className="mt-10 text-center text-xs">
+          <Link to="/staff/login" className="text-muted underline">دخول بحسابات العرض (التطوير فقط)</Link>
         </p>
       )}
     </AuthShell>

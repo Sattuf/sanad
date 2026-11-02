@@ -6,16 +6,40 @@
   قاعدة: الأحمر (danger) محجوز حصراً للخطر الحقيقي. توهّج المصباح (lamp) لا يُستخدم لأي تنبيه.
 */
 :root {
-  --bg: #f8f6f0;
-  --bg-deep: #eaf4f2;
-  --surface: #ffffff;
-  --surface-2: #f2f7f6;
-  --text: #1e2b31;
-  --muted: #586a72;
-  --border: #dfe8e6;
-  --primary: #2a7a74;
-  --primary-hover: #226660;
-  --primary-contrast: #ffffff;
+  /* تصميم v2 «سند ٢»: ورق دافئ، حبر، طين، ذهب الفجر — المصدر الوحيد لألوان التطبيق أيضاً (palette.g.dart) */
+  --p-paper: #F5EAD8;
+  --p-card: #F9F4ED;
+  --p-sand: #EBDDC5;
+  --p-ink: #201E1D;
+  --p-ink2: #474238;
+  --p-muted: #645C50;
+  --p-faint: #6E6557;
+  --p-line: #201E1D2E;
+  --p-clay: #9E5324;
+  --p-clay-deep: #C67139;
+  --p-on-clay: #FFF9F2;
+  --p-peach: #FFE1D0;
+  --p-peach-ink: #8C491A;
+  --p-gold: #F2C675;
+  --p-on-gold: #1D1A12;
+  --p-sage: #E1EECC;
+  --p-sage-ink: #56633F;
+  --p-olive: #7A8A5E;
+  --p-done: #8FA073;
+  --p-track: #DCD3C4;
+  --p-danger: #7A1F1F;
+  --p-danger-bg: #FDEAEA;
+  --p-night: #0E1E24;
+  --bg: var(--p-paper);
+  --bg-deep: var(--p-sand);
+  --surface: var(--p-card);
+  --surface-2: #EBDDC599;
+  --text: var(--p-ink);
+  --muted: var(--p-muted);
+  --border: var(--p-line);
+  --primary: var(--p-clay);
+  --primary-hover: var(--p-peach-ink);
+  --primary-contrast: var(--p-on-clay);
   --sky: #dcedf7;
   --sky-strong: #4f8fb8;
   --sage: #e3efe6;
@@ -113,16 +137,40 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111a24;
-    --bg-deep: #0d151e;
-    --surface: #18232f;
-    --surface-2: #1f2c3a;
-    --text: #e8eef0;
-    --muted: #a0b2bc;
-    --border: #2a3a49;
-    --primary: #7cc7bf;
-    --primary-hover: #97d6cf;
-    --primary-contrast: #0c1c1b;
+    /* تصميم v2 «سند ٢»: ورق دافئ، حبر، طين، ذهب الفجر — المصدر الوحيد لألوان التطبيق أيضاً (palette.g.dart) */
+    --p-paper: #171512;
+    --p-card: #221F1B;
+    --p-sand: #2E2A24;
+    --p-ink: #F2EADD;
+    --p-ink2: #D8CFC0;
+    --p-muted: #B4A996;
+    --p-faint: #8F8574;
+    --p-line: #F2EADD33;
+    --p-clay: #D98A55;
+    --p-clay-deep: #D98A55;
+    --p-on-clay: #1D1208;
+    --p-peach: #3B2617;
+    --p-peach-ink: #F0A877;
+    --p-gold: #F2C675;
+    --p-on-gold: #1D1A12;
+    --p-sage: #27301D;
+    --p-sage-ink: #B9CC98;
+    --p-olive: #8FA073;
+    --p-done: #8FA073;
+    --p-track: #3A352D;
+    --p-danger: #F2A3A3;
+    --p-danger-bg: #3A1A1A;
+    --p-night: #0E1E24;
+    --bg: var(--p-paper);
+    --bg-deep: var(--p-sand);
+    --surface: var(--p-card);
+    --surface-2: #2E2A2499;
+    --text: var(--p-ink);
+    --muted: var(--p-muted);
+    --border: var(--p-line);
+    --primary: var(--p-clay);
+    --primary-hover: var(--p-peach-ink);
+    --primary-contrast: var(--p-on-clay);
     --sky: #1b2f40;
     --sky-strong: #8cc0e3;
     --sage: #1b2d27;
@@ -220,16 +268,40 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #111a24;
-  --bg-deep: #0d151e;
-  --surface: #18232f;
-  --surface-2: #1f2c3a;
-  --text: #e8eef0;
-  --muted: #a0b2bc;
-  --border: #2a3a49;
-  --primary: #7cc7bf;
-  --primary-hover: #97d6cf;
-  --primary-contrast: #0c1c1b;
+  /* تصميم v2 «سند ٢»: ورق دافئ، حبر، طين، ذهب الفجر — المصدر الوحيد لألوان التطبيق أيضاً (palette.g.dart) */
+  --p-paper: #171512;
+  --p-card: #221F1B;
+  --p-sand: #2E2A24;
+  --p-ink: #F2EADD;
+  --p-ink2: #D8CFC0;
+  --p-muted: #B4A996;
+  --p-faint: #8F8574;
+  --p-line: #F2EADD33;
+  --p-clay: #D98A55;
+  --p-clay-deep: #D98A55;
+  --p-on-clay: #1D1208;
+  --p-peach: #3B2617;
+  --p-peach-ink: #F0A877;
+  --p-gold: #F2C675;
+  --p-on-gold: #1D1A12;
+  --p-sage: #27301D;
+  --p-sage-ink: #B9CC98;
+  --p-olive: #8FA073;
+  --p-done: #8FA073;
+  --p-track: #3A352D;
+  --p-danger: #F2A3A3;
+  --p-danger-bg: #3A1A1A;
+  --p-night: #0E1E24;
+  --bg: var(--p-paper);
+  --bg-deep: var(--p-sand);
+  --surface: var(--p-card);
+  --surface-2: #2E2A2499;
+  --text: var(--p-ink);
+  --muted: var(--p-muted);
+  --border: var(--p-line);
+  --primary: var(--p-clay);
+  --primary-hover: var(--p-peach-ink);
+  --primary-contrast: var(--p-on-clay);
   --sky: #1b2f40;
   --sky-strong: #8cc0e3;
   --sage: #1b2d27;
@@ -350,6 +422,30 @@
   --color-danger-bg: var(--danger-bg);
   --color-private: var(--private);
   --color-private-bg: var(--private-bg);
+  /* ألوان v2 كأصناف Tailwind: bg-p-paper، text-p-ink، bg-p-clay، text-p-gold… */
+  --color-p-paper: var(--p-paper);
+  --color-p-card: var(--p-card);
+  --color-p-sand: var(--p-sand);
+  --color-p-ink: var(--p-ink);
+  --color-p-ink2: var(--p-ink2);
+  --color-p-muted: var(--p-muted);
+  --color-p-faint: var(--p-faint);
+  --color-p-line: var(--p-line);
+  --color-p-clay: var(--p-clay);
+  --color-p-clay-deep: var(--p-clay-deep);
+  --color-p-on-clay: var(--p-on-clay);
+  --color-p-peach: var(--p-peach);
+  --color-p-peach-ink: var(--p-peach-ink);
+  --color-p-gold: var(--p-gold);
+  --color-p-on-gold: var(--p-on-gold);
+  --color-p-sage: var(--p-sage);
+  --color-p-sage-ink: var(--p-sage-ink);
+  --color-p-olive: var(--p-olive);
+  --color-p-done: var(--p-done);
+  --color-p-track: var(--p-track);
+  --color-p-danger: var(--p-danger);
+  --color-p-danger-bg: var(--p-danger-bg);
+  --color-p-night: var(--p-night);
   --font-sans: "IBM Plex Sans Arabic", system-ui, "Segoe UI", Tahoma, sans-serif;
   --font-quran: "Amiri Quran", "Amiri", "Traditional Arabic", serif;
   --font-naskh: "Amiri", "Traditional Arabic", serif;
@@ -423,4 +519,11 @@ body {
 /* أشرطة تقدّم ناعمة */
 .progress-track {
   background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+/* تصميم v2: العناوين الكبيرة بخط أميري كالتطبيق (DisplayTitle: أميري ٣٨، سطر ١٫٣) */
+.display {
+  font-family: var(--font-naskh);
+  font-weight: 700;
+  line-height: 1.3;
 }

@@ -13,7 +13,9 @@ import { RuqyahDuasAdminPage } from "../features/coordinator-portal/RuqyahDuasAd
 import { CompanionPlansAdminPage, CompanionStatsPage } from "../features/coordinator-portal/CompanionAdmin";
 import { DirectoryPage, OrganizationPage, ProviderPage } from "../features/directory/DirectoryPages";
 import { FavoritesPage, LibraryPage, PublicSharePage } from "../features/library/LibraryPages";
-import { RuqyahCollectionPage, RuqyahGuidePage, RuqyahHubPage } from "../features/ruqyah/RuqyahPages";
+import { RuqyahGuidePage } from "../features/ruqyah/RuqyahPages";
+import { RuqyahHome } from "../features/ruqyah/RuqyahHome";
+import { LegacyCollectionRedirect, WirdPage } from "../features/ruqyah/WirdPage";
 import { MyRecommendationsPage } from "../features/patient-care/MyRecommendations";
 import { CaseNoteEditor, RecommendationComposer } from "../features/patient-care/ProviderEditors";
 import {
@@ -40,6 +42,8 @@ export const router = createBrowserRouter([
 
   // وضع السكينة: شاشة مستقلة خافتة بلا أي عنصر واجهة آخر — تعمل دون إنترنت (docs/adr/0022)
   { path: "/sakina", element: <SakinaPage /> },
+  // الورد بالعدّاد: شاشة كاملة فوق الأبواب كالتطبيق — ذكر واحد في الشاشة، قراءة واستماع وعدّ
+  { path: "/wird/:collectionId", element: <WirdPage /> },
 
   // صفحة المشاركة العامة: خارج أي حارس، بلا عناصر الواجهة المصادَقة (10 §10.7)
   { element: <PublicShareLayout />, children: [{ path: "/public/shared/:shortCode", element: <PublicSharePage /> }] },
@@ -47,7 +51,9 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: "/", element: <HomePage /> },
+      // كالتطبيق: يُفتح على «اليوم»؛ صفحة التعريف القديمة باقية على /welcome
+      { path: "/", element: <Navigate to="/today" replace /> },
+      { path: "/welcome", element: <HomePage /> },
       // الويب يدخل بجوجل فقط؛ روابط التسجيل القديمة تذهب لشاشة الدخول
       { path: "/register", element: <Navigate to="/login" replace /> },
       { path: "/auth/callback", element: <GoogleCallbackPage /> },
@@ -55,20 +61,25 @@ export const router = createBrowserRouter([
       { path: "/providers/:id", element: <ProviderPage /> },
       { path: "/organizations/:id", element: <OrganizationPage /> },
       // الرقية والتحصين المكتوبة: عامة بلا تسجيل (محتوى ثابت، لا بيانات مستخدم)
-      { path: "/ruqyah", element: <RuqyahHubPage /> },
+      // باب «الرقية» v2 كالتطبيق
+      { path: "/ruqyah", element: <RuqyahHome /> },
       { path: "/ruqyah/guide/:guideId", element: <RuqyahGuidePage /> },
       // أدلة «توعية وتحذير» برابطها في باب الوعي (كتطبيق Flutter والمساعد)، ورابطها تحت /ruqyah يعمل أيضاً
       { path: "/awareness/guide/:guideId", element: <RuqyahGuidePage /> },
-      { path: "/ruqyah/:collectionId", element: <RuqyahCollectionPage /> },
+      // الروابط القديمة (والتذكيرات) لمجموعة بعينها تفتح الورد بالعدّاد، كالتطبيق
+      { path: "/ruqyah/:collectionId", element: <LegacyCollectionRedirect /> },
       // رفيق السكينة اليومي — بلا تسجيل دخول، محلي على الجهاز (docs/adr/0022)
       // تُحمَّل عند الطلب؛ السكينة وحدها محمّلة مسبقاً لتعمل فوراً ودون إنترنت
-      { path: "/today", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.TodayPage })) },
+      // «اليوم» v2 كالتطبيق، ومهام الخطة اليومية في /plan
+      { path: "/today", lazy: () => import("../features/companion/TodayHome").then((m) => ({ Component: m.TodayHome })) },
+      { path: "/plan", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.TodayPage })) },
       { path: "/programs", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.ProgramsPage })) },
       { path: "/programs/:id", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.ProgramDetailPage })) },
       { path: "/self-ruqyah", lazy: () => import("../features/companion/SelfRuqyahPage").then((m) => ({ Component: m.SelfRuqyahPage })) },
       { path: "/journal", lazy: () => import("../features/companion/JournalPage").then((m) => ({ Component: m.JournalPage })) },
       { path: "/awareness", lazy: () => import("../features/companion/AwarenessPages").then((m) => ({ Component: m.AwarenessPage })) },
       { path: "/awareness/quiz", lazy: () => import("../features/companion/AwarenessPages").then((m) => ({ Component: m.QuizPage })) },
+      { path: "/reminders", lazy: () => import("../features/ruqyah/ReminderWidgets").then((m) => ({ Component: m.RemindersPage })) },
       { path: "/privacy-mode", lazy: () => import("../features/companion/PrivacyModePage").then((m) => ({ Component: m.PrivacyModePage })) },
       { path: "/about-verification", element: <AboutVerificationPage /> },
       { path: "/terms", element: <TermsPage /> },
@@ -84,7 +95,8 @@ export const router = createBrowserRouter([
       { path: "/bookings/:id", element: auth(<BookingDetailPage />) },
       { path: "/conversations/:id", element: auth(<ConversationPage />) },
       { path: "/recommendations", element: auth(<MyRecommendationsPage />) },
-      { path: "/library", element: auth(<LibraryPage />) },
+      // «استمع» عام كالتطبيق (الخادم يخدم المكتبة المنشورة بلا دخول)؛ الدخول يُطلب عند المفضلة فقط
+      { path: "/library", element: <LibraryPage /> },
       { path: "/favorites", element: auth(<FavoritesPage />) },
       { path: "/provider-upgrade", element: auth(<ProviderUpgradePage />) },
       { path: "/provider-invite", element: auth(<ProviderInvitePage />) },

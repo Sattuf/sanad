@@ -25,6 +25,18 @@ test("لقطات الشاشات الرئيسية", async ({ page, request }, inf
   await page.screenshot(shot("sakina", p));
 
   await page.goto("/ruqyah");
+  await page.waitForTimeout(600);
+  await page.screenshot(shot("ruqyah-hub", p));
+  await page.goto("/wird/ruqyah-quran");
+  await page.waitForTimeout(600);
+  await page.screenshot(shot("wird", p));
+  await page.goto("/today");
+  await page.getByRole("button", { name: /^الإعدادات/ }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `test-results/screens/${p}-settings.png` });
+  await page.keyboard.press("Escape");
+
+  await page.goto("/ruqyah");
   await page.getByRole("button", { name: /المساعد/ }).click();
   await page.getByRole("button", { name: "الرقية الشرعية كاملة" }).click();
   await page.screenshot({ path: `test-results/screens/${p}-assistant.png` });

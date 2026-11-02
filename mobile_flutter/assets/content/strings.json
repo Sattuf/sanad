@@ -21,10 +21,11 @@
    "becomeProvider": "كن مقدّم خدمة"
   },
   "doors": {
-   "today": "يومي",
-   "sakina": "سكينة",
-   "ruqyah": "ارقِ نفسك|وِردي",
+   "today": "اليوم",
+   "ruqyah": "الرقية|وِردي",
+   "listen": "استمع",
    "directory": "شيخ موثوق|الدليل",
+   "sakina": "سكينة",
    "awareness": "الوعي"
   },
   "practitionerType": {

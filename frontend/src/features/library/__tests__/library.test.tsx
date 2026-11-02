@@ -18,11 +18,11 @@ describe("المكتبة الصوتية", () => {
     const q = api.to("GET /api/v1/library")[0].query;
     expect(q.get("category")).toBe("Dua");
     expect(q.get("q")).toBe("دعاء الكرب");
-    expect(screen.getByRole("tab", { name: "أدعية" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "أدعية" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("بحث في المكتبة")).toHaveValue("دعاء الكرب");
 
     // تغيير القسم يحدّث الرابط ويُبقي البحث
-    fireEvent.click(screen.getByRole("tab", { name: "الكل" }));
+    fireEvent.click(screen.getByRole("button", { name: "الكل" }));
     expect(screen.getByTestId("location").textContent).toBe(`/library?${new URLSearchParams({ q: "دعاء الكرب" })}`);
   });
 
@@ -31,6 +31,6 @@ describe("المكتبة الصوتية", () => {
     renderRoute("/library?category=Nope", "/library", <LibraryPage />);
     await waitFor(() => expect(api.to("GET /api/v1/library")).toHaveLength(1));
     expect(api.to("GET /api/v1/library")[0].query.get("category")).toBeNull();
-    expect(screen.getByRole("tab", { name: "الكل" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "الكل" })).toHaveAttribute("aria-pressed", "true");
   });
 });

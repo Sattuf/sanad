@@ -49,7 +49,15 @@ export interface AuthResponse {
 export interface AuthTokens { accessToken: string; accessTokenExpiresAtUtc: string; refreshToken: string; refreshTokenExpiresAtUtc: string }
 export interface TwoFactorSetupInfo { sharedKey: string; authenticatorUri: string }
 /** google: مسار الويب (إعادة توجيه). googleNative/apple: دخول الجوال الأصلي برمز هوية (ADR-0019). */
-export interface AuthProviders { google: boolean; captchaEnabled: boolean; captchaSiteKey: string | null; googleNative: boolean; apple: boolean }
+export interface AuthProviders {
+  google: boolean;
+  captchaEnabled: boolean;
+  captchaSiteKey: string | null;
+  googleNative: boolean;
+  apple: boolean;
+  /** معرّف عميل الويب العام — لزر جوجل بضغطة واحدة */
+  googleClientId: string | null;
+}
 export interface MobileMinVersion { ios: string; android: string; iosStoreUrl: string | null; androidStoreUrl: string | null }
 
 export interface MyProfile {

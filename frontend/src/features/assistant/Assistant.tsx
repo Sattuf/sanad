@@ -6,6 +6,7 @@ import { useMe } from "../../api/hooks";
 import type { AudioTrack } from "@sanad/shared/api/types";
 import { ASSISTANT, assistantAnswer, type AssistantIcon, type AssistantLink } from "@sanad/shared/content/companion/assistant";
 import { cx } from "../../lib/cx";
+import { useAssistant } from "../../stores/assistant";
 
 /*
   المساعد — وصول سريع للتلاوات والأدعية وبرامج الرقية. نظير لوحة المساعد في Flutter، والمنطق كله في
@@ -32,16 +33,16 @@ const ICON: Record<AssistantIcon, string> = {
 };
 
 export function AssistantButton() {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen } = useAssistant();
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls="assistant-panel"
         data-testid="assistant-fab"
-        className="fixed bottom-5 end-5 z-40 flex items-center gap-2 rounded-full border border-border bg-surface/95 py-2 pe-4 ps-2 text-sm font-semibold shadow-lg backdrop-blur transition-transform hover:-translate-y-0.5"
+        className="fixed bottom-5 end-5 z-40 hidden items-center gap-2 rounded-full border border-border bg-surface/95 md:flex py-2 pe-4 ps-2 text-sm font-semibold shadow-lg backdrop-blur transition-transform hover:-translate-y-0.5"
         aria-label="المساعد: وصول سريع للتلاوات والأدعية وبرامج الرقية"
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sky">

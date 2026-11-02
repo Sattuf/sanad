@@ -205,7 +205,7 @@ void main() {
       await reveal(tester, find.byKey(const ValueKey('book-off1')));
       await tester.tap(find.byKey(const ValueKey('book-off1')));
       await tester.pumpAndSettle();
-      expect(find.text('أهلاً بك في سند'), findsOneWidget);
+      expect(find.byKey(const ValueKey('google')), findsOneWidget); // شاشة الدخول
     });
 
     testWidgets('صفحة الجهة: مقدّموها ببطاقات تفتح صفحاتهم', (tester) async {
