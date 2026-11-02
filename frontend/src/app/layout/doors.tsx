@@ -6,11 +6,12 @@ import { cx } from "../../lib/cx";
 import { useLabel } from "../../stores/discreet";
 
 /*
-  أبواب سند: يومي، سكينة، ارقِ نفسك، الوعي — و«شيخ موثوق» حين يظهر الدليل (DIRECTORY_VISIBLE). كل صفحة تنتمي لباب واحد، وصفحات الباب تظهر تبويبات تحت الترويسة،
-  فلا يتوه المستخدم بين روابط متشابهة. المسارات نفسها لم تتغيّر، فالروابط القديمة والإشعارات تعمل كما هي.
+  أبواب سند كتطبيق Flutter (تصميم v2): اليوم، الرقية، استمع — و«شيخ موثوق» حين يظهر الدليل (DIRECTORY_VISIBLE).
+  كل صفحة تنتمي لباب واحد، وصفحات الباب تظهر تبويبات تحته. السكينة ليست باباً: تُفتح من «حين تحتاج» في «اليوم» كالتطبيق،
+  والوعي والخطط وجلسة الرقية داخل باب «الرقية». المسارات نفسها لم تتغيّر، فالروابط القديمة والإشعارات تعمل كما هي.
 */
 
-export type DoorId = "today" | "sakina" | "ruqyah" | "directory" | "awareness";
+export type DoorId = "today" | "ruqyah" | "listen" | "directory";
 
 /**
   «شيخ موثوق» (الدليل والحجز) مخفيّ مؤقتاً من الواجهة: لا باب في الترويسة ولا روابط إليه — نظير directoryVisible في Flutter.
@@ -32,30 +33,26 @@ interface DoorTab {
 }
 
 const DOOR_TABS: Record<DoorId, DoorTab[]> = {
-  today: [
-    { to: "/today", label: "اليوم", prefixes: ["/today"] },
-    { to: "/journal", label: "مذكّرتي", prefixes: ["/journal"] },
-  ],
-  // شاشة خافتة مستقلة بلا ترويسة، فلا تبويبات لها
-  sakina: [{ to: "/sakina", label: "سكينة", prefixes: ["/sakina"] }],
+  // كالتطبيق: «اليوم» صفحة واحدة بلا تبويبات؛ المذكّرة والخطة تُفتحان منها ومن القائمة
+  today: [{ to: "/today", label: "اليوم", prefixes: ["/today", "/sakina", "/plan", "/journal"] }],
   ruqyah: [
     { to: "/ruqyah", label: "الآيات والأذكار", discreet: "الأذكار", prefixes: ["/ruqyah"] },
-    { to: "/programs", label: "الخطط", prefixes: ["/programs"] },
     { to: "/self-ruqyah", label: "جلسة رقية", discreet: "جلسة", prefixes: ["/self-ruqyah"] },
-    { to: "/library", label: "الاستماع", prefixes: ["/library", "/favorites"], auth: true },
+    { to: "/programs", label: "الخطط", prefixes: ["/programs"] },
+    { to: "/awareness", label: "الوعي", prefixes: ["/awareness"] },
+  ],
+  listen: [
+    { to: "/library", label: "المكتبة", prefixes: ["/library"] },
+    { to: "/favorites", label: "المفضلة", prefixes: ["/favorites"], auth: true },
   ],
   directory: [
     { to: "/directory", label: "الدليل", prefixes: ["/directory", "/providers", "/organizations", "/book/", "/about-verification"] },
     { to: "/bookings", label: "حجوزاتي", prefixes: ["/bookings", "/conversations"], auth: true },
     { to: "/recommendations", label: "توصياتي", prefixes: ["/recommendations"], auth: true },
   ],
-  awareness: [
-    { to: "/awareness", label: "الميزان والأدلة", prefixes: ["/awareness"] },
-    { to: "/awareness/quiz", label: "اختبر وعيك", prefixes: ["/awareness/quiz"] },
-  ],
 };
 
-const ALL_DOORS: DoorId[] = ["today", "sakina", "directory", "ruqyah", "awareness"];
+const ALL_DOORS: DoorId[] = ["today", "ruqyah", "listen", "directory"];
 
 /** أبواب الترويسة بترتيبها. صفحات الدليل تبقى منسوبة لبابها وإن لم يظهر. */
 export const DOOR_ORDER = ALL_DOORS.filter((d) => d !== "directory" || DIRECTORY_VISIBLE);
@@ -70,10 +67,8 @@ function bestTab(path: string, tabs: DoorTab[]) {
   return best?.tab;
 }
 
-/** الباب الذي تنتمي إليه الصفحة. أدلة «توعية وتحذير» تبقى على مسار /ruqyah/guide لكنها من باب الوعي. */
+/** الباب الذي تنتمي إليه الصفحة. */
 export function doorOf(path: string): DoorId | null {
-  const guide = path.match(/^\/ruqyah\/guide\/([^/]+)/);
-  if (guide && findGuide(decodeURIComponent(guide[1]))?.kind === "awareness") return "awareness";
   return ALL_DOORS.find((d) => bestTab(path, DOOR_TABS[d])) ?? null;
 }
 
@@ -101,19 +96,22 @@ export function DoorTabs() {
   if (!door) return null;
   const tabs = DOOR_TABS[door].filter((t) => !t.auth || me);
   if (tabs.length < 2) return null;
-  const active = door === "awareness" && pathname.startsWith("/ruqyah/guide/") ? tabs[0] : bestTab(pathname, tabs);
+  // أدلة «توعية وتحذير» على مسار /ruqyah/guide لكنها تحت تبويب «الوعي»
+  const guide = pathname.match(/^\/ruqyah\/guide\/([^/]+)/);
+  const awareness = guide && findGuide(decodeURIComponent(guide[1]))?.kind === "awareness";
+  const active = awareness ? tabs.find((t) => t.to === "/awareness") : bestTab(pathname, tabs);
 
   return (
     <nav aria-label={`أقسام ${doorLabel(door)}`} className="-mx-4 mb-6 overflow-x-auto px-4">
-      <ul className="flex w-max gap-1 rounded-2xl border border-border bg-surface p-1">
+      <ul className="flex w-max gap-1.5">
         {tabs.map((t) => (
           <li key={t.to}>
             <Link
               to={t.to}
               aria-current={t === active ? "page" : undefined}
               className={cx(
-                "block whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
-                t === active ? "bg-primary text-primary-contrast" : "text-muted hover:text-text",
+                "block whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm font-semibold transition-colors",
+                t === active ? "bg-p-ink text-p-paper" : "text-muted hover:text-text",
               )}
             >
               {t.discreet ? label(t.label, t.discreet) : t.label}

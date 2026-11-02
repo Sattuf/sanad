@@ -47,7 +47,9 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: "/", element: <HomePage /> },
+      // كالتطبيق: يُفتح على «اليوم»؛ صفحة التعريف القديمة باقية على /welcome
+      { path: "/", element: <Navigate to="/today" replace /> },
+      { path: "/welcome", element: <HomePage /> },
       // الويب يدخل بجوجل فقط؛ روابط التسجيل القديمة تذهب لشاشة الدخول
       { path: "/register", element: <Navigate to="/login" replace /> },
       { path: "/auth/callback", element: <GoogleCallbackPage /> },
@@ -62,7 +64,9 @@ export const router = createBrowserRouter([
       { path: "/ruqyah/:collectionId", element: <RuqyahCollectionPage /> },
       // رفيق السكينة اليومي — بلا تسجيل دخول، محلي على الجهاز (docs/adr/0022)
       // تُحمَّل عند الطلب؛ السكينة وحدها محمّلة مسبقاً لتعمل فوراً ودون إنترنت
-      { path: "/today", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.TodayPage })) },
+      // «اليوم» v2 كالتطبيق، ومهام الخطة اليومية في /plan
+      { path: "/today", lazy: () => import("../features/companion/TodayHome").then((m) => ({ Component: m.TodayHome })) },
+      { path: "/plan", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.TodayPage })) },
       { path: "/programs", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.ProgramsPage })) },
       { path: "/programs/:id", lazy: () => import("../features/companion/ProgramPages").then((m) => ({ Component: m.ProgramDetailPage })) },
       { path: "/self-ruqyah", lazy: () => import("../features/companion/SelfRuqyahPage").then((m) => ({ Component: m.SelfRuqyahPage })) },
@@ -84,7 +88,8 @@ export const router = createBrowserRouter([
       { path: "/bookings/:id", element: auth(<BookingDetailPage />) },
       { path: "/conversations/:id", element: auth(<ConversationPage />) },
       { path: "/recommendations", element: auth(<MyRecommendationsPage />) },
-      { path: "/library", element: auth(<LibraryPage />) },
+      // «استمع» عام كالتطبيق (الخادم يخدم المكتبة المنشورة بلا دخول)؛ الدخول يُطلب عند المفضلة فقط
+      { path: "/library", element: <LibraryPage /> },
       { path: "/favorites", element: auth(<FavoritesPage />) },
       { path: "/provider-upgrade", element: auth(<ProviderUpgradePage />) },
       { path: "/provider-invite", element: auth(<ProviderInvitePage />) },

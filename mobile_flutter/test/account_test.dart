@@ -18,24 +18,26 @@ Future<void> _openLogin(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('حسابي بلا جلسة: دعوة للدخول، وصفحة الدخول بتصميم الويب ونصوصه', (tester) async {
+  testWidgets('حسابي بلا جلسة: دعوة للدخول، وصفحة الدخول شعار وزر جوجل فقط كالويب', (tester) async {
     await pumpApp(tester, location: '/account', server: _server());
     expect(find.text('حسابي'), findsWidgets);
     await _openLogin(tester);
-    expect(find.text('أهلاً بك في سند'), findsOneWidget);
+    // الشعار وزر جوجل فقط — بلا ترحيب ولا وعود ولا روابط (كالويب)
+    expect(find.bySemanticsLabel('سند'), findsOneWidget);
     expect(find.text('المتابعة باستخدام Google'), findsOneWidget);
-    expect(find.text('لا كلمة مرور تحفظها ولا رمز ينتظرك'), findsOneWidget);
-    expect(find.text('الدخول بجوجل غير مُفعّل في هذه البيئة بعد.'), findsNothing);
+    expect(find.text('أهلاً بك في سند'), findsNothing);
+    expect(find.text('سياسة الخصوصية'), findsNothing);
+    expect(find.text('الدخول بجوجل غير مُفعّل في هذه البيئة.'), findsNothing);
     expect(find.text('المتابعة باستخدام Apple'), findsNothing); // أبل على iPhone فقط
   });
 
   testWidgets('جوجل غير مُفعّل في الخادم: تنبيه والزر معطّل', (tester) async {
     await pumpApp(tester, location: '/account', server: _server(googleNative: false));
     await _openLogin(tester);
-    expect(find.text('الدخول بجوجل غير مُفعّل في هذه البيئة بعد.'), findsOneWidget);
+    expect(find.text('الدخول بجوجل غير مُفعّل في هذه البيئة.'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('google')));
     await tester.pumpAndSettle();
-    expect(find.text('أهلاً بك في سند'), findsOneWidget);
+    expect(find.byKey(const ValueKey('google')), findsOneWidget); // ما زلنا في شاشة الدخول
   });
 
   testWidgets('الدخول بجوجل: رمز الهوية للخادم بلا رمز وصول، ورمز التحديث في التخزين الآمن، ثم الخروج يبطله', (tester) async {
@@ -136,16 +138,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('google')));
     await tester.pumpAndSettle();
     expect(server.calls('POST /api/v1/auth/google/native'), isEmpty);
-    expect(find.text('أهلاً بك في سند'), findsOneWidget);
-  });
-
-  testWidgets('الشروط والخصوصية تُفتح على موقع سند', (tester) async {
-    final device = FakeDevice();
-    await pumpApp(tester, location: '/account', server: _server(), device: device);
-    await _openLogin(tester);
-    await reveal(tester, find.text('سياسة الخصوصية'));
-    await tester.tap(find.text('سياسة الخصوصية'));
-    expect(device.outbound.opened.single.toString(), 'https://sattuf.github.io/sanad/privacy/');
+    expect(find.byKey(const ValueKey('google')), findsOneWidget); // ما زلنا في شاشة الدخول
   });
 
   testWidgets('جلسة محفوظة: أول طلب بعد التشغيل 401 ثم تجديد صامت واحد، ويظهر الحساب', (tester) async {

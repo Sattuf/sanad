@@ -41,7 +41,7 @@ export function AssistantButton() {
         aria-expanded={open}
         aria-controls="assistant-panel"
         data-testid="assistant-fab"
-        className="fixed bottom-5 end-5 z-40 flex items-center gap-2 rounded-full border border-border bg-surface/95 py-2 pe-4 ps-2 text-sm font-semibold shadow-lg backdrop-blur transition-transform hover:-translate-y-0.5"
+        className="fixed bottom-5 end-5 z-40 hidden items-center gap-2 rounded-full border border-border bg-surface/95 md:flex py-2 pe-4 ps-2 text-sm font-semibold shadow-lg backdrop-blur transition-transform hover:-translate-y-0.5"
         aria-label="المساعد: وصول سريع للتلاوات والأدعية وبرامج الرقية"
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sky">

@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.Json;
 using MediatR;
@@ -25,7 +25,8 @@ public static class AuthEndpoints
     public sealed record ExchangeRequest(string Code);
     public sealed record GoogleNativeRequest(string IdToken);
     public sealed record AppleRequest(string IdentityToken, string Nonce, string? DisplayName);
-    public sealed record AuthProvidersDto(bool Google, bool CaptchaEnabled, string? CaptchaSiteKey, bool GoogleNative, bool Apple);
+    /// <param name="GoogleClientId">معرّف عميل الويب العام (ليس سراً) — يحتاجه الويب لزر جوجل بضغطة واحدة (Google Identity Services).</param>
+    public sealed record AuthProvidersDto(bool Google, bool CaptchaEnabled, string? CaptchaSiteKey, bool GoogleNative, bool Apple, string? GoogleClientId);
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -34,7 +35,8 @@ public static class AuthEndpoints
         g.MapGet("/providers", (IConfiguration config, IExternalIdTokenValidator external) => Results.Ok(new AuthProvidersDto(
             !string.IsNullOrWhiteSpace(config["Auth:Google:ClientId"]),
             config.GetValue("Captcha:Enabled", true), config["Captcha:SiteKey"],
-            external.IsEnabled(ExternalLoginProvider.Google), external.IsEnabled(ExternalLoginProvider.Apple))));
+            external.IsEnabled(ExternalLoginProvider.Google), external.IsEnabled(ExternalLoginProvider.Apple),
+            string.IsNullOrWhiteSpace(config["Auth:Google:ClientId"]) ? null : config["Auth:Google:ClientId"])));
 
         // ── البريد ──
         g.MapPost("/register/email", async (RegisterWithEmailCommand cmd, ISender sender) => Results.Ok(await sender.Send(cmd)))

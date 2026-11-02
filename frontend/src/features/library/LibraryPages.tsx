@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api } from "../../api/client";
 import { useMe } from "../../api/hooks";
 import type { AudioCategory, AudioTrack, PublicSharedTrack, SharedLink } from "@sanad/shared/api/types";
@@ -30,8 +30,11 @@ export function LibraryPage() {
   if (category) qs.set("category", category);
   if (search) qs.set("q", search);
 
-  const tracks = useQuery({ queryKey: ["library", category, search], queryFn: () => api.get<AudioTrack[]>(`/api/v1/library?${qs.toString()}`) });
-  const favorites = useQuery({ queryKey: ["favorites"], queryFn: () => api.get<AudioTrack[]>("/api/v1/me/favorites") });
+  const tracks = useQuery({
+    queryKey: ["library", category, search],
+    queryFn: () => api.get<AudioTrack[]>(`/api/v1/library?${qs.toString()}`, { auth: Boolean(me) }),
+  });
+  const favorites = useQuery({ queryKey: ["favorites"], queryFn: () => api.get<AudioTrack[]>("/api/v1/me/favorites"), enabled: Boolean(me) });
   const favIds = new Set(favorites.data?.map((f) => f.id));
 
   return (
@@ -98,6 +101,8 @@ export function LibraryPage() {
 
 function TrackCard({ track, isFavorite }: { track: AudioTrack; isFavorite: boolean }) {
   const { t } = useTranslation();
+  const { data: me } = useMe();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -119,7 +124,7 @@ function TrackCard({ track, isFavorite }: { track: AudioTrack; isFavorite: boole
         </div>
         <button
           type="button"
-          onClick={() => fav.mutate()}
+          onClick={() => (me ? fav.mutate() : navigate("/login", { state: { from: "/library" } }))}
           aria-pressed={isFavorite}
           aria-label={isFavorite ? "إزالة من المفضلة" : "أضف للمفضلة"}
           className={cx("text-xl", isFavorite ? "text-lamp" : "text-muted hover:text-lamp")}
@@ -148,7 +153,7 @@ function TrackCard({ track, isFavorite }: { track: AudioTrack; isFavorite: boole
             </Button>
           </div>
         ) : (
-          <Button variant="ghost" busy={share.isPending} onClick={() => share.mutate()}>شارك هذا المقطع</Button>
+          <Button variant="ghost" busy={share.isPending} onClick={() => (me ? share.mutate() : navigate("/login", { state: { from: "/library" } }))}>شارك هذا المقطع</Button>
         )}
         {share.error && <p className="mt-1 text-xs text-danger">{share.error instanceof ApiError ? share.error.friendly : "تعذّر إنشاء الرابط"}</p>}
       </div>
