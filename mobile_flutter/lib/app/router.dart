@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/prayer/prayer_screen.dart';
 import '../features/account/account_screen.dart';
 import '../features/account/login_screen.dart';
 import '../features/care/booking_screens.dart';
@@ -82,6 +83,7 @@ final router = GoRouter(
     GoRoute(path: '/sakina', builder: (_, state) => SakinaScreen(need: state.uri.queryParameters['for'])),
     GoRoute(path: '/plan', builder: (_, _) => const PlanDayScreen()),
     GoRoute(path: '/reminders', builder: (_, _) => const RemindersScreen()),
+    GoRoute(path: '/prayer', builder: (_, _) => const PrayerScreen()),
     GoRoute(path: '/account', builder: (_, _) => Scaffold(appBar: AppBar(), body: const AccountScreen())),
     // الدليل مخفيّ من الشريط الآن (directoryVisible)؛ مساراته باقية للروابط القديمة وتُفتح فوق الشاشة الحالية
     GoRoute(path: '/directory', builder: (_, state) => DirectoryScreen(initialTrack: state.uri.queryParameters['track'] ?? '')),

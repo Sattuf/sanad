@@ -100,6 +100,9 @@ abstract class ReminderScheduler {
   /// [neutral]: أيقونة إشعار محايدة (الوضع المتحفّظ).
   /// [title] عنوان الإشعار (محايد افتراضياً)، و[route] الصفحة التي يفتحها لمسه.
   Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today'});
+
+  /// منبّه لمرة واحدة في [at] بصوت المنبّه (قناة «مواعيد الصلاة») — المواقيت تتغيّر كل يوم فلا تتكرر.
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer'});
   Future<void> cancel(int id);
 }
 
@@ -165,6 +168,36 @@ class DeviceReminderScheduler implements ReminderScheduler {
       ),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
+      payload: route,
+    );
+  }
+
+  @override
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer'}) async {
+    await _init();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await android?.canScheduleExactNotifications() ?? false;
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'prayer',
+          'مواعيد الصلاة',
+          channelDescription: 'منبّه عند دخول وقت الصلاة',
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.alarm,
+          // صوت المنبّه في الجهاز، ويُسمع وإن كان الهاتف على الصامت كأي منبّه
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          sound: const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
+          icon: neutral ? 'ic_stat_notes' : null,
+        ),
+        iOS: const DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
+      ),
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       payload: route,
     );
   }

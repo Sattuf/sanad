@@ -10,6 +10,7 @@ import '../content/content_repository.dart';
 import '../content/models.dart';
 import '../core/api.dart';
 import '../core/audio.dart';
+import '../features/companion/dhikr_total.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.g.dart';
 import 'share_card.dart';
@@ -257,16 +258,16 @@ class PlayIcon extends StatelessWidget {
 }
 
 /// عدّاد تسبيح بلمسة — للأذكار ذات العدد الوارد فقط (TapCounter في الويب).
-class TapCounter extends StatefulWidget {
+class TapCounter extends ConsumerStatefulWidget {
   const TapCounter({super.key, required this.target, this.onComplete});
   final int target;
   final VoidCallback? onComplete;
 
   @override
-  State<TapCounter> createState() => _TapCounterState();
+  ConsumerState<TapCounter> createState() => _TapCounterState();
 }
 
-class _TapCounterState extends State<TapCounter> {
+class _TapCounterState extends ConsumerState<TapCounter> {
   int n = 0;
 
   @override
@@ -281,6 +282,7 @@ class _TapCounterState extends State<TapCounter> {
         onTap: () {
           if (done) return setState(() => n = 0);
           setState(() => n++);
+          ref.read(dhikrTotalProvider.notifier).add();
           if (n == widget.target) {
             HapticFeedback.lightImpact();
             widget.onComplete?.call();
@@ -619,16 +621,16 @@ class _MythSection extends StatelessWidget {
   دائرة الذكر بتمهّل (وضع السكينة) — بدل تمارين التنفّس: تنبض نبضاً هادئاً يضبط إيقاع الترديد،
   والعدّ بلمسة كالمسبحة. لا عدّ آلي ولا أي طقس، ذكر مأثور فقط بمصدره.
 */
-class PacedDhikrCircle extends StatefulWidget {
+class PacedDhikrCircle extends ConsumerStatefulWidget {
   const PacedDhikrCircle({super.key, required this.dhikr, required this.pulseSeconds});
   final List<PacedDhikr> dhikr;
   final int pulseSeconds;
 
   @override
-  State<PacedDhikrCircle> createState() => _PacedDhikrCircleState();
+  ConsumerState<PacedDhikrCircle> createState() => _PacedDhikrCircleState();
 }
 
-class _PacedDhikrCircleState extends State<PacedDhikrCircle> with SingleTickerProviderStateMixin {
+class _PacedDhikrCircleState extends ConsumerState<PacedDhikrCircle> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(vsync: this, duration: Duration(seconds: widget.pulseSeconds));
   int which = 0;
   int count = 0;
@@ -667,6 +669,7 @@ class _PacedDhikrCircleState extends State<PacedDhikrCircle> with SingleTickerPr
             key: const ValueKey('paced-dhikr'),
             onTap: () {
               setState(() => count++);
+              ref.read(dhikrTotalProvider.notifier).add();
               HapticFeedback.selectionClick();
             },
             child: SizedBox.square(
