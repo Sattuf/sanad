@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../content/arabic.dart';
+import '../../core/format.dart';
+import '../../core/prayer_times.dart';
 import '../../content/content_repository.dart' show currentProgramDay;
 import '../../content/ruqyah.dart';
 import '../../core/session.dart';
@@ -10,6 +12,7 @@ import '../../theme/palette.dart';
 import '../../theme/theme.dart';
 import '../../ui/v2.dart';
 import '../account/settings_sheet.dart';
+import '../prayer/prayer_store.dart';
 import '../ruqyah/progress.dart';
 import 'companion_store.dart';
 
@@ -58,6 +61,7 @@ class TodayScreen extends ConsumerWidget {
                         style: const TextStyle(fontFamily: kNaskh, fontSize: 38, height: 1.25, fontWeight: FontWeight.w700),
                       ),
                     ),
+                    const _NextPrayerLine(),
                   ],
                 ),
               ),
@@ -65,7 +69,7 @@ class TodayScreen extends ConsumerWidget {
                 key: const ValueKey('open-settings'),
                 icon: signedIn ? Icons.person_rounded : Icons.settings_rounded,
                 tooltip: 'الإعدادات',
-                size: 46,
+                size: 48,
                 bg: signedIn ? p.clayDeep : p.sand,
                 fg: signedIn ? p.onClay : p.ink,
                 onPressed: () => showSettingsSheet(context),
@@ -271,6 +275,48 @@ class _PlanStrip extends ConsumerWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: () => program == null ? context.go('/programs') : context.push('/plan'),
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: body),
+        ),
+      ),
+    );
+  }
+}
+
+/// تحت التحية: الصلاة القادمة ووقتها وما بقي عليها، أو دعوة لمعرفة المواقيت. يفتح «مواقيت الصلاة».
+class _NextPrayerLine extends ConsumerWidget {
+  const _NextPrayerLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.p;
+    final next = ref.watch(nextPrayerProvider);
+    final now = ref.watch(clockProvider)();
+    final String text;
+    if (next == null) {
+      text = 'اعرف مواقيت الصلاة';
+    } else {
+      final left = next.at.difference(now.toUtc());
+      final h = left.inHours;
+      final m = left.inMinutes % 60;
+      final remain = h > 0 ? 'بعد ${arNum(h)} س و${arNum(m)} د' : 'بعد ${arNum(left.inMinutes < 1 ? 1 : m)} د';
+      text = 'صلاة ${prayerNames[next.prayer]} ${arNum(formatTime(next.at))} · $remain';
+    }
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: const ValueKey('next-prayer'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => context.push('/prayer'),
+        child: ConstrainedBox(
+          // هدف لمس لا يقل عن ٤٨ نقطة
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.access_time_rounded, size: 16, color: p.clayDeep),
+              const SizedBox(width: 6),
+              Flexible(child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.ink))),
+            ],
+          ),
         ),
       ),
     );

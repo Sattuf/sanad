@@ -225,16 +225,7 @@ class _Intention extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(Radii.x2l)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(
-                  child: Text('✦', style: TextStyle(color: t.primary, height: 1.75)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(tip, style: const TextStyle(height: 1.75))),
-              ],
-            ),
+            child: Text(tip, style: const TextStyle(height: 1.75)),
           ),
       ],
     );
@@ -251,13 +242,6 @@ class _HandStep extends StatelessWidget {
     final it = content.item(content.handItemId);
     return Column(
       children: [
-        ExcludeSemantics(
-          child: CustomPaint(
-            size: const Size.square(120),
-            painter: _HandPainter(circle: t.sky, fill: t.surface, stroke: t.primary),
-          ),
-        ),
-        const SizedBox(height: 20),
         Text(
           it.text ?? '',
           textAlign: TextAlign.center,
@@ -286,49 +270,6 @@ class _HandStep extends StatelessWidget {
       ],
     );
   }
-}
-
-/// يد على دائرة سماوية — نفس رسم الويب (SVG بمربع 120).
-class _HandPainter extends CustomPainter {
-  _HandPainter({required this.circle, required this.fill, required this.stroke});
-  final Color circle;
-  final Color fill;
-  final Color stroke;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 120);
-    canvas.drawCircle(const Offset(60, 60), 56, Paint()..color = circle);
-    const r = Radius.circular(6);
-    final hand = Path()
-      ..moveTo(44, 86)
-      ..lineTo(44, 54)
-      ..relativeArcToPoint(const Offset(12, 0), radius: r)
-      ..relativeLineTo(0, -14)
-      ..relativeArcToPoint(const Offset(12, 0), radius: r)
-      ..relativeLineTo(0, 12)
-      ..relativeArcToPoint(const Offset(12, 0), radius: r)
-      ..relativeLineTo(0, 6)
-      ..relativeArcToPoint(const Offset(12, 0), radius: r)
-      ..relativeLineTo(0, 14)
-      ..relativeCubicTo(0, 12, -8, 20, -22, 20)
-      ..relativeLineTo(-6, 0)
-      ..relativeCubicTo(-10, 0, -16, -4, -20, -6)
-      ..close();
-    canvas
-      ..drawPath(hand, Paint()..color = fill)
-      ..drawPath(
-        hand,
-        Paint()
-          ..color = stroke
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeJoin = StrokeJoin.round,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_HandPainter old) => old.circle != circle || old.fill != fill || old.stroke != stroke;
 }
 
 class _Finish extends ConsumerStatefulWidget {

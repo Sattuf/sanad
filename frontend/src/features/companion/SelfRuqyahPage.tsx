@@ -94,7 +94,6 @@ function Intention() {
     <ul className="flex flex-col gap-3">
       {INTENTION_TIPS.map((t) => (
         <li key={t} className="flex gap-3 rounded-2xl bg-surface-2 px-4 py-3 leading-7">
-          <span className="text-primary" aria-hidden>✦</span>
           {t}
         </li>
       ))}
@@ -106,10 +105,6 @@ function HandStep() {
   const it: LibraryItem = item(HAND_STEP.itemId);
   return (
     <div className="flex flex-col items-center gap-5 text-center">
-      <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden>
-        <circle cx="60" cy="60" r="56" fill="var(--sky)" />
-        <path d="M44 86V54a6 6 0 0 1 12 0v-14a6 6 0 0 1 12 0v12a6 6 0 0 1 12 0v6a6 6 0 0 1 12 0v14c0 12-8 20-22 20h-6c-10 0-16-4-20-6Z" fill="var(--surface)" stroke="var(--primary)" strokeWidth="3" strokeLinejoin="round" />
-      </svg>
       <p className="max-w-md leading-8 text-muted">{it.text}</p>
       <div className="grid w-full max-w-md gap-4 sm:grid-cols-2">
         {HAND_STEP.phrases.map((p, i) => (

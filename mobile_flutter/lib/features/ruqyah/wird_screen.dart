@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../companion/dhikr_total.dart';
 import '../../content/arabic.dart';
 import '../../content/ruqyah.dart';
 import '../../theme/palette.dart';
@@ -177,6 +178,7 @@ class _WirdScreenState extends ConsumerState<WirdScreen> {
                           onCount: () {
                             final next = (counts[entry.key] ?? 0) + 1;
                             progress.bump(entry);
+                            ref.read(dhikrTotalProvider.notifier).add();
                             if (next >= entry.item.target) {
                               HapticFeedback.mediumImpact();
                               // التالي غير المكتمل؛ وإن اكتمل كل شيء فالإتمام
