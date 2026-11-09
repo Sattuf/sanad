@@ -99,7 +99,7 @@ class TodayScreen extends ConsumerWidget {
               Expanded(
                 child: DoorTile(
                   key: const ValueKey('door-session'),
-                  icon: Icons.self_improvement_rounded,
+                  icon: Icons.auto_stories_rounded, // كتاب مفتوح — لا رسم لإنسان في وضعية تأمّل
                   title: 'جلسة رقية',
                   sub: 'لك أو لأهلك',
                   onTap: () => context.push('/self-ruqyah'),

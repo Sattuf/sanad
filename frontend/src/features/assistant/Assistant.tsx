@@ -22,7 +22,7 @@ interface Message {
 
 const ICON: Record<AssistantIcon, string> = {
   library: "🎧",
-  self: "🤲",
+  self: "📖",
   programs: "🗓",
   ruqyah: "📖",
   sakina: "〰",

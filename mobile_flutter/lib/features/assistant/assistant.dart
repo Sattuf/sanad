@@ -24,7 +24,7 @@ class AssistantReply {
 
 const _icons = <String, IconData>{
   'library': Icons.headphones_rounded,
-  'self': Icons.self_improvement_rounded,
+  'self': Icons.auto_stories_rounded,
   'programs': Icons.event_note_rounded,
   'ruqyah': Icons.menu_book_rounded,
   'sakina': Icons.waves_rounded,

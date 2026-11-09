@@ -151,11 +151,12 @@ function WavesIcon({ className }: { className?: string }) {
   );
 }
 
+/** كتاب مفتوح — لا رسم لإنسان في وضعية تأمّل (كالتطبيق). */
 function SessionIcon({ className }: { className?: string }) {
   return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
-      <circle cx="12" cy="5" r="2.5" />
-      <path d="M12 9c-2 0-3.5 1.2-4 3l-3 1.5 1 1.8 3-1.3V16H5v2h14v-2h-4v-1.9l3 1.3 1-1.8-3-1.5c-.5-1.8-2-3-4-3Z" />
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5Z" />
+      <path d="M12 6v13" />
     </svg>
   );
 }
