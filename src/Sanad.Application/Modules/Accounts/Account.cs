@@ -218,6 +218,7 @@ public sealed class DeleteMyAccountCommandHandler(IApplicationDbContext db, IIde
             entry.AnonymizeActor();
         db.UserFavoriteTracks.RemoveRange(await db.UserFavoriteTracks.Where(f => f.UserId == userId).ToListAsync(cancellationToken));
         db.DailyWirdProgress.RemoveRange(await db.DailyWirdProgress.Where(p => p.UserId == userId).ToListAsync(cancellationToken));
+        db.DhikrTallies.RemoveRange(await db.DhikrTallies.Where(t => t.UserId == userId).ToListAsync(cancellationToken));
         db.ReminderDevices.RemoveRange(await db.ReminderDevices.Where(d => d.UserId == userId).ToListAsync(cancellationToken));
         db.PlanEnrollments.RemoveRange(await db.PlanEnrollments.Where(e => e.UserId == userId).ToListAsync(cancellationToken));
         // الختمات: يغادر المستخدم ما هو عضو فيه، وما يملكه ينتقل لأقدم عضو أو يُحذف إن لم يبق أحد
@@ -241,7 +242,8 @@ public sealed class DeleteMyAccountCommandHandler(IApplicationDbContext db, IIde
 public sealed record MyDataExportDto(object Account, IReadOnlyList<object> Consents, IReadOnlyList<object> Bookings,
     IReadOnlyList<object> RecommendationsReceived, IReadOnlyList<object> MessagesSent, IReadOnlyList<object> Favorites,
     IReadOnlyList<object> ReportsSubmitted, IReadOnlyList<object> WirdProgress,
-    IReadOnlyList<object> ReminderDevices, IReadOnlyList<object> PlanEnrollments, IReadOnlyList<object> Khatmas, DateTimeOffset GeneratedAtUtc);
+    IReadOnlyList<object> ReminderDevices, IReadOnlyList<object> PlanEnrollments, IReadOnlyList<object> Khatmas,
+    IReadOnlyList<object> DhikrTallies, DateTimeOffset GeneratedAtUtc);
 
 public sealed record ExportMyDataQuery : IQuery<MyDataExportDto>, ISensitiveRequest;
 
@@ -261,6 +263,7 @@ public sealed class ExportMyDataQueryHandler(IApplicationDbContext db, IIdentity
         var favorites = await db.UserFavoriteTracks.AsNoTracking().Where(f => f.UserId == userId).ToListAsync(cancellationToken);
         var reports = await db.Reports.AsNoTracking().Where(r => r.ReporterUserId == userId).ToListAsync(cancellationToken);
         var wird = await db.DailyWirdProgress.AsNoTracking().Where(p => p.UserId == userId).ToListAsync(cancellationToken);
+        var dhikr = await db.DhikrTallies.AsNoTracking().Where(t => t.UserId == userId).ToListAsync(cancellationToken);
         var reminders = await db.ReminderDevices.AsNoTracking().Where(d => d.UserId == userId).ToListAsync(cancellationToken);
         var enrollments = await db.PlanEnrollments.AsNoTracking().Where(e => e.UserId == userId).ToListAsync(cancellationToken);
         var khatmas = await db.Khatmas.AsNoTracking().Where(k => k.Members.Any(m => m.UserId == userId)).ToListAsync(cancellationToken);
@@ -313,6 +316,7 @@ public sealed class ExportMyDataQueryHandler(IApplicationDbContext db, IIdentity
                 MyJuz = k.Juz.Where(j => j.AssigneeUserId == userId).Select(j => new { j.Index, j.DoneAtUtc }).ToList(),
                 k.CreatedAtUtc,
             }).ToList(),
+            dhikr.OrderBy(t => t.DhikrKey).Select(t => (object)new { t.DhikrKey, t.Total, t.ResetAtUtc, t.UpdatedAtUtc }).ToList(),
             clock.UtcNow);
     }
 }

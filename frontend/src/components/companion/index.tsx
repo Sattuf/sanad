@@ -6,6 +6,7 @@ import { arNum } from "../../lib/dates";
 import { cx } from "../../lib/cx";
 import { usePlaylist } from "./audio";
 import { ShareCardDialog, type CardContent } from "./share";
+import { countDhikr, WIRD_DHIKR_KEY } from "../../features/companion/dhikrTally";
 
 export function ProgressRing({ value, size = 64, stroke = 6, color = "var(--primary)", children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
   const r = (size - stroke) / 2;
@@ -138,6 +139,7 @@ export function TapCounter({ target, onComplete }: { target: number; onComplete?
         if (done) return setN(0);
         const next = n + 1;
         setN(next);
+        countDhikr(WIRD_DHIKR_KEY);
         if (next === target) {
           navigator.vibrate?.(30);
           onComplete?.();

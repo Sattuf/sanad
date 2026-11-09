@@ -178,7 +178,7 @@ class _WirdScreenState extends ConsumerState<WirdScreen> {
                           onCount: () {
                             final next = (counts[entry.key] ?? 0) + 1;
                             progress.bump(entry);
-                            ref.read(dhikrTotalProvider.notifier).add();
+                            ref.read(dhikrTalliesProvider.notifier).add(wirdDhikrKey);
                             if (next >= entry.item.target) {
                               HapticFeedback.mediumImpact();
                               // التالي غير المكتمل؛ وإن اكتمل كل شيء فالإتمام

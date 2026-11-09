@@ -85,6 +85,11 @@ public static class AccountEndpoints
         me.MapGet("/wird", async (DateOnly day, ISender s) => Results.Ok(await s.Send(new GetMyWirdQuery(day))));
         me.MapPut("/wird", async (SaveMyWirdCommand cmd, ISender s) => { await s.Send(cmd); return Results.NoContent(); });
 
+        // ── عدّاد الذكر عبر حياة التطبيق (شخصي، يُصفَّر متى شاء) ──
+        me.MapGet("/dhikr", async (ISender s) => Results.Ok(await s.Send(new GetMyDhikrTalliesQuery())));
+        me.MapPost("/dhikr", async (AddMyDhikrCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
+        me.MapDelete("/dhikr/{key}", async (string key, ISender s) => Results.Ok(await s.Send(new ResetMyDhikrCommand(key))));
+
         // ── تذكير الأذكار على هذا الجهاز (Web Push) ──
         me.MapGet("/reminders/devices", async (ISender s) => Results.Ok(await s.Send(new GetMyReminderDevicesQuery())));
         me.MapPut("/reminders/device", async (SaveMyReminderDeviceCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));

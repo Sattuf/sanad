@@ -45,6 +45,43 @@ public sealed class RuqyahTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Dhikr_tallies_add_up_across_devices_reset_on_demand_and_stay_private()
+    {
+        var me = _api.Client(await _api.RegisterBeneficiaryAsync());
+
+        // جهازان يرسلان زيادات: المجموع يجمعهما ولا يطغى أحدهما على الآخر
+        (await Ok(await me.PostAsync("/api/v1/me/dhikr", Body(new { increments = new Dictionary<string, int> { ["istighfar"] = 33, ["tahlil"] = 10 } }))))
+            ["totals"]!["istighfar"]!.GetValue<long>().Should().Be(33);
+        var after = await Ok(await me.PostAsync("/api/v1/me/dhikr", Body(new { increments = new Dictionary<string, int> { ["istighfar"] = 100 } })));
+        after["totals"]!["istighfar"]!.GetValue<long>().Should().Be(133);
+        after["totals"]!["tahlil"]!.GetValue<long>().Should().Be(10);
+
+        // التصفير لذكر واحد فقط، ويُسجَّل وقته
+        var reset = await Ok(await me.DeleteAsync("/api/v1/me/dhikr/istighfar"));
+        reset["totals"]!["istighfar"]!.GetValue<long>().Should().Be(0);
+        reset["totals"]!["tahlil"]!.GetValue<long>().Should().Be(10);
+        reset["resetAt"]!["istighfar"].Should().NotBeNull();
+        (await Ok(await me.GetAsync("/api/v1/me/dhikr")))["totals"]!["istighfar"]!.GetValue<long>().Should().Be(0);
+
+        // شخصي: حساب آخر لا يرى شيئاً، وبلا دخول 401
+        (await Ok(await _api.Client(await _api.RegisterBeneficiaryAsync()).GetAsync("/api/v1/me/dhikr")))["totals"]!.AsObject().Should().BeEmpty();
+        (await _api.Client().GetAsync("/api/v1/me/dhikr")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // قيم عبثية مرفوضة
+        (await me.PostAsync("/api/v1/me/dhikr", Body(new { increments = new Dictionary<string, int> { ["istighfar"] = 0 } })))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await me.PostAsync("/api/v1/me/dhikr", Body(new { increments = new Dictionary<string, int> { ["istighfar"] = 100_001 } })))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await me.PostAsync("/api/v1/me/dhikr", Body(new { increments = new Dictionary<string, int> { ["Bad Key!"] = 1 } })))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await me.DeleteAsync("/api/v1/me/dhikr/Bad%20Key")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // ضمن تصدير البيانات
+        var export = await Ok(await me.PostAsync("/api/v1/me/export", null));
+        export["dhikrTallies"]!.AsArray().Select(t => t!["dhikrKey"]!.GetValue<string>()).Should().BeEquivalentTo(["istighfar", "tahlil"]);
+    }
+
+    [Fact]
     public async Task Written_dua_is_published_only_after_review_by_a_second_content_manager()
     {
         var author = _api.Client(await _api.ContentManagerAsync());

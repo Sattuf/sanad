@@ -1,8 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sanad/core/audio.dart';
 
-import 'today_screen_test.dart' show FakeAudio, pumpApp, reveal, toTop;
+import 'today_screen_test.dart' show FakeAudio, FakeServer, jsonBody, pumpApp, reveal, toTop;
 import 'vectors_test.dart' show loadContent;
 
 void main() {
@@ -118,5 +120,80 @@ void main() {
     await tester.tap(find.text('استمع لآيات السكينة'));
     await tester.pumpAndSettle();
     await reveal(tester, find.text('تعذّر تشغيل التلاوة — احفظها للاستخدام دون إنترنت حين يتوفر الاتصال.'));
+  });
+
+  testWidgets('عدّاد الذكر عبر حياة التطبيق: لكل ذكر مجموعه، ويُصفَّر بعد تأكيد، والمجموع القديم لا يضيع', (tester) async {
+    await pumpApp(tester, location: '/sakina', reduceMotion: true, prefs: {'sanad.dhikr.total': 7});
+    final first = content.pacedDhikr.first;
+    expect(first.id, 'istighfar');
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey('paced-dhikr')));
+    }
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('dhikr-lifetime')));
+    expect(find.text('قلتَ «${first.text}» في سند ٣ مرة'), findsOneWidget);
+    expect(find.text('على هذا الجهاز'), findsOneWidget);
+    // المجموع القديم (قبل العدّ لكل ذكر) انتقل إلى دلو الورد فبقي في المجموع الكلي
+    await reveal(tester, find.byKey(const ValueKey('dhikr-total')));
+    expect(find.text('مجموع أذكارك في سند: ١٠'), findsOneWidget);
+
+    // ذكر آخر بمجموعه المستقل
+    await toTop(tester);
+    await tester.tap(find.text(content.pacedDhikr[1].text));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('dhikr-lifetime')));
+    expect(find.text('قلتَ «${content.pacedDhikr[1].text}» في سند ٠ مرة'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dhikr-reset')), findsNothing);
+
+    await toTop(tester);
+    await tester.tap(find.text(first.text).last);
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('dhikr-reset')));
+    await tester.tap(find.byKey(const ValueKey('dhikr-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(find.text('قلتَ «${first.text}» في سند ٣ مرة'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dhikr-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-dhikr-reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('قلتَ «${first.text}» في سند ٠ مرة'), findsOneWidget);
+    expect(find.text('مجموع أذكارك في سند: ٧'), findsOneWidget);
+  });
+
+  testWidgets('مع الحساب: ضغطات الجهاز تُرسل زيادات، ويُعرض مجموع الحساب، والتصفير يصل الحساب', (tester) async {
+    final server = FakeServer()
+      ..json('POST /api/v1/auth/refresh', {'accessToken': 'a1', 'refreshToken': 'r1'})
+      ..json('GET /api/v1/me/dhikr', {'totals': {'istighfar': 1000}, 'resetAt': {}})
+      ..on('POST /api/v1/me/dhikr', (r) {
+        final inc = (jsonDecode(r.data as String) as Map<String, dynamic>)['increments'] as Map<String, dynamic>;
+        return jsonBody({'totals': {'istighfar': 1000 + (inc['istighfar'] as int)}, 'resetAt': {}});
+      })
+      ..json('DELETE /api/v1/me/dhikr/istighfar', {'totals': {'istighfar': 0}, 'resetAt': {'istighfar': '2026-10-15T10:00:00Z'}});
+    await pumpApp(tester, location: '/sakina', reduceMotion: true, server: server, refreshToken: 'r1');
+    await reveal(tester, find.byKey(const ValueKey('dhikr-lifetime')));
+    expect(find.text('قلتَ «أستغفر الله» في سند ١٠٠٠ مرة'), findsOneWidget);
+    expect(find.text('محفوظ في حسابك'), findsOneWidget);
+
+    await toTop(tester);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const ValueKey('paced-dhikr')));
+    }
+    await tester.pump();
+    expect(server.calls('POST /api/v1/me/dhikr'), isEmpty, reason: 'تُجمع الضغطات المتتالية في طلب واحد');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    final sent = jsonDecode(server.calls('POST /api/v1/me/dhikr').single.data as String) as Map<String, dynamic>;
+    expect(sent['increments'], {'istighfar': 2});
+    await reveal(tester, find.byKey(const ValueKey('dhikr-lifetime')));
+    expect(find.text('قلتَ «أستغفر الله» في سند ١٠٠٢ مرة'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('dhikr-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-dhikr-reset')));
+    await tester.pumpAndSettle();
+    expect(server.calls('DELETE /api/v1/me/dhikr/istighfar'), hasLength(1));
+    expect(find.text('قلتَ «أستغفر الله» في سند ٠ مرة'), findsOneWidget);
   });
 }

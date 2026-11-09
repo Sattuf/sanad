@@ -251,7 +251,7 @@ class _SakinaScreenState extends ConsumerState<SakinaScreen> {
   }
 }
 
-/// مجموع كل ضغطات العدّاد في سند منذ ثبّتّ التطبيق.
+/// مجموع كل الأذكار في سند (كل الأذكار معاً، ومنها قارئ الورد وجلسة الرقية).
 class _DhikrTotal extends ConsumerWidget {
   const _DhikrTotal();
 
@@ -259,7 +259,7 @@ class _DhikrTotal extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
     return Text(
-      'مجموع أذكارك في سند: ${arNum(ref.watch(dhikrTotalProvider))}',
+      'مجموع أذكارك في سند: ${arNum(ref.watch(dhikrTalliesProvider.select((s) => s.all)))}',
       key: const ValueKey('dhikr-total'),
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.sakinaMuted),

@@ -22,8 +22,9 @@ Future<void> wipeLocalData(WidgetRef ref) async {
   await prefs.remove('sanad.companion.v1');
   await prefs.remove('sanad.onboarding.v1'); // سؤال البداية يعود كأول فتح
   await prefs.remove('sanad.myCity');
-  await prefs.remove(dhikrTotalKey); // مجموع الأذكار
-  ref.invalidate(dhikrTotalProvider);
+  await prefs.remove(dhikrTotalKey);
+  await prefs.remove(dhikrTalliesKey); // عدّاد الذكر على الجهاز (ما في الحساب يبقى حتى يُصفَّر أو يُحذف الحساب)
+  ref.invalidate(dhikrTalliesProvider);
   await ref.read(prayerSettingsProvider.notifier).wipe(); // الموقع ومنبّهات الصلاة
   ref.invalidate(companionProvider);
   // عدّاد الورد اليومي واختيار القارئ وحجم الخط — تقدّم وتفضيلات تكشف الاستخدام أيضاً

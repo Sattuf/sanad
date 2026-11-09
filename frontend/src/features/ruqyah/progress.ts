@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { useMe } from "../../api/hooks";
+import { countDhikr, WIRD_DHIKR_KEY } from "../companion/dhikrTally";
 import { collections, type Item } from "@sanad/shared/content/ruqyah";
 
 import {
@@ -99,6 +100,7 @@ export function useDailyProgress(collectionId: string, entries: Entry[]) {
 
   const bump = useCallback((key: string, max: number) => {
     dirty.current = true;
+    countDhikr(WIRD_DHIKR_KEY);
     setCounts((c) => ({ ...c, [key]: Math.min(max, (c[key] ?? 0) + 1) }));
   }, []);
   const reset = useCallback(() => {

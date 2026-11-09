@@ -118,6 +118,9 @@ POST   /api/v1/me/consent  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
 GET    /api/v1/me/consent/history  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
 DELETE /api/v1/me/consent/{type}  anon=401 beneficiary=400 coordinator=400 admin=400
 GET    /api/v1/me/conversations  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
+GET    /api/v1/me/dhikr  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
+POST   /api/v1/me/dhikr  anon=401 beneficiary=400 coordinator=400 admin=400
+DELETE /api/v1/me/dhikr/{key}  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
 POST   /api/v1/me/documents  anon=401 beneficiary=415 coordinator=415 admin=415
 POST   /api/v1/me/export  anon=401 beneficiary=2xx coordinator=2xx admin=2xx
 GET    /api/v1/me/favorites  anon=401 beneficiary=2xx coordinator=2xx admin=2xx

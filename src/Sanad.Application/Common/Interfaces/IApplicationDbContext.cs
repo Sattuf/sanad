@@ -31,6 +31,7 @@ public interface IApplicationDbContext
     DbSet<AudioTrack> AudioTracks { get; }
     DbSet<UserFavoriteTrack> UserFavoriteTracks { get; }
     DbSet<DailyWirdProgress> DailyWirdProgress { get; }
+    DbSet<DhikrTally> DhikrTallies { get; }
     DbSet<WrittenDua> WrittenDuas { get; }
     DbSet<ReminderDevice> ReminderDevices { get; }
     DbSet<SharedContentLink> SharedContentLinks { get; }

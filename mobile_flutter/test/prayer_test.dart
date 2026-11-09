@@ -1,8 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sanad/core/prayer_times.dart';
 
-import 'today_screen_test.dart' show FakeDevice, pumpApp;
+import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal, toTop;
 
 String hm(DateTime? utc, int tzHours) {
   final d = utc!.add(Duration(hours: tzHours));
@@ -80,12 +82,18 @@ void main() {
 
   testWidgets('مجموع الأذكار: كل ضغطة عدّاد تُضاف، ويُعرض في السكينة ويبقى بعد الإغلاق', (tester) async {
     final prefs = await pumpApp(tester, location: '/sakina', reduceMotion: true, prefs: {'sanad.dhikr.total': 40});
+    await reveal(tester, find.byKey(const ValueKey('dhikr-total')));
     expect(find.text('مجموع أذكارك في سند: ٤٠'), findsOneWidget);
+    await toTop(tester);
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.byKey(const ValueKey('paced-dhikr')));
     }
     await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('dhikr-total')));
     expect(find.text('مجموع أذكارك في سند: ٤٣'), findsOneWidget);
-    expect(prefs.getInt('sanad.dhikr.total'), 43);
+    // المجموع القديم انتقل إلى العدّاد لكل ذكر (دلو الورد) ولم يضع
+    expect(prefs.getInt('sanad.dhikr.total'), isNull);
+    final saved = jsonDecode(prefs.getString('sanad.dhikr.tallies.v1')!) as Map<String, dynamic>;
+    expect(saved['totals'], {'wird': 40, 'istighfar': 3});
   });
 }
