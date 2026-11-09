@@ -176,7 +176,7 @@ class ContentRepository {
           ),
       ],
       sakinaRepeat: sakina['repeat'] as int,
-      pacedDhikr: (sakina['pacedDhikr'] as List).map((d) => (text: (d as Map<String, dynamic>)['text'] as String, source: d['source'] as String)).toList(),
+      pacedDhikr: (sakina['pacedDhikr'] as List).map((d) => (id: (d as Map<String, dynamic>)['id'] as String, text: d['text'] as String, source: d['source'] as String)).toList(),
       pulseSeconds: sakina['pulseSeconds'] as int,
       journalMetrics: (journal['metrics'] as List)
           .map((m) => (key: (m as Map<String, dynamic>)['key'] as String, label: m['label'] as String, low: m['low'] as String, high: m['high'] as String))

@@ -10,6 +10,8 @@ import '../content/content_repository.dart';
 import '../content/models.dart';
 import '../core/api.dart';
 import '../core/audio.dart';
+import '../core/session.dart';
+import '../features/companion/dhikr_total.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.g.dart';
 import 'share_card.dart';
@@ -257,16 +259,16 @@ class PlayIcon extends StatelessWidget {
 }
 
 /// عدّاد تسبيح بلمسة — للأذكار ذات العدد الوارد فقط (TapCounter في الويب).
-class TapCounter extends StatefulWidget {
+class TapCounter extends ConsumerStatefulWidget {
   const TapCounter({super.key, required this.target, this.onComplete});
   final int target;
   final VoidCallback? onComplete;
 
   @override
-  State<TapCounter> createState() => _TapCounterState();
+  ConsumerState<TapCounter> createState() => _TapCounterState();
 }
 
-class _TapCounterState extends State<TapCounter> {
+class _TapCounterState extends ConsumerState<TapCounter> {
   int n = 0;
 
   @override
@@ -281,6 +283,7 @@ class _TapCounterState extends State<TapCounter> {
         onTap: () {
           if (done) return setState(() => n = 0);
           setState(() => n++);
+          ref.read(dhikrTalliesProvider.notifier).add(wirdDhikrKey);
           if (n == widget.target) {
             HapticFeedback.lightImpact();
             widget.onComplete?.call();
@@ -619,16 +622,16 @@ class _MythSection extends StatelessWidget {
   دائرة الذكر بتمهّل (وضع السكينة) — بدل تمارين التنفّس: تنبض نبضاً هادئاً يضبط إيقاع الترديد،
   والعدّ بلمسة كالمسبحة. لا عدّ آلي ولا أي طقس، ذكر مأثور فقط بمصدره.
 */
-class PacedDhikrCircle extends StatefulWidget {
+class PacedDhikrCircle extends ConsumerStatefulWidget {
   const PacedDhikrCircle({super.key, required this.dhikr, required this.pulseSeconds});
   final List<PacedDhikr> dhikr;
   final int pulseSeconds;
 
   @override
-  State<PacedDhikrCircle> createState() => _PacedDhikrCircleState();
+  ConsumerState<PacedDhikrCircle> createState() => _PacedDhikrCircleState();
 }
 
-class _PacedDhikrCircleState extends State<PacedDhikrCircle> with SingleTickerProviderStateMixin {
+class _PacedDhikrCircleState extends ConsumerState<PacedDhikrCircle> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(vsync: this, duration: Duration(seconds: widget.pulseSeconds));
   int which = 0;
   int count = 0;
@@ -667,6 +670,7 @@ class _PacedDhikrCircleState extends State<PacedDhikrCircle> with SingleTickerPr
             key: const ValueKey('paced-dhikr'),
             onTap: () {
               setState(() => count++);
+              ref.read(dhikrTalliesProvider.notifier).add(d.id);
               HapticFeedback.selectionClick();
             },
             child: SizedBox.square(
@@ -750,6 +754,66 @@ class _PacedDhikrCircleState extends State<PacedDhikrCircle> with SingleTickerPr
         ),
         const SizedBox(height: 16),
         Text(d.source, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: t.sakinaFaint)),
+        const SizedBox(height: 16),
+        DhikrLifetime(dhikr: d),
+      ],
+    );
+  }
+}
+
+/// كم مرة قال المستخدم هذا الذكر في سند عبر حياة التطبيق — في حسابه إن سجّل الدخول — مع تصفيره متى شاء.
+class DhikrLifetime extends ConsumerWidget {
+  const DhikrLifetime({super.key, required this.dhikr});
+  final PacedDhikr dhikr;
+
+  Future<void> _confirmReset(BuildContext context, WidgetRef ref) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تصفير العدّاد؟'),
+        content: Text('يعود مجموع «${dhikr.text}» إلى صفر ويبدأ العدّ من جديد.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(key: const ValueKey('confirm-dhikr-reset'), onPressed: () => Navigator.pop(c, true), child: const Text('صفّر')),
+        ],
+      ),
+    );
+    if (yes == true) await ref.read(dhikrTalliesProvider.notifier).reset(dhikr.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
+    final n = ref.watch(dhikrTalliesProvider.select((s) => s.of(dhikr.id)));
+    final where = ref.watch(signedInProvider) ? 'محفوظ في حسابك' : 'على هذا الجهاز';
+    return Column(
+      children: [
+        Text(
+          'قلتَ «${dhikr.text}» في سند ${arNum(n)} مرة',
+          key: const ValueKey('dhikr-lifetime'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.sakinaMuted),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(where, style: TextStyle(fontSize: 11, color: t.sakinaFaint)),
+            if (n > 0) ...[
+              Text(' · ', style: TextStyle(fontSize: 11, color: t.sakinaFaint)),
+              TextButton(
+                key: const ValueKey('dhikr-reset'),
+                onPressed: () => _confirmReset(context, ref),
+                style: TextButton.styleFrom(
+                  foregroundColor: t.sakinaAccent,
+                  minimumSize: const Size(48, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  shape: const StadiumBorder(),
+                ),
+                child: const Text('تصفير', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

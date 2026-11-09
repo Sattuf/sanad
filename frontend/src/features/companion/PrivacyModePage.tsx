@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Card, Checkbox, PageHeader } from "../../components/ui";
 import { removeKey } from "../../lib/safeStorage";
+import { wipeDhikrTallies } from "./dhikrTally";
 import { vault } from "../../lib/vault";
 import { useDiscreet } from "../../stores/discreet";
 import { useJournal } from "../../stores/journal";
@@ -63,6 +64,7 @@ export function PrivacyModePage() {
                 useJournal.getState().lock();
                 vault.destroy();
                 ["sanad.companion.v1", "sanad.discreet", "sanad.onboarding.v1", "sanad.myCity"].forEach(removeKey);
+                wipeDhikrTallies();
                 if ("caches" in window) await caches.delete("sanad-audio-v1").catch(() => undefined);
                 setWiped(true);
                 setTimeout(() => location.assign("/"), 800);

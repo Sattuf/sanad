@@ -238,4 +238,5 @@ class SakinaNeed {
   final List<String> verses;
 }
 
-typedef PacedDhikr = ({String text, String source});
+/// [id] مفتاح الذكر في عدّاد الحساب.
+typedef PacedDhikr = ({String id, String text, String source});

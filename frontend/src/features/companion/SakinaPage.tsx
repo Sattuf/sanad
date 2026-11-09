@@ -6,6 +6,8 @@ import { PACED_DHIKR, PULSE_SECONDS, SAKINA_NEEDS, SAKINA_NEED_ORDER, SAKINA_REP
 import { ayahAudioUrl, expandRef, item } from "../../content/library";
 import { cx } from "../../lib/cx";
 import { arNum } from "../../lib/dates";
+import { useSession } from "../../stores/session";
+import { countDhikr, useDhikrTallies } from "./dhikrTally";
 
 /*
   وضع السكينة — لمن يشعر بضيق مفاجئ أو فزع ليلي أو أرق.
@@ -29,6 +31,7 @@ function PacedDhikr() {
         type="button"
         onClick={() => {
           setCount((c) => c + 1);
+          countDhikr(d.id);
           navigator.vibrate?.(10);
         }}
         className="relative flex h-64 w-64 items-center justify-center rounded-full"
@@ -57,7 +60,7 @@ function PacedDhikr() {
       <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="اختر الذكر">
         {PACED_DHIKR.map((x, i) => (
           <button
-            key={x.text}
+            key={x.id}
             type="button"
             aria-pressed={which === i}
             onClick={() => {
@@ -71,6 +74,56 @@ function PacedDhikr() {
         ))}
       </div>
       <p className="text-[11px] text-[var(--sakina-faint)]">{d.source}</p>
+      <DhikrLifetime id={d.id} text={d.text} />
+    </div>
+  );
+}
+
+/** كم مرة قال المستخدم هذا الذكر في سند عبر حياة التطبيق — في حسابه إن دخل — مع تصفيره متى شاء. */
+function DhikrLifetime({ id, text }: { id: string; text: string }) {
+  const n = useDhikrTallies((s) => s.totals[id] ?? 0);
+  const all = useDhikrTallies((s) => Object.values(s.totals).reduce((a, b) => a + b, 0));
+  const reset = useDhikrTallies((s) => s.reset);
+  const signedIn = useSession((s) => Boolean(s.accessToken || s.refreshToken));
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  return (
+    <div className="mt-2 flex flex-col items-center gap-1 text-center">
+      <p className="text-[13px] font-semibold text-[var(--sakina-muted)]">
+        قلتَ «{text}» في سند <span className="num">{arNum(n)}</span> مرة
+      </p>
+      <p className="flex items-center gap-1 text-[11px] text-[var(--sakina-faint)]">
+        {signedIn ? "محفوظ في حسابك" : "على هذا الجهاز"}
+        {n > 0 && confirming !== id && (
+          <>
+            {" · "}
+            <button type="button" onClick={() => setConfirming(id)} className="rounded-full px-2 py-1 text-xs text-[var(--sakina-accent)] hover:text-white">
+              تصفير
+            </button>
+          </>
+        )}
+      </p>
+      {confirming === id && (
+        <div role="group" aria-label="تأكيد التصفير" className="flex items-center gap-2 text-xs">
+          <span className="text-[var(--sakina-muted)]">يعود المجموع إلى صفر — متأكد؟</span>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirming(null);
+              void reset(id);
+            }}
+            className="rounded-full bg-[color-mix(in_srgb,var(--sakina-glow)_18%,transparent)] px-3 py-1 text-white"
+          >
+            صفّر
+          </button>
+          <button type="button" onClick={() => setConfirming(null)} className="rounded-full px-3 py-1 text-[var(--sakina-muted)]">
+            إلغاء
+          </button>
+        </div>
+      )}
+      <p className="mt-2 text-[13px] font-semibold text-[var(--sakina-muted)]">
+        مجموع أذكارك في سند: <span className="num">{arNum(all)}</span>
+      </p>
     </div>
   );
 }

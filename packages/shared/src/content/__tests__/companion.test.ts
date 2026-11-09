@@ -72,5 +72,8 @@ describe("سلامة المحتوى", () => {
       for (const r of n.verses) expect(expandRef(r).length, r).toBeGreaterThan(0);
     }
     for (const d of PACED_DHIKR) expect(d.source).toBeTruthy();
+    const ids = PACED_DHIKR.map((d) => d.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9][a-z0-9-]{0,39}$/);
   });
 });

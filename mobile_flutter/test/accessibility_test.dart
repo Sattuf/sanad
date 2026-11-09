@@ -34,9 +34,9 @@ FakeServer _conversation() => signedInServer()
     ]),
   );
 
-Open _at(String location, {FakeServer Function()? server, bool signedIn = false}) =>
+Open _at(String location, {FakeServer Function()? server, bool signedIn = false, Map<String, Object> prefs = const {}}) =>
     (tester, {dark = false}) async {
-      await pumpApp(tester, location: location, server: server?.call(), refreshToken: signedIn ? 'r1' : null, dark: dark, reduceMotion: true);
+      await pumpApp(tester, location: location, server: server?.call(), refreshToken: signedIn ? 'r1' : null, dark: dark, reduceMotion: true, prefs: prefs);
     };
 
 final screens = <String, Open>{
@@ -44,6 +44,8 @@ final screens = <String, Open>{
   'خطة اليوم': _at('/plan'),
   'الورد بالعدّاد': _at('/wird/ruqyah-quran'),
   'التذكيرات': _at('/reminders'),
+  'مواقيت الصلاة — بلا موقع': _at('/prayer'),
+  'مواقيت الصلاة': _at('/prayer', prefs: {'sanad.prayer.v1': '{"lat":21.42,"lng":39.83,"method":"umm-al-qura","alarms":["fajr"]}'}),
   'البرامج': _at('/programs'),
   'برنامج': _at('/programs/foundation-7'),
   'الرقية': _at('/ruqyah'),

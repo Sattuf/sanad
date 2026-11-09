@@ -293,6 +293,17 @@ public sealed class DailyWirdProgressConfiguration : IEntityTypeConfiguration<Da
     }
 }
 
+public sealed class DhikrTallyConfiguration : IEntityTypeConfiguration<DhikrTally>
+{
+    public void Configure(EntityTypeBuilder<DhikrTally> b)
+    {
+        b.ToTable("DhikrTallies");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.DhikrKey).HasMaxLength(40).IsRequired();
+        b.HasIndex(x => new { x.UserId, x.DhikrKey }).IsUnique();
+    }
+}
+
 public sealed class ReminderDeviceConfiguration : IEntityTypeConfiguration<ReminderDevice>
 {
     public void Configure(EntityTypeBuilder<ReminderDevice> b)
