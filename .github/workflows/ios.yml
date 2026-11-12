@@ -57,6 +57,70 @@ jobs:
           path: mobile_flutter/sanad-simulator.zip
           retention-days: 14
 
+  # التطبيق يعمل فعلاً على iPhone (محاكٍ) بلا أي مفاتيح: رحلات المستخدم السبع (integration_test) نفسها التي تعمل
+  # على محاكي أندرويد، مع خادم حقيقي في Development، ثم لقطات شاشة للمراجعة بالعين.
+  simulator:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      RateLimiting__AuthPerMinute: "1000"
+      API: http://127.0.0.1:5080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: "10.0.x" }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with: { flutter-version: "3.44.3", channel: stable, cache: true }
+      - name: Random keys for this run
+        run: |
+          {
+            echo "Auth__Jwt__SigningKeyBase64=$(openssl rand -base64 48)"
+            echo "Encryption__FieldKeyBase64=$(openssl rand -base64 32)"
+            echo "Otp__HmacKeyBase64=$(openssl rand -base64 32)"
+            echo "Storage__UrlSigningKeyBase64=$(openssl rand -base64 32)"
+          } >> "$GITHUB_ENV"
+      - run: dotnet build src/Sanad.Api --configuration Release
+      - name: Start the API
+        run: |
+          nohup dotnet run --project src/Sanad.Api --configuration Release --no-build --urls http://127.0.0.1:5080 > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null $API/api/v1/auth/providers && exit 0; sleep 2; done
+          cat api.log; exit 1
+      - name: Boot an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list -j devices available | python3 -c '
+          import json, sys
+          devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")]
+          print(devs[-1]["udid"])')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIM=$udid" >> "$GITHUB_ENV"
+      - run: flutter pub get
+        working-directory: mobile_flutter
+      - name: رحلات المستخدم السبع على iPhone
+        working-directory: mobile_flutter
+        run: flutter test integration_test -d "$SIM" --dart-define=SANAD_API_BASE=$API --reporter expanded
+      - name: لقطات الشاشة
+        if: always()
+        working-directory: mobile_flutter
+        run: |
+          mkdir -p ../screens
+          flutter build ios --simulator --debug --dart-define=SANAD_API_BASE=$API
+          xcrun simctl uninstall "$SIM" app.sanad || true
+          xcrun simctl install "$SIM" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$SIM" app.sanad
+          sleep 25
+          xcrun simctl io "$SIM" screenshot ../screens/first-launch.png
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sanad-ios-screens
+          path: |
+            screens/
+            api.log
+          retention-days: 14
+
   # توقيع سحابي من Xcode بمفتاح App Store Connect API (دور Admin أو App Manager):
   # لا شهادات ولا ملفات تزويد في المستودع ولا في الأسرار. القيم في Settings → Secrets → Actions:
   #   APPLE_TEAM_ID · APPSTORE_KEY_ID · APPSTORE_ISSUER_ID · APPSTORE_KEY_P8 (محتوى ملف .p8)
