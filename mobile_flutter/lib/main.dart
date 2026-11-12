@@ -66,7 +66,10 @@ Future<ProviderContainer> startApp({List<Override> overrides = const []}) async 
   await container.read(privacyPlatformProvider).setNeutralIcon(discreet);
   await reminders.init();
   // إشعارات الخادم إن أُعدّ Firebase؛ جلسة قائمة تسجّل رمز الجهاز (قد يتغيّر بين التشغيلات)
-  if (await initPush() && container.read(signedInProvider)) unawaited(container.read(pushRegistrationProvider).register());
+  if (await initPush()) {
+    await listenPushOpens(router.go);
+    if (container.read(signedInProvider)) unawaited(container.read(pushRegistrationProvider).register());
+  }
   await container.read(remindersProvider.notifier).refresh();
   await container.read(ruqyahRemindersProvider.notifier).refresh();
   // منبّهات الصلاة للأيام القادمة: المواقيت تتغير يومياً فتُجدَّد مع كل فتح

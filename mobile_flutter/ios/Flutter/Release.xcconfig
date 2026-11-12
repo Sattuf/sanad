@@ -1,1 +1,5 @@
 #include "Generated.xcconfig"
+
+// قيم افتراضية تعمل بلا إعداد؛ تُستبدل من Config.xcconfig المحلي (مستثنى من Git — انسخ Config.example.xcconfig)
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.unset
+#include? "Config.xcconfig"

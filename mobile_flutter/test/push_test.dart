@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,5 +106,25 @@ void main() {
       expect(tokens.deleted, isTrue);
       expect(container.read(signedInProvider), isFalse);
     });
+  });
+
+  // iOS يكتب نص إشعار الخادم في امتداد Swift (ios/NotificationService) لا في Dart: يجب أن يطابق pushText حرفياً
+  test('نصوص امتداد إشعارات iOS تطابق pushText', () {
+    final swift = File('ios/NotificationService/NotificationService.swift').readAsStringSync();
+    final cases = {
+      for (final m in RegExp(r'case "([^"]+)": body = "([^"]+)"').allMatches(swift)) m.group(1)!: m.group(2)!,
+    };
+    final dartKinds = RegExp(r"'([a-z]+\.[a-z]+)' => ").allMatches(File('lib/core/push.dart').readAsStringSync()).map((m) => m.group(1));
+    expect(cases.keys.toSet(), dartKinds.toSet());
+    for (final MapEntry(key: kind, value: body) in cases.entries) {
+      expect(pushText(kind, discreet: false), (title: 'سند', body: body), reason: kind);
+    }
+    expect(RegExp(r'default: body = "([^"]+)"').firstMatch(swift)!.group(1), pushText('unknown', discreet: false).body);
+    final neutral = pushText('message.new', discreet: true);
+    expect(swift, contains('if discreet { return ("${neutral.title}", "${neutral.body}") }'));
+    expect(swift, contains('return ("سند", body)'));
+    // وهو نفسه النص الاحتياطي الذي يرسله الخادم في APNs
+    final server = File('../src/Sanad.Infrastructure/Notifications/FcmSender.cs').readAsStringSync();
+    expect(server, contains('Title = "${neutral.title}", Body = "${neutral.body}"'));
   });
 }

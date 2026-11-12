@@ -24,7 +24,42 @@ flutter run --dart-define=SANAD_API_BASE=https://api.example --dart-define=GOOGL
 
 الدخول الأصلي يحتاج أيضاً (خارج المستودع — من حسابات المشروع):
 - **أندرويد:** عميل OAuth من نوع Android في Google Cloud بالحزمة `app.sanad` وبصمة SHA-1 لمفتاح التوقيع (ومفتاح debug للتطوير).
-- **iOS (لم يُبنَ بعد على macOS):** مخطط URL بمعرّف عميل iOS معكوساً (`com.googleusercontent.apps.…`) في `CFBundleURLTypes` بـ `Info.plist`، وقدرة «Sign in with Apple» في Xcode، ومعرّف الحزمة في `Auth:Apple:ClientIds` بالخادم.
+- **iOS:** عميل OAuth من نوع iOS بمعرّف الحزمة `app.sanad`؛ معرّفه في `GOOGLE_IOS_CLIENT_ID`، ومعكوسه في `ios/Flutter/Config.xcconfig` (أدناه). ومعرّف الحزمة في `Auth:Apple:ClientIds` بالخادم للدخول بـ Apple.
+
+## iOS (iPhone)
+
+المشروع جاهز بنظير كل ما في أندرويد: التلاوة في الخلفية، والتذكيرات المحلية، والبصمة/Face ID، والوضع المتحفّظ (أيقونة «ملاحظاتي» البديلة)،
+والموقع التقريبي، والدخول بجوجل وApple، وإشعارات الخادم. الحد الأدنى **iOS 15** (يفرضه Firebase).
+
+| الملف | الغرض |
+|---|---|
+| `ios/Runner/Runner.entitlements` | الإشعارات (APNs)، والدخول بـ Apple، ومجموعة التطبيق `group.app.sanad` |
+| `ios/NotificationService/` | امتداد يكتب نص إشعار الخادم على الجهاز (نظير `showPushNotification`)، محايداً في الوضع المتحفّظ |
+| `ios/Runner/PrivacyInfo.xcprivacy` | بيان الخصوصية للمتجر: بلا تتبّع |
+| `ios/Flutter/Config.xcconfig` | **محلي ومستثنى من Git** — انسخه من `Config.example.xcconfig`: رقم الفريق `DEVELOPMENT_TEAM` و`GOOGLE_REVERSED_CLIENT_ID` |
+
+### بلا Mac: GitHub Actions (`.github/workflows/ios.yml`)
+
+- **كل تعديل في `ios/`** يبني نسخة المحاكي ونسخة جهاز بلا توقيع على macOS، ويرفع `sanad-ios-simulator` (Runner.app) أثراً للتشغيل.
+- **TestFlight:** من تبويب Actions ← iOS ← Run workflow ← فعّل «testflight». يحتاج أسرار المستودع:
+  `APPLE_TEAM_ID` و`APPSTORE_KEY_ID` و`APPSTORE_ISSUER_ID` و`APPSTORE_KEY_P8` (مفتاح App Store Connect API بدور Admin أو App Manager،
+  من Users and Access ← Integrations). Xcode يوقّع سحابياً، فلا شهادات ولا ملفات تزويد في المستودع.
+  واختيارياً المتغيرات `SANAD_API_BASE` و`GOOGLE_IOS_CLIENT_ID` و`GOOGLE_SERVER_CLIENT_ID`، وأسرار Firebase أدناه.
+  قبل أول رفع: أنشئ التطبيق في App Store Connect بمعرّف الحزمة `app.sanad`.
+
+### على Mac
+
+```bash
+cp ios/Flutter/Config.example.xcconfig ios/Flutter/Config.xcconfig   # ثم املأ قيمك
+flutter run -d <iPhone> --dart-define=SANAD_API_BASE=https://api.example
+```
+
+- **حساب Apple مجاني (Personal Team):** لا يدعم الإشعارات ولا الدخول بـ Apple ولا مجموعات التطبيق؛ للتجربة به احذف هذه القدرات
+  من Signing & Capabilities في Xcode (لا تحفظ ذلك في Git). بقية التطبيق يعمل.
+- **إشعارات الخادم على iOS:** في Firebase أضف تطبيق iOS بالحزمة `app.sanad` وارفع مفتاح APNs (.p8) في Cloud Messaging،
+  ثم مرّر `FIREBASE_IOS_API_KEY` و`FIREBASE_IOS_APP_ID` (من `GoogleService-Info.plist`: ‏`API_KEY` و`GOOGLE_APP_ID`) مع
+  `FIREBASE_SENDER_ID` و`FIREBASE_PROJECT_ID`. لا تضف `GoogleService-Info.plist` إلى المشروع.
+- `setSecure` (منع لقطات الشاشة) لا مقابل له في iOS؛ «مذكّرتي» تُغطّى من Flutter عند الانتقال للخلفية.
 
 ## مصدر واحد — لا يُكتب محتوى أو لون يدوياً هنا
 

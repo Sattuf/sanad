@@ -81,11 +81,17 @@
 - **عند الدخول** يطلب التطبيق إذن الإشعارات، ويسجّل رمز الجهاز (`PUT /api/v1/me/push-devices`).
 - **عند الخروج وحذف الحساب** يُحذف الرمز.
 - **محتوى الإشعار:** الخادم يرسل نوع التحديث فقط، والتطبيق يكتب النص بنفسه، ويكون محايداً في الوضع المتحفّظ.
-- **iOS** يحتاج أيضاً مفتاح APNs في Firebase، ويُضاف حين تُبنى نسخة iOS.
+- **iOS:** أضف تطبيق iOS (`app.sanad`) في مشروع Firebase نفسه، وارفع مفتاح APNs (.p8) في Cloud Messaging، ومرّر `FIREBASE_IOS_API_KEY` و`FIREBASE_IOS_APP_ID` مع القيمتين المشتركتين. الخادم يرسل لـ iOS تنبيهاً بنص محايد ثابت («ملاحظاتي — لديك تحديث جديد»)، وامتداد `ios/NotificationService` على الجهاز يستبدل به النص الفعلي من نوع التحديث، إلا في الوضع المتحفّظ.
 
 ### iOS (TestFlight)
 
-يحتاج **جهاز Mac** عليه Xcode، و**حساب Apple Developer** باشتراك سنوي. لا يُبنى تطبيق iOS من ويندوز، وكود Flutter نفسه جاهز.
+المشروع جاهز، ويُبنى بلا Mac على GitHub Actions (`.github/workflows/ios.yml`). يحتاجك أنت:
+
+1. **حساب Apple Developer** باشتراك سنوي.
+2. **في App Store Connect:** أنشئ التطبيق بمعرّف الحزمة `app.sanad`، ومفتاح API (Users and Access ← Integrations) بدور Admin أو App Manager.
+3. **أسرار المستودع:** `APPLE_TEAM_ID` و`APPSTORE_KEY_ID` و`APPSTORE_ISSUER_ID` و`APPSTORE_KEY_P8`، ومتغير `SANAD_API_BASE`.
+4. **التشغيل:** Actions ← iOS ← Run workflow ← «testflight». يصل البناء إلى TestFlight بعد معالجة Apple (10–30 دقيقة)، فتضيف نفسك مختبِراً داخلياً وتثبّت تطبيق TestFlight على الـ iPhone.
+5. **رابط سياسة الخصوصية** نفسه، ونموذج «App Privacy» يطابق جدول «أمان البيانات» أعلاه (و`ios/Runner/PrivacyInfo.xcprivacy`).
 
 ## يُقاس أثناء التجربة
 

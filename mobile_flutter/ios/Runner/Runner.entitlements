@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- إشعارات الخادم عبر APNs (Firebase). Xcode يحوّلها إلى production عند الأرشفة للمتجر -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- الدخول بـ Apple (sign_in_with_apple) -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<!-- مشتركة مع امتداد الإشعارات: الوضع المتحفّظ فقط -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.app.sanad</string>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,143 @@
+name: iOS
+
+# بناء تطبيق iPhone على مشغّل macOS — لا حاجة لجهاز Mac محلي.
+# - build: نسخة المحاكي (Runner.app) ونسخة جهاز بلا توقيع؛ يتحقق أن المشروع وامتداد الإشعارات يُبنيان.
+# - testflight: يدوياً من تبويب Actions وفيه أسرار App Store Connect: يوقّع ويرفع إلى TestFlight.
+# macOS أغلى من Linux في دقائق Actions: يعمل عند تغيير ملفات iOS أو هذا الملف، ويدوياً.
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "وقّع وارفع إلى TestFlight (يحتاج أسرار APPSTORE_* و APPLE_TEAM_ID)"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - .github/workflows/ios.yml
+      - mobile_flutter/ios/**
+      - mobile_flutter/pubspec.*
+  pull_request:
+    paths:
+      - .github/workflows/ios.yml
+      - mobile_flutter/ios/**
+      - mobile_flutter/pubspec.*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run: { working-directory: mobile_flutter }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with: { flutter-version: "3.44.3", channel: stable, cache: true }
+      - run: flutter --version && xcodebuild -version
+      - run: flutter pub get
+      - name: نسخة المحاكي
+        run: flutter build ios --simulator --debug --dart-define=SANAD_API_BASE=${{ vars.SANAD_API_BASE || 'http://localhost:5080' }}
+      - name: نسخة الجهاز بلا توقيع
+        run: flutter build ios --release --no-codesign --dart-define=SANAD_API_BASE=${{ vars.SANAD_API_BASE || 'http://localhost:5080' }}
+      - name: الامتداد مضمَّن في التطبيق
+        run: |
+          test -d build/ios/iphoneos/Runner.app/PlugIns/NotificationService.appex
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' build/ios/iphoneos/Runner.app/Info.plist
+      - name: حزم نسخة المحاكي
+        run: cd build/ios/iphonesimulator && ditto -c -k --keepParent Runner.app ../../../sanad-simulator.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sanad-ios-simulator
+          path: mobile_flutter/sanad-simulator.zip
+          retention-days: 14
+
+  # توقيع سحابي من Xcode بمفتاح App Store Connect API (دور Admin أو App Manager):
+  # لا شهادات ولا ملفات تزويد في المستودع ولا في الأسرار. القيم في Settings → Secrets → Actions:
+  #   APPLE_TEAM_ID · APPSTORE_KEY_ID · APPSTORE_ISSUER_ID · APPSTORE_KEY_P8 (محتوى ملف .p8)
+  # ومتغيرات اختيارية (Variables): SANAD_API_BASE · GOOGLE_IOS_CLIENT_ID · GOOGLE_SERVER_CLIENT_ID
+  # وأسرار Firebase اختيارية: FIREBASE_IOS_API_KEY · FIREBASE_IOS_APP_ID · FIREBASE_SENDER_ID · FIREBASE_PROJECT_ID
+  testflight:
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: testflight
+    defaults:
+      run: { working-directory: mobile_flutter }
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with: { flutter-version: "3.44.3", channel: stable, cache: true }
+      - name: مفتاح App Store Connect
+        env: { KEY_P8: "${{ secrets.APPSTORE_KEY_P8 }}" }
+        run: |
+          test -n "$TEAM_ID" && test -n "$KEY_ID" && test -n "$ISSUER_ID" && test -n "$KEY_P8" || { echo "::error::أسرار APPLE_TEAM_ID/APPSTORE_* ناقصة"; exit 1; }
+          mkdir -p ~/.appstoreconnect
+          printf '%s' "$KEY_P8" > ~/.appstoreconnect/key.p8
+      - name: إعدادات iOS
+        env: { GOOGLE_IOS_CLIENT_ID: "${{ vars.GOOGLE_IOS_CLIENT_ID }}" }
+        run: |
+          {
+            echo "DEVELOPMENT_TEAM = $TEAM_ID"
+            if [ -n "$GOOGLE_IOS_CLIENT_ID" ]; then
+              echo "GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+            fi
+          } > ios/Flutter/Config.xcconfig
+          cat ios/Flutter/Config.xcconfig
+      - name: إعدادات Dart
+        env:
+          SANAD_API_BASE: ${{ vars.SANAD_API_BASE }}
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          FIREBASE_IOS_API_KEY: ${{ secrets.FIREBASE_IOS_API_KEY }}
+          FIREBASE_IOS_APP_ID: ${{ secrets.FIREBASE_IOS_APP_ID }}
+          FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          keys = ["SANAD_API_BASE", "GOOGLE_IOS_CLIENT_ID", "GOOGLE_SERVER_CLIENT_ID",
+                  "FIREBASE_IOS_API_KEY", "FIREBASE_IOS_APP_ID", "FIREBASE_SENDER_ID", "FIREBASE_PROJECT_ID"]
+          json.dump({k: os.environ[k] for k in keys if os.environ.get(k)}, open("ios-defines.json", "w"))
+          print(sorted(json.load(open("ios-defines.json"))))
+          PY
+      - run: flutter pub get
+      # رقم البناء يزيد مع كل تشغيل: TestFlight يرفض رقماً مكرراً
+      - name: بناء Flutter
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --dart-define-from-file=ios-defines.json
+      - name: أرشفة موقّعة
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -archivePath build/Sanad.xcarchive -destination 'generic/platform=iOS' \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/key.p8 -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            archive
+      - name: رفع إلى TestFlight
+        run: |
+          cat > ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/Sanad.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/key.p8 -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+      - if: always()
+        run: rm -f ~/.appstoreconnect/key.p8 ios/Flutter/Config.xcconfig ios-defines.json

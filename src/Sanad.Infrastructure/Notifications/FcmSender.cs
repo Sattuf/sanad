@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Sanad.Infrastructure.Notifications;
 
-/// <summary>إرسال رسالة بيانات (data-only) إلى أجهزة؛ يعيد الرموز التي رفضها FCM نهائياً (أزيل التطبيق أو انتهى الرمز).</summary>
+/// <summary>إرسال رسالة بيانات (data-only؛ وفي iOS تنبيه محايد يكتبه الجهاز) إلى أجهزة؛ يعيد الرموز التي رفضها FCM نهائياً (أزيل التطبيق أو انتهى الرمز).</summary>
 public interface IFcmSender
 {
     bool IsConfigured { get; }
@@ -34,6 +34,17 @@ public sealed class FirebaseFcmSender : IFcmSender
 
     public bool IsConfigured => _messaging is not null;
 
+    internal static readonly ApnsConfig IosAlert = new()
+    {
+        Aps = new Aps
+        {
+            Alert = new ApsAlert { Title = "ملاحظاتي", Body = "لديك تحديث جديد" },
+            MutableContent = true,
+            Sound = "default",
+        },
+        Headers = new Dictionary<string, string> { ["apns-push-type"] = "alert", ["apns-priority"] = "10" },
+    };
+
     public async Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, IReadOnlyDictionary<string, string> data, CancellationToken ct)
     {
         if (_messaging is null || tokens.Count == 0) return [];
@@ -43,6 +54,10 @@ public sealed class FirebaseFcmSender : IFcmSender
             Data = data,
             // أولوية عالية: تصل والتطبيق مغلق ويستيقظ معالج الخلفية ليعرض الإشعار
             Android = new AndroidConfig { Priority = Priority.High, TimeToLive = TimeSpan.FromDays(1) },
+            // iOS لا يوقظ التطبيق المغلق برسالة بيانات، فيصل تنبيهاً بنص محايد ثابت لا يخص المستخدم،
+            // ويعيد امتداد الإشعارات على الجهاز (mobile_flutter/ios/NotificationService) كتابته من kind —
+            // فلا يمر نص حقيقي عبر Google أو Apple، ويبقى محايداً في الوضع المتحفّظ.
+            Apns = IosAlert,
         }).ToList();
         var response = await _messaging.SendEachAsync(messages, ct);
         var gone = new List<string>();

@@ -21,11 +21,27 @@ const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
 const _appId = String.fromEnvironment('FIREBASE_APP_ID');
 const _senderId = String.fromEnvironment('FIREBASE_SENDER_ID');
 const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+// تطبيق iOS في مشروع Firebase نفسه له معرّف ومفتاح مختلفان (من GoogleService-Info.plist: GOOGLE_APP_ID وAPI_KEY)
+const _iosApiKey = String.fromEnvironment('FIREBASE_IOS_API_KEY');
+const _iosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
 
-/// إعداد Firebase إن مُرّر كاملاً، وإلا null (الإشعارات معطّلة).
-FirebaseOptions? get firebaseOptions => _apiKey.isEmpty || _appId.isEmpty || _senderId.isEmpty || _projectId.isEmpty
-    ? null
-    : const FirebaseOptions(apiKey: _apiKey, appId: _appId, messagingSenderId: _senderId, projectId: _projectId);
+/// إعداد Firebase للمنصة الحالية إن مُرّر كاملاً، وإلا null (الإشعارات معطّلة).
+FirebaseOptions? get firebaseOptions => firebaseOptionsFor(defaultTargetPlatform);
+
+@visibleForTesting
+FirebaseOptions? firebaseOptionsFor(TargetPlatform platform) {
+  final ios = platform == TargetPlatform.iOS;
+  final apiKey = ios ? _iosApiKey : _apiKey;
+  final appId = ios ? _iosAppId : _appId;
+  if (apiKey.isEmpty || appId.isEmpty || _senderId.isEmpty || _projectId.isEmpty) return null;
+  return FirebaseOptions(
+    apiKey: apiKey,
+    appId: appId,
+    messagingSenderId: _senderId,
+    projectId: _projectId,
+    iosBundleId: ios ? 'app.sanad' : null,
+  );
+}
 
 /// نص الإشعار الظاهر: عام دائماً، ومحايد تماماً في الوضع المتحفّظ.
 ({String title, String body}) pushText(String? kind, {required bool discreet}) {
@@ -42,13 +58,19 @@ FirebaseOptions? get firebaseOptions => _apiKey.isEmpty || _appId.isEmpty || _se
   return (title: 'سند', body: body);
 }
 
-/// يعرض الإشعار من رسالة الخادم. يعمل في العزلة الخلفية أيضاً (التطبيق مغلق)، فيقرأ الوضع المتحفّظ من التخزين مباشرة.
+/// يعرض الإشعار من رسالة الخادم (أندرويد). يعمل في العزلة الخلفية أيضاً (التطبيق مغلق)، فيقرأ الوضع المتحفّظ من التخزين مباشرة.
+/// في iOS لا يُستدعى: الإشعار يصل من APNs بنص محايد، وامتداد ios/NotificationService يكتب النص نفسه على الجهاز.
 Future<void> showPushNotification(RemoteMessage message) async {
   final prefs = await SharedPreferences.getInstance();
   final discreet = prefs.getString('sanad.discreet') == 'true';
   final text = pushText(message.data['kind'] as String?, discreet: discreet);
   final plugin = FlutterLocalNotificationsPlugin();
-  await plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+  await plugin.initialize(
+    settings: const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+    ),
+  );
   await plugin.show(
     id: message.messageId.hashCode & 0x7fffffff,
     title: text.title,
@@ -62,6 +84,7 @@ Future<void> showPushNotification(RemoteMessage message) async {
         priority: Priority.high,
         icon: discreet ? 'ic_stat_notes' : null,
       ),
+      iOS: const DarwinNotificationDetails(threadIdentifier: 'updates'),
     ),
     // صفحة الإشعارات تعرض التفاصيل وروابطها، فلا حاجة لمسار من الخادم هنا
     payload: '/notifications',
@@ -83,6 +106,14 @@ Future<bool> initPush() async {
   await Firebase.initializeApp(options: options);
   FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
   return true;
+}
+
+/// لمس إشعار الخادم في iOS يفتح صفحة الإشعارات (في أندرويد يمر اللمس بالإشعار المحلي وحمولته).
+/// يُستدعى بعد [initPush]: إشعار فتح التطبيق من الإغلاق، ثم كل لمس والتطبيق في الخلفية.
+Future<void> listenPushOpens(void Function(String route) open) async {
+  if (defaultTargetPlatform != TargetPlatform.iOS) return;
+  FirebaseMessaging.onMessageOpenedApp.listen((_) => open('/notifications'));
+  if (await FirebaseMessaging.instance.getInitialMessage() != null) open('/notifications');
 }
 
 /// رمز الجهاز من FCM — خلف واجهة لتُستبدل في الاختبارات.
