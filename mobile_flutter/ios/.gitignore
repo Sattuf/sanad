@@ -32,3 +32,6 @@ Runner/GeneratedPluginRegistrant.*
 !default.mode2v3
 !default.pbxuser
 !default.perspectivev3
+
+# إعدادات iOS المحلية (الفريق ومعرّف عميل جوجل)
+Flutter/Config.xcconfig

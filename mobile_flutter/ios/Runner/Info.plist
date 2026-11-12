@@ -5,17 +5,48 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<string>ar</string>
+	<!-- العربية وحدها (كالويب): نوافذ النظام وأزرار الإذن بالعربية -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+	</array>
+	<!-- التلاوة والمكتبة تستمر والشاشة مقفلة (just_audio_background)؛ وإشعارات الخادم (Firebase) -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>remote-notification</string>
 	</array>
+	<!-- الدخول بجوجل: يعود المتصفح إلى التطبيق بمعرّف عميل iOS معكوساً (GOOGLE_REVERSED_CLIENT_ID في Flutter/Config.xcconfig) -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
+	<!-- HTTPS والتشفير المحلي بخوارزميات قياسية فقط (معفى) — لا يُسأل عنه في كل رفع إلى TestFlight -->
+	<!-- HTTPS إلزامي لكل الخوادم؛ الاستثناء الوحيد خادم التطوير على الجهاز نفسه (محاكي iOS واختبارات integration_test) -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>لفتح «مذكّرتي» المشفّرة بوجهك بدل الرمز. لا تغادر بصمتك جهازك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>لاقتراح أقرب مدينة لك في دليل الرقاة. يُحسب على جهازك، ولا يُرسل موقعك إلى أي مكان.</string>
+	<string>لاقتراح أقرب مدينة لك في دليل الرقاة، ولحساب مواقيت الصلاة. يُحسب على جهازك، ولا يُرسل موقعك إلى أي مكان.</string>
+	<!-- موقع تقريبي فقط (نظير ACCESS_COARSE_LOCATION في أندرويد) -->
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
 	<key>CFBundleDisplayName</key>
-	<string>Sanad</string>
+	<string>سند</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

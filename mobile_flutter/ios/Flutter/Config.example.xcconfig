@@ -1,0 +1,8 @@
+// انسخ هذا الملف إلى Config.xcconfig (مستثنى من Git) واملأ قيمك. راجع mobile_flutter/README.md («iOS»).
+
+// فريق Apple Developer (Membership → Team ID). بديل عن اختياره يدوياً في Xcode → Signing & Capabilities
+DEVELOPMENT_TEAM = ABCDE12345
+
+// معرّف عميل iOS في Google Cloud معكوساً — نفس GOOGLE_IOS_CLIENT_ID الممرّر بـ --dart-define
+// مثال: 1234-abcd.apps.googleusercontent.com  ←  com.googleusercontent.apps.1234-abcd
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.1234-abcd

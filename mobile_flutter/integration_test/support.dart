@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /*
   عُدّة رحلات المستخدم على جهاز حقيقي أو محاكٍ (docs/flutter-app-plan.md §9):
   التطبيق الحقيقي بإضافاته الأصلية، وخادم حقيقي في Development (حسابات العرض) على SANAD_API_BASE
-  — من محاكي أندرويد: http://10.0.2.2:<port>.
+  — من محاكي أندرويد: http://10.0.2.2:<port>، ومن محاكي iOS: http://127.0.0.1:<port>.
 */
 
 const demoPassword = 'Demo-Pass-123';
@@ -98,7 +98,7 @@ Future<void> boot(WidgetTester tester, {String? session, bool offline = false, b
   await startApp(overrides: [
     // بلا شبكة: منفذ مغلق يرفض الاتصال فوراً — كوضع الطيران من منظور التطبيق
     if (offline)
-      apiProvider.overrideWith((ref) => ApiClient(baseUrl: 'http://10.0.2.2:9', session: ref.read(sessionProvider.notifier))),
+      apiProvider.overrideWith((ref) => ApiClient(baseUrl: '${Platform.isIOS ? 'http://127.0.0.1' : 'http://10.0.2.2'}:9', session: ref.read(sessionProvider.notifier))),
   ]);
   // الموجّه كائن عام يبقى بين «إعادات الفتح» في العملية نفسها؛ الفتح الحقيقي يبدأ دائماً من «يومي»
   router.go('/today');

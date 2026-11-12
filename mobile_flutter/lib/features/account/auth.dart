@@ -105,7 +105,9 @@ class DeviceNativeSignIn implements NativeSignIn {
   Future<void>? _googleReady;
 
   @override
-  bool get googleConfigured => googleServerClientId.isNotEmpty;
+  // في iOS يلزم معرّف عميل iOS أيضاً: بدونه تنهار مكتبة جوجل عند أول لمس بدل أن يظهر «غير مُفعّل»
+  bool get googleConfigured =>
+      googleServerClientId.isNotEmpty && (kIsWeb || !Platform.isIOS || googleIosClientId.isNotEmpty);
 
   @override
   Future<bool> appleAvailable() async => !kIsWeb && Platform.isIOS && await SignInWithApple.isAvailable();
