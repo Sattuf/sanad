@@ -1,6 +1,7 @@
 name: Pages
 
-# ينشر site/ (سياسة الخصوصية وشروط الاستخدام) على GitHub Pages: https://sattuf.github.io/sanad/
+# ينشر site/ على GitHub Pages: https://sattuf.github.io/sanad/
+# الصفحة الرئيسية شخصية، ولكل مشروع مجلده (site/sanad/)، والخصوصية والشروط في site/privacy و site/terms.
 # روابط المتجر والتطبيق تشير إليها، فتبقى متاحة وإن لم يُنشر الموقع الكامل بعد.
 on:
   push:
