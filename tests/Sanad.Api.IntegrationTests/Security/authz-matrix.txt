@@ -15,7 +15,7 @@ POST   /api/v1/admin/companion/plans/{id:guid}/versions  anon=401 beneficiary=40
 POST   /api/v1/admin/companion/plans/{id:guid}/withdraw  anon=401 beneficiary=403 coordinator=403 admin=403
 GET    /api/v1/admin/companion/stats  anon=401 beneficiary=403 coordinator=2xx admin=403
 GET    /api/v1/admin/escalations  anon=401 beneficiary=403 coordinator=2xx admin=403
-POST   /api/v1/admin/escalations/recompute  anon=401 beneficiary=403 coordinator=400 admin=403
+POST   /api/v1/admin/escalations/recompute  anon=401 beneficiary=403 coordinator=404 admin=403
 POST   /api/v1/admin/escalations/{id:guid}/close  anon=401 beneficiary=403 coordinator=404 admin=403
 GET    /api/v1/admin/library/catalog  anon=401 beneficiary=403 coordinator=403 admin=403
 POST   /api/v1/admin/library/catalog/import  anon=401 beneficiary=403 coordinator=403 admin=403

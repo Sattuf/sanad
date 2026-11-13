@@ -199,6 +199,9 @@ public sealed class EscalationService(IApplicationDbContext db, IDateTime clock,
         var esc = await db.EscalationCases.FirstOrDefaultAsync(e => e.SubjectAccountId == subjectAccountId && e.IsOpen, ct);
         if (esc is null)
         {
+            // ملف التصعيد المفتوح هو ما يتيح للمنسق قراءة «ملاحظتي للمختص» وملاحظات المختص (ADR-0012)، فلا يُفتح إلا ببلاغ
+            // موثَّق في النافذة. بدون هذا الشرط كان منسق واحد يفتح ملفاً على أي حساب بطلب إعادة الحساب، فيقرأ نصوصه الحساسة.
+            if (documented.Count == 0) throw new NotFoundException("ملف التصعيد", subjectAccountId);
             esc = EscalationCase.Open(subjectAccountId);
             db.EscalationCases.Add(esc);
         }

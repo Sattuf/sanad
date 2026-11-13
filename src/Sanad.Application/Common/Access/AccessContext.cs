@@ -36,6 +36,17 @@ public sealed class AccessContext(ICurrentUser currentUser, IApplicationDbContex
         await GetCurrentProviderAsync(ct) ?? throw new ForbiddenAccessException("هذه العملية متاحة لمقدّمي الخدمة الموثّقين فقط.");
 
     /// <summary>
+    /// التعليق (تصعيد، توثيق منتهٍ أو مسحوب، قرار منسق) يُخرج المختص من الدليل، ويوقف أيضاً ما يصله بالمستفيدين في حجوزاته
+    /// القائمة: القبول، واقتراح البديل، والتوصية، وقراءة «ملاحظتي للمختص»، والمراسلة. يبقى له الرفض والإلغاء والإغلاق
+    /// الإداري وقراءة ملخص الحجز وما كتبه هو. يُستدعى بعد التأكد أن الحجز مُسنَد إليه، فلا يكشف وجود حجز لغيره.
+    /// </summary>
+    public static void EnsureNotSuspended(ProviderProfile provider)
+    {
+        if (provider.Status == PublicationStatus.Suspended)
+            throw new ForbiddenAccessException("ملفك معلَّق. لا يمكنك تنفيذ هذا الإجراء حتى يُرفع التعليق.");
+    }
+
+    /// <summary>
     /// صلاحية إشراف المنسق على حجز: فقط عند وجود تصعيد مفتوح موثّق يخص أحد طرفي الحجز.
     /// </summary>
     public async Task<bool> CoordinatorHasEscalationAccessAsync(BookingRequest booking, CancellationToken ct)

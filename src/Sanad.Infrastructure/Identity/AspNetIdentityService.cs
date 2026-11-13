@@ -57,6 +57,9 @@ public sealed class AspNetIdentityService(
     /// <summary>
     /// دخول بمزود خارجي (جوجل/أبل) بعد التحقق من رمزه: حساب مربوط بهذا المعرّف ← نفسه؛ وإلا بريد موثّق ← ربط بالحساب القائم
     /// بنفس البريد أو إنشاء حساب مستفيد جديد. أبل قد لا ترسل البريد بعد أول دخول — يكفي المعرّف حينها إن كان مربوطاً.
+    /// الربط بحساب قائم مشروط بأن بريد ذلك الحساب موثَّق: التسجيل بالبريد وكلمة المرور، وبريد حساب الهاتف، لا يثبتان
+    /// ملكية البريد، فمن سجّل ببريد غيره يبقى معه مدخله (كلمة المرور أو رقم الهاتف) بعد أن يربط صاحب البريد دخوله بالحساب
+    /// نفسه، ويقرأ كل ما يكتبه فيه (account pre-hijacking).
     /// </summary>
     public async Task<AuthResult> CompleteExternalLoginAsync(ExternalLoginProvider provider, string externalProviderKey, string? verifiedEmail,
         string? displayName, CancellationToken ct)
@@ -74,6 +77,12 @@ public sealed class AspNetIdentityService(
             if (string.IsNullOrWhiteSpace(verifiedEmail))
                 throw new AuthenticationFailedException("تعذّر الحصول على بريد موثّق من مزود الدخول. حاول بطريقة أخرى.");
             user = await userManager.FindByEmailAsync(verifiedEmail);
+            if (user is { EmailConfirmed: false, DeletedAtUtc: null })
+            {
+                await audit.LogForActorAsync(user.Id, "Identity.ExternalLinkRefusedUnconfirmedEmail", "User", user.Id, ct: ct);
+                throw new AuthenticationFailedException(
+                    "يوجد حساب بهذا البريد أُنشئ بطريقة أخرى. ادخل بكلمة المرور أو برقم الهاتف الذي أنشأته به.");
+            }
             if (user is null)
             {
                 isNew = true;

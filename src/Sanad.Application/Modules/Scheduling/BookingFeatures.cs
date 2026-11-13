@@ -94,7 +94,11 @@ public sealed class AcceptBookingCommandHandler(IApplicationDbContext db, Access
     {
         var (booking, isBeneficiary, provider) = await access.LoadBookingAsPartyAsync(request.BookingId, cancellationToken);
         var slot = await db.AvailabilitySlots.FirstAsync(s => s.Id == booking.AvailabilitySlotId, cancellationToken);
-        if (provider is not null && booking.Status == BookingStatus.UnderReview) booking.AcceptByProvider(provider.Id, slot);
+        if (provider is not null && booking.Status == BookingStatus.UnderReview)
+        {
+            AccessContext.EnsureNotSuspended(provider);
+            booking.AcceptByProvider(provider.Id, slot);
+        }
         else if (isBeneficiary && booking.Status == BookingStatus.AlternativeProposed) booking.AcceptAlternativeByBeneficiary(access.UserId, slot);
         else throw new Sanad.Domain.Exceptions.DomainException("لا يمكن قبول الحجز في حالته الحالية من طرفك.", "invalid_state");
         await db.SaveChangesAsync(cancellationToken);
@@ -112,6 +116,7 @@ public sealed class ProposeAlternativeTimeCommandHandler(IApplicationDbContext d
     {
         var (booking, _, provider) = await access.LoadBookingAsPartyAsync(request.BookingId, cancellationToken);
         if (provider is null) throw new ForbiddenAccessException();
+        AccessContext.EnsureNotSuspended(provider);
         var current = await db.AvailabilitySlots.FirstAsync(s => s.Id == booking.AvailabilitySlotId, cancellationToken);
         var alternative = await db.AvailabilitySlots.FirstOrDefaultAsync(s => s.Id == request.AlternativeSlotId, cancellationToken)
             ?? throw new NotFoundException("الفترة", request.AlternativeSlotId);
@@ -288,6 +293,7 @@ public sealed class GetBookingNoteQueryHandler(AccessContext access, IFieldEncry
         var isAssigned = provider is not null && booking.IsAssignedTo(provider.Id);
         var isEscalation = !isOwner && !isAssigned && await access.CoordinatorHasEscalationAccessAsync(booking, cancellationToken);
         if (!isOwner && !isAssigned && !isEscalation) throw new NotFoundException("الحجز", request.BookingId);
+        if (!isOwner && isAssigned) AccessContext.EnsureNotSuspended(provider!);
 
         if (!isOwner)
             await audit.LogAsync("Scheduling.BeneficiaryNoteRead", nameof(BookingRequest), booking.Id,

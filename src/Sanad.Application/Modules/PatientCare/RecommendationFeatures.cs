@@ -43,6 +43,7 @@ public sealed class SendProviderRecommendationCommandHandler(IApplicationDbConte
         var provider = await access.RequireCurrentProviderAsync(cancellationToken);
         var booking = await access.LoadBookingAsync(request.BookingRequestId, cancellationToken);
         if (!booking.IsAssignedTo(provider.Id)) throw new NotFoundException("الحجز", request.BookingRequestId);
+        AccessContext.EnsureNotSuspended(provider);
 
         var ids = (request.RecommendedAudioTrackIds ?? []).Distinct().ToList();
         var tracks = await db.AudioTracks.Where(t => ids.Contains(t.Id)).ToListAsync(cancellationToken);

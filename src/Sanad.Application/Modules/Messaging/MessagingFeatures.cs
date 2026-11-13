@@ -6,6 +6,7 @@ using Sanad.Application.Common.Exceptions;
 using Sanad.Application.Common.Interfaces;
 using Sanad.Application.Common.Messaging;
 using Sanad.Domain.Common;
+using Sanad.Domain.Directory;
 using Sanad.Domain.Messaging;
 using Sanad.Domain.Safety;
 
@@ -25,10 +26,12 @@ public sealed class OpenConversationCommandHandler(IApplicationDbContext db, Acc
 {
     public async Task<ConversationDto> Handle(OpenConversationCommand request, CancellationToken cancellationToken)
     {
-        var (booking, _, _) = await access.LoadBookingAsPartyAsync(request.BookingId, cancellationToken);
+        var (booking, isBeneficiary, provider) = await access.LoadBookingAsPartyAsync(request.BookingId, cancellationToken);
         var conversation = await db.Conversations.FirstOrDefaultAsync(c => c.BookingRequestId == booking.Id, cancellationToken);
         if (conversation is null)
         {
+            // مختص معلَّق لا يفتح محادثة جديدة مع مستفيد؛ المحادثة القائمة تبقى مقروءة له
+            if (!isBeneficiary && provider is not null) AccessContext.EnsureNotSuspended(provider);
             var providerUserId = await db.ProviderProfiles.Where(p => p.Id == booking.ProviderProfileIdOfAssignedService)
                 .Select(p => p.UserId).FirstAsync(cancellationToken);
             conversation = Conversation.OpenForBooking(booking, providerUserId);
@@ -88,6 +91,10 @@ public sealed class PostMessageCommandHandler(IApplicationDbContext db, AccessCo
     public async Task<PostedMessageDto> Handle(PostMessageCommand request, CancellationToken cancellationToken)
     {
         var conversation = await ConversationProjection.LoadAsMemberAsync(db, request.ConversationId, access.UserId, cancellationToken);
+        // مختص معلَّق لا يراسل المستفيدين في حجوزاته (يبقى له أن يراسل كمستفيد في حجز عند مختص آخر)
+        if (await access.GetCurrentProviderAsync(cancellationToken) is { Status: PublicationStatus.Suspended } suspended &&
+            await db.BookingRequests.AnyAsync(b => b.Id == conversation.BookingRequestId && b.ProviderProfileIdOfAssignedService == suspended.Id, cancellationToken))
+            AccessContext.EnsureNotSuspended(suspended);
         var message = conversation.PostMessage(access.UserId, request.Body, encryptor, clock.UtcNow);
         db.Messages.Add(message);
         await db.SaveChangesAsync(cancellationToken);
