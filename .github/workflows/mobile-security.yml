@@ -40,9 +40,23 @@ jobs:
           # v4.5.3
           docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY="$key" \
             opensecurity/mobile-security-framework-mobsf@sha256:5113fbad0727445dda01afdccafea5e107bfa8632ead8a169492f5caa8aa1b7c
+      # حراسة بناء النشر (android/app/build.gradle.kts): بلا مفتاح الرفع وعنوان https للخادم يجب أن يُرفض البناء
+      - name: Release guard refuses an unpublishable build
+        working-directory: mobile_flutter
+        run: |
+          if flutter build apk --release > guard.log 2>&1; then
+            echo "::error::بناء الإصدار نجح بلا key.properties وبلا SANAD_API_BASE — حراسة النشر لا تعمل"
+            exit 1
+          fi
+          for expected in key.properties SANAD_API_BASE SANAD_DEV_RELEASE; do
+            grep -q "$expected" guard.log || { echo "::error::البناء فشل لسبب آخر غير حراسة النشر ($expected غير مذكور)"; cat guard.log; exit 1; }
+          done
+      # الإصدار المفحوص مشوَّش كالمنشور، وموقَّع بمفتاح التطوير (لا مفتاح متجر في CI) بالاستثناء المعلن
       - name: Build the release APK
         working-directory: mobile_flutter
-        run: flutter build apk --release
+        env:
+          SANAD_DEV_RELEASE: "1"
+        run: flutter build apk --release --obfuscate --split-debug-info=build/symbols
       - name: Scan
         run: |
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8000/login/ && break; sleep 5; done

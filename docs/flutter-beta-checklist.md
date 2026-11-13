@@ -39,8 +39,10 @@
    احفظ المفتاح وكلمته في مكان آمن خارج الجهاز. ومع «Play App Signing» يبقى مفتاح التوقيع النهائي لدى Google.
 3. **البناء:**
    ```bash
-   flutter build appbundle --release --dart-define=SANAD_API_BASE=https://<الخادم>
+   flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=SANAD_API_BASE=https://<الخادم>
    ```
+   - **البناء يُرفض** إن غاب `android/key.properties` أو لم يكن `SANAD_API_BASE` عنوان `https` (الحراسة في `android/app/build.gradle.kts`): بدونهما كان الإصدار يُوقَّع بمفتاح التطوير ويتجه إلى `localhost` دون أي خطأ.
+   - **`build/symbols`** رموز Dart لهذا البناء. احفظ المجلد مع رقم الإصدار خارج الجهاز: بدونه لا تُقرأ أسطر Dart في أعطال Android vitals (`flutter symbolize -i <الأثر> -d build/symbols/app.android-arm64.symbols`).
 4. **في Play Console:**
    - رابط سياسة الخصوصية: `https://sattuf.github.io/sanad/privacy/` (من `site/`، ويُنشر تلقائياً بـ `pages.yml`). استبدل فيه علامة البريد ببريدك أولاً؛
    - نموذج «أمان البيانات» (Data safety)، وإجاباته في الجدول أدناه؛
@@ -71,7 +73,7 @@
 1. **أنشئ مشروع Firebase** وأضف إليه تطبيق أندرويد باسم الحزمة `app.sanad`.
 2. **إعدادات التطبيق:** القيم الأربع (`FIREBASE_API_KEY` و`FIREBASE_APP_ID` و`FIREBASE_SENDER_ID` و`FIREBASE_PROJECT_ID`) تُستخرج من `google-services.json` إلى `mobile_flutter/firebase.json`، وهو ملف محلي مستثنى من Git. لا تضع `google-services.json` في المشروع. ثم تُمرَّر عند البناء:
    ```bash
-   flutter build appbundle --release --dart-define=SANAD_API_BASE=https://<الخادم> --dart-define-from-file=firebase.json
+   flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=SANAD_API_BASE=https://<الخادم> --dart-define-from-file=firebase.json
    ```
    **لا تُضف إضافة Gradle الخاصة بـ Google Services ولا `firebase-analytics`** كما تقترح صفحة Firebase. التطبيق لا يحتاجهما، و`firebase-analytics` تتبّع يخالف سياسة الخصوصية.
 3. **حساب الخدمة:** من «إعدادات المشروع ← حسابات الخدمة» أنشئ مفتاحاً خاصاً (ملف JSON). ضع محتواه سرّاً في الخادم باسم `Fcm:ServiceAccountJson`، في Key Vault أو متغير البيئة `Fcm__ServiceAccountJson`. لا تضعه في المستودع.
@@ -92,6 +94,16 @@
 3. **أسرار المستودع:** `APPLE_TEAM_ID` و`APPSTORE_KEY_ID` و`APPSTORE_ISSUER_ID` و`APPSTORE_KEY_P8`، ومتغير `SANAD_API_BASE`.
 4. **التشغيل:** Actions ← iOS ← Run workflow ← «testflight». يصل البناء إلى TestFlight بعد معالجة Apple (10–30 دقيقة)، فتضيف نفسك مختبِراً داخلياً وتثبّت تطبيق TestFlight على الـ iPhone.
 5. **رابط سياسة الخصوصية** نفسه، ونموذج «App Privacy» يطابق جدول «أمان البيانات» أعلاه (و`ios/Runner/PrivacyInfo.xcprivacy`).
+
+## التحديث الإجباري
+
+التطبيق يسأل الخادم عند الفتح وعند كل عودة من الخلفية عن أدنى إصدار مدعوم (`GET /api/v1/public/app/min-version`)، وإصدار أقدم منه
+تُستبدل به شاشة «تحديث مطلوب» حتى يُحدَّث (`lib/features/update/app_update.dart`). هذه وسيلتك لإلزام المستخدمين بالتحديث إن ظهرت ثغرة في إصدار منشور.
+
+- **للإلزام:** ارفع في إعدادات الخادم `MobileApp:MinVersion:Android` أو `MobileApp:MinVersion:Ios` إلى أول إصدار سليم (مثل `1.2.0`)، **بعد** أن يصير ذلك الإصدار متاحاً في المتجر. يصل الحجب إلى كل جهاز عند فتحه التالي للتطبيق أو عودته التالية من الخلفية (بفاصل ساعة على الأقل بين فحصين).
+- **رابط المتجر:** `MobileApp:StoreUrl:Android` و`MobileApp:StoreUrl:Ios`، ويُقبل `https` فقط. بلا رابط يفتح أندرويد صفحة `app.sanad` في Google Play، ويعرض iOS إرشاداً نصياً، فاملأ رابط iOS بعد إنشاء التطبيق في App Store Connect.
+- **بلا شبكة لا يُحجب أحد:** التطبيق يعمل محلياً، والحجب يحتاج رداً صريحاً من الخادم. من حُجب مرة يبقى محجوباً بلا شبكة حتى يحدّث.
+- **رقم الإصدار** في مكانين يجب أن يتطابقا: `version` في `pubspec.yaml` و`appVersion` في `lib/features/update/app_update.dart` (اختبار يحرس ذلك).
 
 ## يُقاس أثناء التجربة
 

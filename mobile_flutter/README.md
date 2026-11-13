@@ -22,6 +22,16 @@ flutter run
 flutter run --dart-define=SANAD_API_BASE=https://api.example --dart-define=GOOGLE_SERVER_CLIENT_ID=xxxx.apps.googleusercontent.com
 ```
 
+### بناء الإصدار للنشر
+
+```bash
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=SANAD_API_BASE=https://api.example
+```
+
+بناء الإصدار على أندرويد **يُرفض** بلا `android/key.properties` (مفتاح الرفع) أو بلا `SANAD_API_BASE` بعنوان `https`، حتى لا تخرج حزمة موقّعة
+بمفتاح التطوير أو متجهة إلى `localhost`. لبناء إصدار غير منشور (قياس الحجم، فحص MobSF) عرّف `SANAD_DEV_RELEASE=1` في البيئة.
+احفظ `build/symbols` مع كل إصدار منشور. التفاصيل وخطوات المتجر في [قائمة التجربة المغلقة](../docs/flutter-beta-checklist.md).
+
 الدخول الأصلي يحتاج أيضاً (خارج المستودع — من حسابات المشروع):
 - **أندرويد:** عميل OAuth من نوع Android في Google Cloud بالحزمة `app.sanad` وبصمة SHA-1 لمفتاح التوقيع (ومفتاح debug للتطوير).
 - **iOS:** عميل OAuth من نوع iOS بمعرّف الحزمة `app.sanad`؛ معرّفه في `GOOGLE_IOS_CLIENT_ID`، ومعكوسه في `ios/Flutter/Config.xcconfig` (أدناه). ومعرّف الحزمة في `Auth:Apple:ClientIds` بالخادم للدخول بـ Apple.
@@ -44,7 +54,7 @@ flutter run --dart-define=SANAD_API_BASE=https://api.example --dart-define=GOOGL
 - **TestFlight:** من تبويب Actions ← iOS ← Run workflow ← فعّل «testflight». يحتاج أسرار المستودع:
   `APPLE_TEAM_ID` و`APPSTORE_KEY_ID` و`APPSTORE_ISSUER_ID` و`APPSTORE_KEY_P8` (مفتاح App Store Connect API بدور Admin أو App Manager،
   من Users and Access ← Integrations). Xcode يوقّع سحابياً، فلا شهادات ولا ملفات تزويد في المستودع.
-  واختيارياً المتغيرات `SANAD_API_BASE` و`GOOGLE_IOS_CLIENT_ID` و`GOOGLE_SERVER_CLIENT_ID`، وأسرار Firebase أدناه.
+  والمتغير `SANAD_API_BASE` (عنوان `https` للخادم) إلزامي للرفع، واختيارياً `GOOGLE_IOS_CLIENT_ID` و`GOOGLE_SERVER_CLIENT_ID` وأسرار Firebase أدناه.
   قبل أول رفع: أنشئ التطبيق في App Store Connect بمعرّف الحزمة `app.sanad`.
 
 ### على Mac
