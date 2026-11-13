@@ -18,6 +18,7 @@ import 'features/companion/reminders.dart';
 import 'features/prayer/prayer_store.dart';
 import 'features/ruqyah/ruqyah_reminders.dart';
 import 'features/privacy/discreet.dart';
+import 'features/update/app_update.dart';
 import 'theme/theme.dart';
 
 /// سند — رفيق السكينة اليومي (ADR-0023). العربية وRTL افتراضياً ووحيدة، كالويب.
@@ -94,6 +95,8 @@ class SanadApp extends ConsumerWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         routerConfig: router,
+        // التحديث الإجباري: إصدار أقدم من الحد الذي يعلنه الخادم يُستبدل به شاشة «تحديث مطلوب»
+        builder: (context, child) => UpdateGate(child: child!),
       );
   }
 }

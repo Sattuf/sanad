@@ -149,8 +149,11 @@ class FakeAudio implements RecitationAudio {
 
   void finishCurrent() => _playing?.complete();
 
+  int stops = 0;
+
   @override
   Future<void> stop() async {
+    stops++;
     if (_playing != null && !_playing!.isCompleted) _playing!.complete();
   }
 
