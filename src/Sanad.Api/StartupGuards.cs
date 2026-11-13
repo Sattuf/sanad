@@ -16,7 +16,10 @@ public static class StartupGuards
         if (config["Encryption:FieldKeyBase64"] is { Length: > 0 } fk && fk == config["Auth:Jwt:SigningKeyBase64"])
             problems.Add("مفتاح تشفير الحقول يجب أن يكون منفصلاً تماماً عن مفتاح توقيع JWT.");
 
-        if (!env.IsDevelopment() && !env.IsEnvironment("Testing"))
+        var production = !env.IsDevelopment() && !env.IsEnvironment("Testing");
+        problems.AddRange(ReverseProxyTrust.Problems(config, requireKnownProxy: production));
+
+        if (production)
         {
             if (!config.GetValue("Captcha:Enabled", true)) problems.Add("لا يُسمح بتعطيل CAPTCHA خارج التطوير.");
             if (config.GetValue("Captcha:Enabled", true) && string.IsNullOrWhiteSpace(config["Captcha:SecretKey"]))

@@ -152,12 +152,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .AllowAnyHeader().AllowAnyMethod().AllowCredentials()
     .WithExposedHeaders(CorrelationIdMiddleware.Header)));
 
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
-{
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.KnownNetworks.Clear();
-    o.KnownProxies.Clear();
-});
+// X-Forwarded-For من وسيط معلوم فقط (ReverseProxyTrust): عنوان العميل هو مفتاح حدود المعدل على الدخول وOTP
+builder.Services.Configure<ForwardedHeadersOptions>(o => ReverseProxyTrust.Configure(o, builder.Configuration));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -186,8 +182,8 @@ builder.Services.AddSwaggerGen(o =>
 var app = builder.Build();
 
 // ── ترتيب الـ Middleware — references/05-api-layer-and-security.md §5.5 ─────────
-// خلف موازن أحمال موثوق فقط — وإلا يستطيع العميل تزوير IP وتجاوز حدود المعدل
-if (app.Configuration.GetValue("ReverseProxy:Enabled", false)) app.UseForwardedHeaders();
+// خلف موازن أحمال موثوق فقط، ومن عناوينه المعلنة — وإلا يستطيع العميل تزوير IP وتجاوز حدود المعدل
+if (ReverseProxyTrust.IsEnabled(app.Configuration)) app.UseForwardedHeaders();
 // سجل الطلبات خارج معالج الاستثناءات: يرى الحالة النهائية (404/403/400) لا 500 لكل استثناء معالَج،
 // ومعرّف الترابط خارجهما ليصل إلى كل سطر سجل بما فيه سطر الخطأ
 app.UseMiddleware<CorrelationIdMiddleware>();

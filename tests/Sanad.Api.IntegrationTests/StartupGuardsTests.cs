@@ -73,4 +73,44 @@ public sealed class StartupGuardsTests
     {
         Validate([], "Development").Should().NotThrow();
     }
+
+    // ── الوسيط العكسي: X-Forwarded-For من وسيط معلوم فقط ──
+    private static readonly Dictionary<string, string?> SingleInstance = new() { ["Deployment:SingleInstance"] = "true" };
+
+    private static Action ValidateProxy(Dictionary<string, string?> proxy, string env = "Production") =>
+        Validate(new Dictionary<string, string?>(SingleInstance.Concat(proxy)), env);
+
+    [Fact]
+    public void Production_refuses_forwarded_headers_from_an_unknown_proxy()
+    {
+        ValidateProxy(new() { ["ReverseProxy:Enabled"] = "true" })
+            .Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("ReverseProxy:KnownProxies").And.Contain("TrustAllProxies");
+        // في التطوير يُقبل: الوسيط على الجهاز نفسه فقط
+        ValidateProxy(new() { ["ReverseProxy:Enabled"] = "true" }, "Development").Should().NotThrow();
+        // وبلا تفعيل لا شرط
+        ValidateProxy([]).Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData("ReverseProxy:KnownProxies:0", "10.0.0.5")]
+    [InlineData("ReverseProxy:KnownProxies", "10.0.0.5, 10.0.0.6")]
+    [InlineData("ReverseProxy:KnownNetworks:0", "10.0.0.0/8")]
+    [InlineData("ReverseProxy:KnownNetworks", "10.0.0.0/8,2001:db8::/32")]
+    [InlineData("ReverseProxy:TrustAllProxies", "true")]
+    public void Production_accepts_a_declared_proxy(string key, string value)
+    {
+        ValidateProxy(new() { ["ReverseProxy:Enabled"] = "true", [key] = value }).Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData("ReverseProxy:KnownProxies:0", "proxy.internal", "KnownProxies")]
+    [InlineData("ReverseProxy:KnownNetworks:0", "10.0.0.0", "KnownNetworks")]
+    [InlineData("ReverseProxy:KnownNetworks:0", "10.0.0.0/40", "KnownNetworks")]
+    [InlineData("ReverseProxy:ForwardLimit", "0", "ForwardLimit")]
+    public void Malformed_proxy_settings_are_refused_in_every_environment(string key, string value, string mentions)
+    {
+        foreach (var env in new[] { "Production", "Development" })
+            ValidateProxy(new() { ["ReverseProxy:Enabled"] = "true", ["ReverseProxy:TrustAllProxies"] = "true", [key] = value }, env)
+                .Should().Throw<InvalidOperationException>().Which.Message.Should().Contain(mentions);
+    }
 }
