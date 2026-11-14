@@ -21,7 +21,7 @@ export function GoogleCallbackPage() {
     api
       .post<AuthResponse>("/api/v1/auth/google/exchange", { code }, { auth: false })
       .then(async (res) => {
-        if (await complete(res)) navigate(res.isNewUser ? "/onboarding/consent" : "/dashboard", { replace: true });
+        if (await complete(res)) navigate(res.isNewUser ? "/onboarding/consent" : "/today", { replace: true });
         else navigate("/login", { replace: true, state: { stage: res } });
       })
       .catch((err) => setError(err instanceof ApiError ? err.friendly : "تعذّر إكمال الدخول."));

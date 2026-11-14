@@ -17,7 +17,6 @@ using Sanad.Application;
 using Sanad.Infrastructure;
 using Sanad.Infrastructure.Identity;
 using Sanad.Infrastructure.RateLimiting;
-using Sanad.Infrastructure.Realtime;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -67,13 +66,6 @@ var auth = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationSc
         };
         o.Events = new JwtBearerEvents
         {
-            // SignalR يمرر الرمز في الاستعلام لأن WebSocket لا يدعم الترويسات
-            OnMessageReceived = ctx =>
-            {
-                var token = ctx.Request.Query["access_token"];
-                if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs")) ctx.Token = token;
-                return Task.CompletedTask;
-            },
             // قائمة الإبطال: jti مُبطَل، أو رمز صادر قبل إبطال شامل لجلسات المستخدم
             OnTokenValidated = async ctx =>
             {
@@ -137,12 +129,8 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("otp-verify", ctx => Fixed(ctx, Ip(ctx), "OtpVerifyPerMinute", 10, TimeSpan.FromMinutes(1)));
     o.AddPolicy("share", ctx => Fixed(ctx, Partition(ctx), "ShareLinksPerHour", 30, TimeSpan.FromHours(1)));
     o.AddPolicy("uploads", ctx => Fixed(ctx, Partition(ctx), "UploadsPerHour", 20, TimeSpan.FromHours(1)));
-    o.AddPolicy("reports", ctx => Fixed(ctx, Partition(ctx), "ReportsPerHour", 10, TimeSpan.FromHours(1)));
-    o.AddPolicy("messages", ctx => Fixed(ctx, Partition(ctx), "MessagesPerMinute", 30, TimeSpan.FromMinutes(1)));
     // تخمين رموز الدعوة: لكل حساب حد بالساعة على المعاينة والانضمام معاً
     o.AddPolicy("invite", ctx => Fixed(ctx, Partition(ctx), "KhatmaInvitesPerHour", 30, TimeSpan.FromHours(1)));
-    // قبول دعوة الشيخ (ADR-0025): محاولات قليلة لكل حساب، فتخمين رمز من 59 بت مستحيل عملياً
-    o.AddPolicy("provider-invite", ctx => Fixed(ctx, Partition(ctx), "ProviderInviteAttemptsPerHour", 10, TimeSpan.FromHours(1)));
     o.AddPolicy("public", ctx => Fixed(ctx, Ip(ctx), "PublicPerMinute", 120, TimeSpan.FromMinutes(1)));
     o.AddPolicy("media", ctx => Fixed(ctx, Ip(ctx), "MediaPerMinute", 240, TimeSpan.FromMinutes(1)));
 });
@@ -210,16 +198,11 @@ app.UseAuthorization();
 if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
 
-// «شيخ موثوق» (دليل الرقاة، الحجز، المحادثة، التوثيق، البلاغات) مغلق افتراضياً: لا رقاة ولا حجوزات في سند (ADR-0027).
-// المفتاح للاختبارات ولمن يعيد فتحه عمداً؛ بدونه لا تُسجَّل هذه النقاط أصلاً فلا تُوجد مساحة هجوم.
-var care = app.Configuration.GetValue("Features:CareDirectory", false);
 app.MapAuthEndpoints();
-app.MapAccountEndpoints(care);
-app.MapPublicEndpoints(care);
-if (care) app.MapBookingEndpoints();
-app.MapAdminEndpoints(care);
+app.MapAccountEndpoints();
+app.MapPublicEndpoints();
+app.MapAdminEndpoints();
 app.MapCompanionEndpoints();
-app.MapHub<ChatHub>("/hubs/chat");
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();

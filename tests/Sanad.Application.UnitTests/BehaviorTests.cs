@@ -7,8 +7,7 @@ using Sanad.Application.Common.Exceptions;
 using Sanad.Application.Common.Interfaces;
 using Sanad.Application.Common.Messaging;
 using Sanad.Application.Modules.Accounts;
-using Sanad.Application.Modules.Scheduling;
-using Sanad.Application.Modules.Verification;
+using Sanad.Application.Modules.Companion;
 using Sanad.Domain.Identity;
 
 namespace Sanad.Application.UnitTests;
@@ -30,7 +29,7 @@ public class AuthorizationBehaviorTests
     [Fact]
     public async Task Requests_require_authentication_by_default()
     {
-        var act = () => Run<GetMyBookingsQuery, IReadOnlyList<BookingSummaryDto>>(new GetMyBookingsQuery(), User(null));
+        var act = () => Run<GetMyKhatmasQuery, IReadOnlyList<KhatmaDto>>(new GetMyKhatmasQuery(), User(null));
         await act.Should().ThrowAsync<UnauthenticatedException>();
     }
 
@@ -44,7 +43,7 @@ public class AuthorizationBehaviorTests
     [Fact]
     public async Task Missing_role_is_forbidden()
     {
-        var act = () => Run<GetVerificationQueueQuery, IReadOnlyList<VerificationQueueItemDto>>(new GetVerificationQueueQuery(null),
+        var act = () => Run<GetPlanAuthorsQuery, IReadOnlyList<PlanAuthorAdminDto>>(new GetPlanAuthorsQuery(),
             User(Guid.NewGuid(), true, SanadRoles.Beneficiary));
         await act.Should().ThrowAsync<ForbiddenAccessException>();
     }
@@ -52,16 +51,16 @@ public class AuthorizationBehaviorTests
     [Fact]
     public async Task Staff_role_without_mfa_session_is_refused()
     {
-        var act = () => Run<GetVerificationQueueQuery, IReadOnlyList<VerificationQueueItemDto>>(new GetVerificationQueueQuery(null),
-            User(Guid.NewGuid(), false, SanadRoles.Coordinator));
+        var act = () => Run<GetPlanAuthorsQuery, IReadOnlyList<PlanAuthorAdminDto>>(new GetPlanAuthorsQuery(),
+            User(Guid.NewGuid(), false, SanadRoles.ContentManager));
         await act.Should().ThrowAsync<MfaRequiredException>();
     }
 
     [Fact]
     public async Task Staff_role_with_mfa_passes()
     {
-        var act = () => Run<GetVerificationQueueQuery, IReadOnlyList<VerificationQueueItemDto>>(new GetVerificationQueueQuery(null),
-            User(Guid.NewGuid(), true, SanadRoles.Coordinator));
+        var act = () => Run<GetPlanAuthorsQuery, IReadOnlyList<PlanAuthorAdminDto>>(new GetPlanAuthorsQuery(),
+            User(Guid.NewGuid(), true, SanadRoles.ContentManager));
         await act.Should().NotThrowAsync();
     }
 }
@@ -78,6 +77,10 @@ public class ValidationBehaviorTests
     }
 }
 
+// لا أمر حقيقي يستعمل مفتاح التكرار الآن (حُذف الحجز والبلاغات): نختبر الآلية بأمر اختباري
+public sealed record SampleResult(Guid Id);
+public sealed record SampleIdempotentCommand : ICommand<SampleResult>, IIdempotentCommand;
+
 public class IdempotencyBehaviorTests
 {
     [Fact]
@@ -89,13 +92,13 @@ public class IdempotencyBehaviorTests
         var userId = Guid.NewGuid();
         user.UserId.Returns(userId);
         var store = new InMemoryStore();
-        var sut = new IdempotencyBehavior<CreateBookingRequestCommand, BookingCreatedDto>(request, user, store);
-        var cmd = new CreateBookingRequestCommand(Guid.NewGuid(), Guid.NewGuid(), null, false);
+        var sut = new IdempotencyBehavior<SampleIdempotentCommand, SampleResult>(request, user, store);
+        var cmd = new SampleIdempotentCommand();
         var calls = 0;
-        Task<BookingCreatedDto> Next(CancellationToken _ = default)
+        Task<SampleResult> Next(CancellationToken _ = default)
         {
             calls++;
-            return Task.FromResult(new BookingCreatedDto(Guid.NewGuid(), "UnderReview", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+            return Task.FromResult(new SampleResult(Guid.NewGuid()));
         }
 
         var first = await sut.Handle(cmd, Next, CancellationToken.None);

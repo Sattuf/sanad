@@ -283,20 +283,13 @@ public sealed class AspNetIdentityService(
         await userManager.UpdateAsync(user);
     }
 
-    public async Task UpdatePrivacyPreferencesAsync(Guid userId, bool hideIdentityUntilBookingConfirmed,
+    public async Task UpdatePrivacyPreferencesAsync(Guid userId,
         int? quietHoursStartHourUtc, int? quietHoursEndHourUtc, CancellationToken ct)
     {
         var user = await userManager.FindByIdAsync(userId.ToString()) ?? throw new NotFoundException("المستخدم", userId);
-        user.HideIdentityUntilBookingConfirmed = hideIdentityUntilBookingConfirmed;
         user.QuietHoursStartHourUtc = quietHoursStartHourUtc;
         user.QuietHoursEndHourUtc = quietHoursEndHourUtc;
         await userManager.UpdateAsync(user);
-    }
-
-    public async Task<IReadOnlyDictionary<Guid, bool>> GetHideIdentityPreferencesAsync(IEnumerable<Guid> userIds, CancellationToken ct)
-    {
-        var ids = userIds.Distinct().ToList();
-        return await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.HideIdentityUntilBookingConfirmed, ct);
     }
 
     /// <summary>منح الأدوار — الآلية الرسمية الوحيدة. الأدوار الحساسة: 2FA إلزامي فوراً، وإبطال الجلسات القائمة.</summary>
@@ -435,7 +428,7 @@ public sealed class AspNetIdentityService(
 
     private static UserSummary ToSummary(ApplicationUser u, IReadOnlyList<string> roles) =>
         new(u.Id, u.Email, u.PhoneNumber, u.DisplayName, roles, u.TwoFactorEnabled, u.CreatedAtUtc, u.DeletedAtUtc is not null,
-            u.EmailConfirmed, u.HideIdentityUntilBookingConfirmed, u.QuietHoursStartHourUtc, u.QuietHoursEndHourUtc);
+            u.EmailConfirmed, u.QuietHoursStartHourUtc, u.QuietHoursEndHourUtc);
 
     private static RequestValidationException ToValidation(IdentityResult result, string field)
     {

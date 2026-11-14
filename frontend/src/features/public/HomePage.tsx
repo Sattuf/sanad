@@ -1,27 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { api } from "../../api/client";
-import type { Transparency } from "@sanad/shared/api/types";
 import { ProgressRing } from "../../components/companion";
 import { Card } from "../../components/ui";
 import { expandRef } from "../../content/library";
 import { MYTHS, VERDICT_META } from "@sanad/shared/content/companion/myths";
 import { programById } from "../../content/programs";
 import { arNum } from "../../lib/dates";
-import { DIRECTORY_VISIBLE } from "../../app/layout/doors";
 import { currentDay, useCompanion } from "../../stores/companion";
 
 /*
   التموضع (docs/growth/positioning.md): لا «تطبيق للمسحورين والمحسودين»،
   بل «تحصين ذاتي، ووعي فكري، وسكينة نفسية» — رسالة قوة واستغناء تخاطب الأصحاء قبل المتعبين.
 */
-
-const tracks = [
-  { key: "WaqfFree", title: "وقفي مجاني", text: "جهات وقفية وخيرية تقدّم خدماتها بلا مقابل." },
-  { key: "DawahGuidance", title: "دعوي وإرشادي", text: "مشايخ ورقاة مجازون، بتوثيق إجازاتهم وتزكياتهم." },
-  { key: "IndependentConsultant", title: "مستشار مستقل", text: "مستشارون مستقلون بتوثيق إداري ساري." },
-];
 
 const pillars = [
   { to: "/programs", title: "برامج التزام واضحة", text: "٧ أو ١٠ أو ١٤ أو ٢١ يوماً بمهام يومية صغيرة: ماذا تقرأ ومتى وكم مرة — مع مصدر كل ذكر.", bg: "var(--bg-deep)", icon: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z" },
@@ -73,7 +63,6 @@ function TodayMock() {
 }
 
 export function HomePage() {
-  const stats = useQuery({ queryKey: ["transparency"], queryFn: () => api.get<Transparency>("/api/v1/directory/transparency", { auth: false }) });
   const { activeProgramId, startedOn } = useCompanion();
   const active = programById(activeProgramId);
   const teaser = ["himalayan-salt", "law-of-attraction", "amulets"].map((id) => MYTHS.find((m) => m.id === id)!);
@@ -163,28 +152,6 @@ export function HomePage() {
         <Link to="/awareness" className="mt-5 inline-block font-semibold text-primary">اسأل الميزان عن أي ممارسة ←</Link>
       </section>
 
-      {DIRECTORY_VISIBLE && (
-      <section className="grid items-center gap-8 md:grid-cols-2">
-        <div>
-          <h2 className="text-3xl font-bold">مشايخ وجهات موثّقون</h2>
-          <p className="mt-3 leading-8 text-muted">
-            رقاة مجازون وجهات وقفية ودعوية، بتوثيق إداري لإجازاتهم وتزكياتهم. الرقية دعاء وسبب، والشفاء بيد الله وحده.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {tracks.map((t) => (
-            <Link key={t.key} to={`/directory?track=${t.key}`} className="group">
-              <Card className="h-full transition-colors group-hover:border-primary">
-                <h3 className="font-bold">{t.title}</h3>
-                <p className="mt-1 text-sm text-muted">{t.text}</p>
-              </Card>
-            </Link>
-          ))}
-          <p className="text-xs text-muted sm:col-span-2">دليل موثّق إدارياً — المسارات متكافئة، وأنت تختار.</p>
-        </div>
-      </section>
-      )}
-
       <section className="grid gap-4 md:grid-cols-2">
         <Card>
           <h3 className="font-bold">خاص تماماً</h3>
@@ -197,27 +164,11 @@ export function HomePage() {
         </Card>
       </section>
 
-      {stats.data && (
-        <section aria-label="أرقام التوثيق" className="grid grid-cols-2 gap-4">
-          <Stat label="مشايخ ورقاة منشورون" value={stats.data.publishedProviders} />
-          <Stat label="جهات منشورة" value={stats.data.publishedOrganizations} />
-        </section>
-      )}
-
       <section className="rounded-3xl bg-dawn px-6 py-12 text-center">
         <h2 className="text-3xl font-bold">ابدأ اليوم. عشر دقائق تكفي.</h2>
         <p className="mx-auto mt-2 max-w-lg text-muted">تعلّم كيف تحمي نفسك وعقلك وأسرتك بنفسك — دون الحاجة لأحد.</p>
         <Link to="/programs" className="mt-6 inline-block rounded-2xl bg-primary px-7 py-3.5 font-semibold text-primary-contrast shadow-md">اختر برنامجك</Link>
       </section>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-2xl border border-border bg-surface p-5">
-      <p className="num text-3xl font-bold text-primary">{value}</p>
-      <p className="mt-1 text-sm text-muted">{label}</p>
     </div>
   );
 }

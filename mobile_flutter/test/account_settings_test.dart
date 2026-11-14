@@ -15,7 +15,6 @@ FakeServer accountServer() => signedInServer()
     'emailConfirmed': true,
     'roles': ['Beneficiary'],
     'activeConsents': ['TermsOfService', 'PrivacyPolicy'],
-    'hideIdentityUntilBookingConfirmed': false,
     'quietHoursStartHourUtc': null,
     'quietHoursEndHourUtc': null,
   })
@@ -66,7 +65,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('save-privacy')));
     await tester.pumpAndSettle();
     expect(jsonDecode(server.calls('PATCH /api/v1/me/privacy-preferences').single.data as String), {
-      'hideIdentityUntilBookingConfirmed': false,
       'quietHoursStartHourUtc': 22,
       'quietHoursEndHourUtc': 7,
     });

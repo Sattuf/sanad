@@ -37,7 +37,6 @@ class MyProfile {
     this.phoneNumber,
     this.roles = const [],
     this.activeConsents = const [],
-    this.hideIdentityUntilBookingConfirmed = false,
     this.quietHoursStartHourUtc,
     this.quietHoursEndHourUtc,
   });
@@ -50,7 +49,6 @@ class MyProfile {
         phoneNumber: j['phoneNumber'] as String?,
         roles: ((j['roles'] as List?) ?? const []).cast<String>(),
         activeConsents: ((j['activeConsents'] as List?) ?? const []).cast<String>(),
-        hideIdentityUntilBookingConfirmed: j['hideIdentityUntilBookingConfirmed'] as bool? ?? false,
         quietHoursStartHourUtc: (j['quietHoursStartHourUtc'] as num?)?.toInt(),
         quietHoursEndHourUtc: (j['quietHoursEndHourUtc'] as num?)?.toInt(),
       );
@@ -62,7 +60,6 @@ class MyProfile {
   final String? phoneNumber;
   final List<String> roles;
   final List<String> activeConsents;
-  final bool hideIdentityUntilBookingConfirmed;
   final int? quietHoursStartHourUtc;
   final int? quietHoursEndHourUtc;
 

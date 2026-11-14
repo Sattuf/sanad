@@ -1,7 +1,7 @@
 # سند (Sanad)
 
-رفيق يومي للسكينة والتحصين، ودليل جهات ومستشارين **موثّق إدارياً**، مجاني بالكامل: برامج أذكار وآيات بمصادرها، رقية مكتوبة ومسموعة، مذكّرة مشفّرة على الجهاز، حجز وتواصل إداري، إحالة آمنة، ومكتبة صوتية.
-سند **لا تشخّص ولا تعالج ولا تعد بنتيجة**. هي طبقة توثيق ووساطة وحجز وإحالة، ورفيق للذكر والطمأنينة.
+رفيق يومي للسكينة والتحصين، مجاني بالكامل: برامج أذكار وآيات بمصادرها، رقية مكتوبة ومسموعة، مذكّرة مشفّرة على الجهاز، ختمة فردية وجماعية، ومكتبة صوتية. لا رقاة ولا حجوزات ولا محادثات (ADR-0027).
+سند **لا تشخّص ولا تعالج ولا تعد بنتيجة**؛ هي رفيق للذكر والطمأنينة.
 
 > نطاق أكاديمي/MVP ببيانات اصطناعية. لا إطلاق فعلي قبل اجتياز بوابات `references/08-testing-deployment-roadmap.md` §8.5.
 
@@ -67,7 +67,7 @@
 |---|---|---|
 | `src/Sanad.Domain` | الكيانات والقواعد، بلا أي اعتماد خارجي | [ADR-0001](docs/adr/0001-architecture-and-adr-process.md) |
 | `src/Sanad.Application` | أوامر/استعلامات MediatR + Pipeline (تحقق، صلاحيات، Idempotency، تدقيق، إحالة عاجلة) | `references/03` |
-| `src/Sanad.Infrastructure` | EF Core (PostgreSQL/SQLite)، Identity + JWT + 2FA، تشفير AES-GCM، Outbox، SignalR، تخزين | `references/04` |
+| `src/Sanad.Infrastructure` | EF Core (PostgreSQL/SQLite)، Identity + JWT + 2FA، تشفير AES-GCM، Outbox، تخزين | `references/04` |
 | `src/Sanad.Api` | Minimal APIs، Policies، Middleware أمني، OpenAPI | `references/05` |
 | `tests/` | Domain / Application / Api.IntegrationTests | [الاختبارات](#الاختبارات) |
 | `frontend/` | الويب: React 18 + TypeScript + Vite + Tailwind، عربي RTL، Framer Motion | [ADR-0014](docs/adr/0014-frontend-client-and-session.md)، [ADR-0022](docs/adr/0022-local-first-daily-companion.md) |
@@ -99,13 +99,13 @@ cd mobile_flutter; flutter pub get; flutter run --dart-define=SANAD_API_BASE=htt
 cd ruqyah-app; copy .env.example .env.local; npm install; npm run dev
 ```
 
-ميزات رفيق السكينة في الويب والجوال تعمل **بلا خادم**؛ الخادم لازم للحساب والحجز والمكتبة والتلاوات.
+ميزات رفيق السكينة في الويب والجوال تعمل **بلا خادم**؛ الخادم لازم للحساب والمكتبة والتلاوات والختمة الجماعية.
 
 ### الدخول
 
 - **المستفيد:** Google على الويب والجوال، وSign in with Apple على iOS. لا بريد ولا هاتف (ADR-0023).
 - **حسابات العرض** (تُنشأ تلقائياً في Development، كلمة المرور `Demo-Pass-123`): من `/staff/login` — ورابطه ظاهر في صفحة الدخول في بيئة التطوير فقط.
-  `beneficiary@sanad.local` (مستفيد)، `sheikh@sanad.local` (راقٍ شرعي).
+  `beneficiary@sanad.local` (مستفيد).
 - **المدير الأول:** `admin@sanad.local` بكلمة المرور المؤقتة من الخطوة 1، من `/staff/login`. عند أول دخول يُفرض تغيير كلمة المرور وإعداد تطبيق مصادقة (2FA). بعدها يمنح المدير أدوار المنسق ومدير المحتوى من «الإدارة ← الأدوار».
 
 رمز OTP للهاتف في التطوير يُطبع في سجل الـ API. لا يوجد مزود SMS حقيقي، وذلك مقصود (ADR-0011).
@@ -131,7 +131,7 @@ npx playwright test                                  # E2E (Chrome وFirefox وW
 
 - `Database:Provider=Postgres`. الهجرات: `dotnet tool run dotnet-ef database update -p src/Sanad.Infrastructure -s src/Sanad.Api`.
 - الأسرار عبر Key Vault (`KeyVault:Uri`). **الإقلاع يُرفض** إن غاب مفتاح التشفير أو مفتاح JWT أو تطابقا، أو إن عُطّل CAPTCHA، أو استُخدم SQLite (`StartupGuards`).
-- **Redis وتخزين S3 إلزاميان في الإنتاج** (Cache، إبطال الرموز، Backplane لـ SignalR؛ والملفات مشتركة بين النسخ والصوت عبر CDN)،
+- **Redis وتخزين S3 إلزاميان في الإنتاج** (Cache، إبطال الرموز؛ والملفات مشتركة بين النسخ والصوت عبر CDN)،
   إلا لنشر بنسخة واحدة مع `Deployment:SingleInstance=true`. المهام الخلفية تعمل على نسخة واحدة بقفل PostgreSQL — راجع ADR-0020.
 - **خلف وسيط عكسي:** `ReverseProxy:Enabled=true` مع عناوينه في `ReverseProxy:KnownProxies` أو شبكته في `ReverseProxy:KnownNetworks`؛
   الإقلاع يُرفض إن فُعّل بلا وسيط معلن، فعنوان العميل هو مفتاح حدود الدخول وOTP ([ADR-0026](docs/adr/0026-pre-release-authorization-hardening.md)).

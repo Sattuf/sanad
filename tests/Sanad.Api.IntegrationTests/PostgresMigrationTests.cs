@@ -79,6 +79,6 @@ public sealed class PostgresMigrationTests
         await db.Database.MigrateAsync();
 
         (await db.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
-        (await db.ProviderProfiles.CountAsync()).Should().Be(0);
+        // لا جداول رقاة بعد حذف «شيخ موثوق» (ADR-0027)
     }
 }

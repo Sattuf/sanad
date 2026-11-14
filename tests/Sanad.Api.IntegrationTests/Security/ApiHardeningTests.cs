@@ -115,19 +115,6 @@ public sealed partial class ApiHardeningTests(MatrixFixture fx) : IClassFixture<
 
     // ── SignalR ─────────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task Chat_hub_needs_a_token_and_the_query_string_token_works_only_for_hubs()
-    {
-        var session = await fx.Api.RegisterBeneficiaryAsync();
-        var anon = fx.Api.Client();
-        (await anon.PostAsync("/hubs/chat/negotiate?negotiateVersion=1", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await anon.PostAsync($"/hubs/chat/negotiate?negotiateVersion=1&access_token={session.AccessToken}", null)).StatusCode
-            .Should().Be(HttpStatusCode.OK);
-
-        // رمز في الرابط يتسرب في السجلات والسجل؛ مقبول للـ WebSocket فقط، لا لبقية الـ API
-        (await anon.GetAsync($"/api/v1/me?access_token={session.AccessToken}")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
     // ── الترويسات وCORS ─────────────────────────────────────────────────
 
     [Theory]
@@ -135,7 +122,7 @@ public sealed partial class ApiHardeningTests(MatrixFixture fx) : IClassFixture<
     [InlineData("/api/v1/me")]
     [InlineData("/api/v1/no-such-route")]
     // خطأ يمر بمعالج الاستثناءات (404 من الطلب نفسه): المعالج يمسح الاستجابة، ويجب ألا تضيع الرؤوس معها
-    [InlineData("/api/v1/providers/00000000-0000-0000-0000-000000000001")]
+    [InlineData("/api/v1/public/shared/AbCdEfGh12")]
     public async Task Every_api_response_carries_the_security_headers(string path)
     {
         var res = await fx.Api.Client().GetAsync(path);
@@ -154,7 +141,7 @@ public sealed partial class ApiHardeningTests(MatrixFixture fx) : IClassFixture<
     [Fact]
     public async Task An_error_response_returns_the_callers_correlation_id()
     {
-        using var req = new HttpRequestMessage(HttpMethod.Get, "/api/v1/providers/00000000-0000-0000-0000-000000000001");
+        using var req = new HttpRequestMessage(HttpMethod.Get, "/api/v1/public/shared/AbCdEfGh12");
         req.Headers.Add("X-Correlation-Id", "support-ticket-42");
         var res = await fx.Api.Client().SendAsync(req);
 
@@ -204,31 +191,6 @@ public sealed partial class ApiHardeningTests(MatrixFixture fx) : IClassFixture<
         return form;
     }
 
-    [Theory]
-    [InlineData("<html><script>alert(1)</script></html>", "doc.pdf", "application/pdf")]
-    [InlineData("<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"alert(1)\"/>", "doc.png", "image/png")]
-    [InlineData("MZ\u0090\0\u0003\0\0\0", "doc.jpg", "image/jpeg")]
-    public async Task Verification_documents_are_judged_by_their_bytes_not_their_name(string body, string name, string type)
-    {
-        var client = fx.Api.Client(await fx.Api.RegisterBeneficiaryAsync());
-        var res = await client.PostAsync("/api/v1/me/documents", File(Encoding.UTF8.GetBytes(body), name, type));
-        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
-    [Fact]
-    public async Task A_real_pdf_is_accepted_and_an_oversized_one_is_refused()
-    {
-        var client = fx.Api.Client(await fx.Api.RegisterBeneficiaryAsync());
-        var pdf = Encoding.ASCII.GetBytes("%PDF-1.7\n%âãÏÓ\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
-        (await client.PostAsync("/api/v1/me/documents", File(pdf, "doc.pdf", "application/pdf"))).StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var big = new byte[13 * 1024 * 1024];
-        "%PDF-1.7\n"u8.CopyTo(big);
-        var res = await client.PostAsync("/api/v1/me/documents", File(big, "big.pdf", "application/pdf"));
-        res.IsSuccessStatusCode.Should().BeFalse();
-        ((int)res.StatusCode).Should().BeOneOf(400, 413);
-    }
-
     // ── حقن SQL ─────────────────────────────────────────────────────────
 
     [GeneratedRegex(@"\b(FromSqlRaw|ExecuteSqlRaw|FromSqlInterpolated|ExecuteSqlInterpolated|SqlQueryRaw|ExecuteSql|SqlQuery)\b|\.CommandText\b")]
@@ -246,23 +208,6 @@ public sealed partial class ApiHardeningTests(MatrixFixture fx) : IClassFixture<
             .Where(f => RawSql().IsMatch(System.IO.File.ReadAllText(f)))
             .ToList();
         offenders.Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData("' OR '1'='1")]
-    [InlineData("'; DROP TABLE \"AspNetUsers\"; --")]
-    [InlineData("%")]
-    [InlineData("_")]
-    [InlineData("\\")]
-    public async Task Search_and_filters_treat_injection_payloads_as_plain_text(string payload)
-    {
-        await fx.Api.PublishedPractitionerAsync();
-        var all = (await Ok(await fx.Api.Client().GetAsync("/api/v1/directory")))["total"]!.GetValue<int>();
-        all.Should().BeGreaterThan(0, "control: there are rows a leaked wildcard or OR 1=1 would return");
-
-        var body = await Ok(await fx.Api.Client().GetAsync($"/api/v1/directory?q={Uri.EscapeDataString(payload)}&city={Uri.EscapeDataString(payload)}"));
-        body["total"]!.GetValue<int>().Should().Be(0, "an injection or wildcard must not match every row");
-        (await Ok(await fx.Api.Client().GetAsync("/api/v1/directory")))["total"]!.GetValue<int>().Should().Be(all, "the tables are intact");
     }
 
     // ── لا تفاصيل داخلية في الأخطاء ─────────────────────────────────────

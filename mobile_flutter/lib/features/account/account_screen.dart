@@ -300,7 +300,7 @@ class _PrivacyPreferencesState extends ConsumerState<_PrivacyPreferences> {
           .read(apiProvider)
           .patch<Object?>(
             '/api/v1/me/privacy-preferences',
-            body: {'hideIdentityUntilBookingConfirmed': widget.me.hideIdentityUntilBookingConfirmed, 'quietHoursStartHourUtc': start, 'quietHoursEndHourUtc': end},
+            body: {'quietHoursStartHourUtc': start, 'quietHoursEndHourUtc': end},
           );
       ref.invalidate(meProvider);
       if (mounted) setState(() => message = (ok: true, text: 'تم حفظ تفضيلات الخصوصية.'));

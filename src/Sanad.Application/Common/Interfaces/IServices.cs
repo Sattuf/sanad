@@ -81,12 +81,6 @@ public interface INotificationDispatcher
     Task DispatchAsync(NotificationMessage message, CancellationToken ct);
 }
 
-/// <summary>بث لحظي لمستخدم محدد (SignalR). الحمولة معرّفات فقط.</summary>
-public interface IRealtimePublisher
-{
-    Task PublishToUserAsync(Guid userId, string eventName, object payload, CancellationToken ct);
-}
-
 public interface IAuditLogger
 {
     Task LogAsync(string action, string entityType, Guid? entityId, object? metadata = null, bool succeeded = true, CancellationToken ct = default);

@@ -1,11 +1,7 @@
 using MediatR;
 using Sanad.Application.Common.Interfaces;
-using Sanad.Application.Modules.Directory;
 using Sanad.Application.Modules.Ruqyah;
 using Sanad.Application.Modules.RuqyahLibrary;
-using Sanad.Application.Modules.Safety;
-using Sanad.Application.Modules.Scheduling;
-using Sanad.Domain.Directory;
 using Sanad.Domain.Identity;
 using Sanad.Infrastructure.Storage;
 
@@ -17,37 +13,8 @@ public static class PublicEndpoints
     /// <summary>صلاحية رابط الصوت الموقّع حين لا يوجد CDN — تكفي لسورة طويلة مع الإيقاف والاستئناف.</summary>
     private static readonly TimeSpan MediaLinkTtl = TimeSpan.FromHours(6);
 
-    public static IEndpointRouteBuilder MapPublicEndpoints(this IEndpointRouteBuilder app, bool care)
+    public static IEndpointRouteBuilder MapPublicEndpoints(this IEndpointRouteBuilder app)
     {
-        // دليل الرقاة وجداول مواعيدهم: «شيخ موثوق» مغلق (ADR-0027)
-        if (care)
-        {
-            var dir = app.MapGroup("/api/v1").WithTags("Directory");
-
-            dir.MapGet("/directory", async (string? q, OrganizationTrack? track, PractitionerType? practitionerType, ServiceDeliveryMode? deliveryMode,
-                    string? language, string? city, int? page, int? pageSize, ProviderGender? gender, ISender s) =>
-                Results.Ok(await s.Send(new SearchDirectoryQuery(q, track, practitionerType, deliveryMode, language, city, page, pageSize, gender))))
-                .AllowAnonymous().RequireRateLimiting("public");
-            dir.MapGet("/directory/cities", async (ISender s) => Results.Ok(await s.Send(new GetDirectoryCitiesQuery())))
-                .AllowAnonymous().RequireRateLimiting("public");
-            // القائمة الثابتة كاملة بإحداثيات تقريبية — لـ«مدينتي» واختيار المختص مدينته (ADR-0025)
-            dir.MapGet("/cities", async (ISender s) => Results.Ok(await s.Send(new GetCitiesQuery())))
-                .AllowAnonymous().RequireRateLimiting("public");
-            dir.MapGet("/directory/transparency", async (ISender s) => Results.Ok(await s.Send(new GetVerificationTransparencyQuery())))
-                .AllowAnonymous().RequireRateLimiting("public");
-            dir.MapGet("/providers/compare", async (string ids, ISender s) =>
-            {
-                var parsed = ids.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty).ToList();
-                return Results.Ok(await s.Send(new CompareProvidersQuery(parsed)));
-            }).AllowAnonymous().RequireRateLimiting("public");
-            dir.MapGet("/providers/{id:guid}", async (Guid id, ISender s) => Results.Ok(await s.Send(new GetProviderByIdQuery(id))))
-                .AllowAnonymous().RequireRateLimiting("public");
-            dir.MapGet("/organizations/{id:guid}", async (Guid id, ISender s) => Results.Ok(await s.Send(new GetOrganizationByIdQuery(id))))
-                .AllowAnonymous().RequireRateLimiting("public");
-            dir.MapGet("/providers/{id:guid}/availability", async (Guid id, DateTimeOffset? from, DateTimeOffset? to, ISender s) =>
-                Results.Ok(await s.Send(new GetProviderAvailabilityQuery(id, from, to)))).RequireAuthorization();
-        }
-
         // ── مكتبة الرقية: قائمة المنشور عامة (باب «استمع» بلا حساب، والبث عام أصلاً)؛ رابط المشاركة مصادَق ──
         var lib = app.MapGroup("/api/v1/library").WithTags("RuqyahLibrary").RequireAuthorization();
         lib.MapGet("", async (Domain.RuqyahLibrary.AudioTrackCategory? category, string? q, ISender s) =>

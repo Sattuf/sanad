@@ -111,7 +111,6 @@ flutter test integration_test -d emulator-5554 --dart-define=SANAD_API_BASE=http
 - **التطبيق لا يُفتح والاختبار ينتظر بلا نهاية** (وفي `adb logcat`: `START ... DefaultLauncher ... result code=-92`): بقي الوضع المتحفّظ
   مفعّلاً من تجربة يدوية، فأيقونة التطبيق الأساسية معطّلة. أعِدها:
   `adb root; adb shell pm enable app.sanad/app.sanad.DefaultLauncher; adb shell pm disable app.sanad/app.sanad.NotesLauncher; adb unroot`.
-- بيانات العرض تحتاج موعداً متاحاً للشيخ (رحلة الحجز)؛ كل تشغيل يحجز واحداً.
 
 ## الخطوط
 IBM Plex Sans Arabic وAmiri وAmiri Quran في `assets/fonts` برخصة SIL OFL 1.1 (نصوصها مع الملفات).

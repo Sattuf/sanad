@@ -31,7 +31,7 @@ const { JOURNAL_METRICS, STABLE_DELTA, TREND_DAYS, TREND_MIN_ENTRIES } = await i
 const { ONBOARDING } = await import(src("content/companion/onboarding.ts"));
 const { ASSISTANT, ASSISTANT_TOPICS } = await import(src("content/companion/assistant.ts"));
 const { ar } = await import(src("i18n/ar.ts"));
-const { ACCESS_LOG_ACTION_LABELS, ACCESS_LOG_ROLE_LABELS, DELETE_CONFIRMATION } = await import(src("api/account.ts"));
+const { DELETE_CONFIRMATION } = await import(src("api/account.ts"));
 const { GROUP_ORDER, HERO_VERSES, collections, groups, guides, suggestedWird } = await import(src("content/ruqyah.ts"));
 const { MAX_COUNT, slotForHour, slots } = await import(src("content/wird.ts"));
 const { RECITERS } = await import(src("content/recitation.ts"));
@@ -81,7 +81,7 @@ const files = {
   "strings.json": {
     $generated: GENERATED,
     ar,
-    account: { accessLogActions: ACCESS_LOG_ACTION_LABELS, accessLogRoles: ACCESS_LOG_ROLE_LABELS, deleteConfirmation: DELETE_CONFIRMATION },
+    account: { deleteConfirmation: DELETE_CONFIRMATION },
   },
 };
 

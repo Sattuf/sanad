@@ -42,8 +42,6 @@ public sealed class SanadApiFactory(Action<IServiceCollection>? configureService
             ["Storage:UrlSigningKeyBase64"] = Key(32),
             ["Storage:RootPath"] = _storagePath,
             ["Captcha:Enabled"] = "false",
-            // «شيخ موثوق» مغلق افتراضياً في الإنتاج؛ الاختبارات القائمة تغطيه فتفتحه، وCareDirectoryClosedTests تغطي المغلق
-            ["Features:CareDirectory"] = "true",
             ["Outbox:Enabled"] = "false",
             ["WebPush:SchedulerEnabled"] = "false",
             ["Bootstrap:AdminEmail"] = AdminEmail,

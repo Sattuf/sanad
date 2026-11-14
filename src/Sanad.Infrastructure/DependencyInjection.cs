@@ -20,7 +20,6 @@ using Sanad.Infrastructure.Library;
 using Sanad.Infrastructure.Notifications;
 using Sanad.Infrastructure.Persistence;
 using Sanad.Infrastructure.Persistence.Outbox;
-using Sanad.Infrastructure.Realtime;
 using Sanad.Infrastructure.Safety;
 using Sanad.Infrastructure.Services;
 using Sanad.Infrastructure.Storage;
@@ -138,15 +137,11 @@ public static class DependencyInjection
         services.AddSingleton<ILibraryCatalog, TrustedLibraryCatalog>();
         services.AddSingleton<IYouTubeVideoVerifier, YouTubeVideoVerifier>();
 
-        // ── الوقت الفعلي والإشعارات ──
-        var signalR = services.AddSignalR();
-        if (!string.IsNullOrWhiteSpace(redis)) signalR.AddStackExchangeRedis(redis);
-        services.AddSingleton<IRealtimePublisher, SignalRRealtimePublisher>();
+        // ── الإشعارات ──
         services.AddFeatureManagement();
         services.AddScoped<INotificationDispatcher, CompositeNotificationDispatcher>();
         services.AddSingleton<IFcmSender, FirebaseFcmSender>();
         services.AddScoped<IExternalNotificationChannel, FcmNotificationChannel>();
-        services.AddScoped<IExternalNotificationChannel, WhatsAppNotificationChannel>();
 
         // ── تذكير الأذكار عبر Web Push (VAPID) ──
         services.Configure<WebPushOptions>(config.GetSection(WebPushOptions.Section));
@@ -164,8 +159,6 @@ public static class DependencyInjection
         services.AddHostedService<DevDataSeeder>(); // Development + DevSeed:Enabled فقط
         services.AddSingleton<OutboxProcessor>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxProcessor>());
-        services.AddSingleton<VerificationExpiryCheckJob>();
-        services.AddHostedService(sp => sp.GetRequiredService<VerificationExpiryCheckJob>());
         services.AddSingleton<AdhkarReminderJob>();
         services.AddHostedService(sp => sp.GetRequiredService<AdhkarReminderJob>());
         services.AddSingleton<StarterAudioPackRunner>();

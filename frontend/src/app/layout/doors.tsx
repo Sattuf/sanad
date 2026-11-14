@@ -1,26 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { findGuide } from "@sanad/shared/content/ruqyah";
-import { useMe } from "../../api/hooks";
 import { cx } from "../../lib/cx";
 import { useLabel } from "../../stores/discreet";
 
 /*
-  أبواب سند كتطبيق Flutter (تصميم v2): اليوم، الرقية، استمع — و«شيخ موثوق» حين يظهر الدليل (DIRECTORY_VISIBLE).
+  أبواب سند كتطبيق Flutter (تصميم v2): اليوم، الرقية، استمع.
   كل صفحة تنتمي لباب واحد، وصفحات الباب تظهر تبويبات تحته. السكينة ليست باباً: تُفتح من «حين تحتاج» في «اليوم» كالتطبيق،
   والوعي والخطط وجلسة الرقية داخل باب «الرقية». المسارات نفسها لم تتغيّر، فالروابط القديمة والإشعارات تعمل كما هي.
 */
 
-export type DoorId = "today" | "ruqyah" | "listen" | "directory";
-
-/**
-  «شيخ موثوق» (الدليل والحجز) مخفيّ مؤقتاً من الواجهة: لا باب في الترويسة ولا روابط إليه — نظير directoryVisible في Flutter.
-  مساراته باقية فتعمل الروابط القديمة، وإعادته بتغيير هذه القيمة.
-*/
-export const DIRECTORY_VISIBLE = false;
-
-/** هل يُعرض رابط إلى هذا المسار؟ روابط الدليل لا تظهر ما دام مخفياً. */
-export const linkVisible = (to: string) => DIRECTORY_VISIBLE || !/^\/directory(?:[/?#]|$)/.test(to);
+export type DoorId = "today" | "ruqyah" | "listen";
 
 interface DoorTab {
   to: string;
@@ -29,7 +19,6 @@ interface DoorTab {
   discreet?: string;
   /** بدايات المسارات التي تنتمي لهذا التبويب */
   prefixes: string[];
-  auth?: boolean;
 }
 
 const DOOR_TABS: Record<DoorId, DoorTab[]> = {
@@ -39,17 +28,12 @@ const DOOR_TABS: Record<DoorId, DoorTab[]> = {
   ruqyah: [{ to: "/ruqyah", label: "الرقية", prefixes: ["/ruqyah", "/self-ruqyah", "/programs", "/awareness"] }],
   // «المفضلة» شريحة في «استمع» بجانب الأقسام
   listen: [{ to: "/library", label: "استمع", prefixes: ["/library", "/favorites"] }],
-  directory: [
-    { to: "/directory", label: "الدليل", prefixes: ["/directory", "/providers", "/organizations", "/book/", "/about-verification"] },
-    { to: "/bookings", label: "حجوزاتي", prefixes: ["/bookings", "/conversations"], auth: true },
-    { to: "/recommendations", label: "توصياتي", prefixes: ["/recommendations"], auth: true },
-  ],
 };
 
-const ALL_DOORS: DoorId[] = ["today", "ruqyah", "listen", "directory"];
+const ALL_DOORS: DoorId[] = ["today", "ruqyah", "listen"];
 
-/** أبواب الترويسة بترتيبها. صفحات الدليل تبقى منسوبة لبابها وإن لم يظهر. */
-export const DOOR_ORDER = ALL_DOORS.filter((d) => d !== "directory" || DIRECTORY_VISIBLE);
+/** أبواب الترويسة بترتيبها. */
+export const DOOR_ORDER = ALL_DOORS;
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`);
 
@@ -83,12 +67,11 @@ export function doorHome(d: DoorId) {
 /** تبويبات الباب الحالي تحت الترويسة — لا تظهر إن لم يكن للباب إلا تبويب واحد ظاهر. */
 export function DoorTabs() {
   const { pathname } = useLocation();
-  const { data: me } = useMe();
   const label = useLabel();
   const doorLabel = useDoorLabel();
   const door = doorOf(pathname);
   if (!door) return null;
-  const tabs = DOOR_TABS[door].filter((t) => !t.auth || me);
+  const tabs = DOOR_TABS[door];
   if (tabs.length < 2) return null;
   // أدلة «توعية وتحذير» على مسار /ruqyah/guide لكنها تحت تبويب «الوعي»
   const guide = pathname.match(/^\/ruqyah\/guide\/([^/]+)/);

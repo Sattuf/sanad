@@ -26,6 +26,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { data } = useMe();
   if (!data) return <Loading />;
-  if (!roles.some((r) => data.roles.includes(r))) return <Navigate to="/dashboard" replace />;
+  if (!roles.some((r) => data.roles.includes(r))) return <Navigate to="/today" replace />;
   return <>{children}</>;
 }

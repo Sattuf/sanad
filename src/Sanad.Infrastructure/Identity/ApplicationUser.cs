@@ -12,10 +12,6 @@ public sealed class ApplicationUser : IdentityUser<Guid>
     /// <summary>متى أكّد المستخدم تطبيق المصادقة برمز صحيح. مفتاح مولَّد بلا تأكيد لا يُعتدّ به.</summary>
     public DateTimeOffset? AuthenticatorConfirmedAtUtc { get; set; }
 
-    /// <summary>إخفاء اسمي الظاهر عن المختص حتى يقبل طلب الحجز (حالة Accepted فما بعدها).</summary>
-    public bool HideIdentityUntilBookingConfirmed { get; set; }
-
-    /// <summary>ساعات هدوء (بتوقيت UTC، 0–23) لا تُرسَل خلالها إشعارات غير عاجلة عبر القنوات الخارجية. كلاهما أو لا شيء.</summary>
     public int? QuietHoursStartHourUtc { get; set; }
     public int? QuietHoursEndHourUtc { get; set; }
 }

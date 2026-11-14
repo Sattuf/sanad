@@ -29,7 +29,7 @@ public static class StartupGuards
             if (config.GetValue("Otp:DevelopmentLogCodes", false)) problems.Add("Otp:DevelopmentLogCodes مسموح في التطوير فقط.");
             if (string.IsNullOrWhiteSpace(config["Otp:HmacKeyBase64"])) problems.Add("Otp:HmacKeyBase64 غير مُعدّ.");
             if (string.IsNullOrWhiteSpace(config["Storage:UrlSigningKeyBase64"])) problems.Add("Storage:UrlSigningKeyBase64 غير مُعدّ.");
-            // التوسّع الأفقي (ADR-0020): أكثر من نسخة تحتاج Redis (Cache، Backplane لـ SignalR، إبطال الرموز، رموز الدخول
+            // التوسّع الأفقي (ADR-0020): أكثر من نسخة تحتاج Redis (Cache، إبطال الرموز، رموز الدخول
             // المؤقتة) وتخزين كائنات مشتركاً. الاستثناء الوحيد نشر بنسخة واحدة يُعلَن صراحةً.
             if (!config.GetValue("Deployment:SingleInstance", false))
             {
