@@ -60,11 +60,15 @@ jobs:
       - name: Scan
         run: |
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8000/login/ && break; sleep 5; done
-          api() { curl -sf -H "Authorization: $MOBSF_KEY" "http://localhost:8000/api/v1/$@"; }
+          # بمهلة: فحص علّق مرة حتى أنهت مهلة الوظيفة التشغيل كله بلا سجل يُقرأ
+          api() { curl -sf --max-time 900 -H "Authorization: $MOBSF_KEY" "http://localhost:8000/api/v1/$@"; }
           hash=$(api upload -F file=@mobile_flutter/build/app/outputs/flutter-apk/app-release.apk | python3 -c 'import json,sys; print(json.load(sys.stdin)["hash"])')
           api scan -d "hash=$hash" > /dev/null
           api report_json -d "hash=$hash" > mobsf-report.json
           api scorecard -d "hash=$hash" > mobsf-scorecard.json
+      - name: MobSF log
+        if: failure()
+        run: docker logs --tail 120 mobsf
       - name: Findings
         run: python3 .mobsf/check.py mobsf-scorecard.json .mobsf/accepted.json mobsf-report.json mobile_flutter/build/app/outputs/mapping/release/mapping.txt
       - if: always()
