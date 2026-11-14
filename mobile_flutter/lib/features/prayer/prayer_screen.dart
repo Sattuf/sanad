@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../content/arabic.dart';
 import '../../core/format.dart';
@@ -40,6 +41,12 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
 
   Future<void> _toggle(Prayer p, bool on) async {
     final ok = await ref.read(prayerSettingsProvider.notifier).setAlarm(p, on);
+    if (!mounted || ok) return;
+    setState(() => message = (text: 'لم يُسمح بالإشعارات — فعّلها لسند من إعدادات الجهاز.', ok: false));
+  }
+
+  Future<void> _toggleAdhkar(bool on) async {
+    final ok = await ref.read(prayerSettingsProvider.notifier).setAfterAdhkar(on);
     if (!mounted || ok) return;
     setState(() => message = (text: 'لم يُسمح بالإشعارات — فعّلها لسند من إعدادات الجهاز.', ok: false));
   }
@@ -93,6 +100,33 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
             Text(
               'فعّل المنبّه لأي صلاة: يرنّ بصوت المنبّه عند دخول وقتها، حتى والتطبيق مغلق وبلا إنترنت.',
               style: TextStyle(fontSize: 13, color: t.muted, height: 1.8),
+            ),
+            const SizedBox(height: 16),
+            Material(
+              color: t.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.x3l), side: BorderSide(color: t.border)),
+              child: Column(
+                children: [
+                  MergeSemantics(
+                    child: SwitchListTile(
+                      key: const ValueKey('after-adhkar'),
+                      value: s.afterAdhkar,
+                      onChanged: _toggleAdhkar,
+                      title: const Text('ذكّرني بأذكار بعد الصلاة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      subtitle: Text('تذكير هادئ بعد كل صلاة بنحو ٢٠ دقيقة، بلا صوت منبّه.', style: TextStyle(fontSize: 13, color: t.muted, height: 1.6)),
+                    ),
+                  ),
+                  ListTile(
+                    key: const ValueKey('open-after-adhkar'),
+                    minTileHeight: 48,
+                    leading: Icon(Icons.auto_stories_rounded, color: t.primary),
+                    title: const Text('اقرأ أذكار بعد الصلاة', style: TextStyle(fontSize: 15)),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                    onTap: () => context.push('/ruqyah/after-prayer'),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 24),
             Text('طريقة الحساب', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.text)),

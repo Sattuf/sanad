@@ -345,8 +345,19 @@ class FakeReminders implements ReminderScheduler {
     routes[id] = route;
   }
 
+  final once = <int, DateTime>{};
+
+  @override
+  Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'}) async {
+    once[id] = at;
+    titles[id] = title;
+    routes[id] = route;
+    this.neutral[id] = neutral;
+  }
+
   @override
   Future<void> cancel(int id) async {
+    once.remove(id);
     scheduled.remove(id);
     alarms.remove(id);
     neutral.remove(id);

@@ -80,6 +80,46 @@ void main() {
     });
   });
 
+  group('أذكار بعد الصلاة', () {
+    const greenwich = {'sanad.prayer.v1': '{"lat":51.48,"lng":0.0,"method":"mwl","alarms":[]}'};
+
+    testWidgets('التفعيل يجدول تذكيراً هادئاً بعد كل صلاة لأسبوع، والإلغاء يمسحها', (tester) async {
+      final device = FakeDevice();
+      final prefs = await pumpApp(tester, device: device, prefs: greenwich, location: '/prayer');
+      await reveal(tester, find.byKey(const ValueKey('after-adhkar')));
+      await tester.tap(find.byKey(const ValueKey('after-adhkar')));
+      await tester.pumpAndSettle();
+      // الساعة ١٠:٠٠: فجر اليوم مضى، فالباقي ٤ اليوم + ٥ × ٦ أيام
+      expect(device.reminders.once, hasLength(34));
+      expect(device.reminders.alarms, isEmpty, reason: 'لا صوت منبّه للأذكار');
+      expect(device.reminders.routes.values.toSet(), {'/ruqyah/after-prayer'});
+      expect(device.reminders.titles.values, contains('أذكار بعد صلاة الظهر'));
+      expect(prefs.getString('sanad.prayer.v1'), contains('"afterAdhkar":true'));
+
+      await tester.tap(find.byKey(const ValueKey('after-adhkar')));
+      await tester.pumpAndSettle();
+      expect(device.reminders.once, isEmpty);
+    });
+
+    testWidgets('رفض الإذن: لا تفعيل ورسالة إرشاد', (tester) async {
+      final device = FakeDevice()..reminders.grant = false;
+      await pumpApp(tester, device: device, prefs: greenwich, location: '/prayer');
+      await reveal(tester, find.byKey(const ValueKey('after-adhkar')));
+      await tester.tap(find.byKey(const ValueKey('after-adhkar')));
+      await tester.pumpAndSettle();
+      expect(device.reminders.once, isEmpty);
+      expect(find.textContaining('لم يُسمح بالإشعارات'), findsOneWidget);
+    });
+
+    testWidgets('«اقرأ أذكار بعد الصلاة» يفتح الورد بالعدّاد', (tester) async {
+      await pumpApp(tester, prefs: greenwich, location: '/prayer');
+      await reveal(tester, find.byKey(const ValueKey('open-after-adhkar')));
+      await tester.tap(find.byKey(const ValueKey('open-after-adhkar')));
+      await tester.pumpAndSettle();
+      expect(find.text('أذكار بعد الصلاة'), findsWidgets);
+    });
+  });
+
   testWidgets('مجموع الأذكار: كل ضغطة عدّاد تُضاف، ويُعرض في السكينة ويبقى بعد الإغلاق', (tester) async {
     final prefs = await pumpApp(tester, location: '/sakina', reduceMotion: true, prefs: {'sanad.dhikr.total': 40});
     await reveal(tester, find.byKey(const ValueKey('dhikr-total')));
