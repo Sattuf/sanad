@@ -89,6 +89,13 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- أداة الشاشة الرئيسية: التاريخ الهجري والصلاة القادمة -->
+        <receiver android:name=".SanadWidgetProvider" android:exported="false" android:label="التاريخ الهجري">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/sanad_widget_info" />
+        </receiver>
         <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver"
             android:exported="true" tools:ignore="Instantiatable">
             <intent-filter>

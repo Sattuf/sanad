@@ -57,6 +57,7 @@ dependencies:
   just_audio_background: ^0.0.1-beta.17
   geolocator: 14.1.2
   hijri: ^3.0.1
+  home_widget: ^0.10.0
 
 dev_dependencies:
   flutter_test:

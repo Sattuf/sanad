@@ -6,6 +6,7 @@ import '../../core/platform_services.dart';
 import '../../core/prayer_times.dart';
 import '../companion/companion_store.dart';
 import '../privacy/discreet.dart';
+import '../widget/home_widget_sync.dart';
 
 /*
   مواقيت الصلاة ومنبّهها — على الجهاز فقط: الإحداثيات تُقرّب لمنزلتين (نحو كيلومتر) وتُحفظ هنا ولا تُرسل لأي خادم،
@@ -140,6 +141,8 @@ class PrayerSettingsNotifier extends Notifier<PrayerSettings> {
         }
       }
     }
+    // أداة الشاشة الرئيسية تتبع الموقع وطريقة الحساب
+    await syncHomeWidget(ref, s);
   }
 
   /// مسح البيانات المحلية: الموقع والمنبّهات.

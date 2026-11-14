@@ -17,6 +17,7 @@ import 'package:sanad/core/vault.dart';
 import 'package:sanad/features/journal/journal_store.dart';
 import 'package:sanad/features/companion/companion_store.dart';
 import 'package:sanad/theme/theme.dart';
+import 'package:sanad/features/widget/home_widget_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'vectors_test.dart' show loadContent;
@@ -60,6 +61,7 @@ Future<SharedPreferences> pumpApp(
         recitationAudioProvider.overrideWithValue(audio ?? FakeAudio()),
         biometricKeyStoreProvider.overrideWithValue((device ??= FakeDevice()).bio),
         reminderSchedulerProvider.overrideWithValue(device.reminders),
+        homeWidgetBridgeProvider.overrideWithValue(device.widget),
         outboundProvider.overrideWithValue(device.outbound),
         privacyPlatformProvider.overrideWithValue(device.privacy),
         // PBKDF2 مخفّض لتسريع اختبارات الواجهة فقط؛ الصيغة الحقيقية (310 ألفاً) تحرسها vault_test.dart
@@ -295,8 +297,16 @@ class FakeDevice {
   final refreshStore = MemoryRefreshStore();
   final bio = FakeBio();
   final reminders = FakeReminders();
+  final widget = FakeHomeWidget();
   final outbound = FakeOutbound();
   final privacy = FakePrivacy();
+}
+
+class FakeHomeWidget implements HomeWidgetBridge {
+  final writes = <Map<String, String>>[];
+
+  @override
+  Future<void> write(Map<String, String> data) async => writes.add(data);
 }
 
 class FakeBio implements BiometricKeyStore {
