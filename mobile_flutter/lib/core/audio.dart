@@ -36,6 +36,9 @@ abstract class RecitationAudio {
   /// يجلب الملف ويحفظه إن لم يكن محفوظاً.
   Future<void> cache(String url);
 
+  /// يحذف ملفاً محفوظاً (إزالة تنزيل من المكتبة).
+  Future<void> uncache(String url);
+
   /// يشغّل المقطع (المحفوظ) ويكتمل عند انتهائه أو إيقافه.
   /// stream: يُشغَّل من الشبكة دون حفظ (مقاطع المكتبة الطويلة).
   Future<void> playToEnd(String url, {NowPlaying? info, bool stream = false});
@@ -80,6 +83,12 @@ class DeviceRecitationAudio implements RecitationAudio {
 
   @override
   Future<void> cache(String url) => _ensure(url);
+
+  @override
+  Future<void> uncache(String url) async {
+    final file = await _file(url);
+    if (await file.exists()) await file.delete();
+  }
 
   // جسم بأقواس لا سهم: remove تعيد المستقبل نفسه، وwhenComplete تنتظر ما يُعاد — فينتظر نفسه أبداً
   Future<File> _ensure(String url) => _inflight[url] ??= _download(url).whenComplete(() {

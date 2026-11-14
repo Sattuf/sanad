@@ -170,6 +170,77 @@ void main() {
     expect(find.byKey(const ValueKey('mini-player')), findsNothing);
   });
 
+  testWidgets('مؤقّت النوم: يوقف التشغيل بعد المدة، ويُلغى', (tester) async {
+    final audio = FakeAudio();
+    await pumpApp(tester, location: '/library', server: libraryServer(), audio: audio);
+    await tester.tap(find.byKey(const ValueKey('play-t1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('sleep-timer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sleep-15')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('مؤقّت النوم: يتوقف بعد ١٥ دقيقة'), findsOneWidget);
+
+    await tester.pump(const Duration(minutes: 14));
+    expect(find.byKey(const ValueKey('mini-player')), findsOneWidget);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mini-player')), findsNothing);
+    expect(audio.stops, greaterThan(0));
+
+    // مؤقّت ثم إلغاء: يستمر التشغيل
+    await tester.tap(find.byKey(const ValueKey('play-t1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('sleep-timer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sleep-30')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sleep-timer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sleep-cancel')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 31));
+    expect(find.byKey(const ValueKey('mini-player')), findsOneWidget);
+    expect(find.byTooltip('مؤقّت النوم'), findsOneWidget);
+  });
+
+  testWidgets('التنزيل: يُحفظ على الجهاز ويُشغَّل منه بلا بث، ويُزال', (tester) async {
+    final audio = FakeAudio();
+    final prefs = await pumpApp(tester, location: '/library', server: libraryServer(), audio: audio);
+    const url = '$apiBase/api/v1/library/tracks/t1/audio';
+    // لا زر تنزيل لمقاطع YouTube
+    expect(find.byKey(const ValueKey('download-t3')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('download-t1')));
+    await tester.pumpAndSettle();
+    expect(audio.cached, {url});
+    expect(prefs.getStringList('sanad.library.downloads.v1'), ['t1']);
+    expect(find.text('نُزّل المقطع — يعمل الآن بلا إنترنت'), findsOneWidget);
+    expect(find.byTooltip('إزالة التنزيل'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('play-t1')));
+    await tester.pump();
+    expect(audio.played, [url]);
+    expect(audio.streamed, isEmpty, reason: 'المنزَّل يُشغَّل من الجهاز');
+    await tester.tap(find.byTooltip('إغلاق المشغّل'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('download-t1')));
+    await tester.pumpAndSettle();
+    expect(audio.cached, isEmpty);
+    expect(prefs.getStringList('sanad.library.downloads.v1'), isEmpty);
+  });
+
+  testWidgets('التنزيل بلا شبكة: رسالة واضحة ولا يُعدّ منزَّلاً', (tester) async {
+    final audio = FakeAudio(fail: true);
+    final prefs = await pumpApp(tester, location: '/library', server: libraryServer(), audio: audio);
+    await tester.tap(find.byKey(const ValueKey('download-t1')));
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر التنزيل — تحقّق من اتصالك وحاول مجدداً'), findsOneWidget);
+    expect(prefs.getStringList('sanad.library.downloads.v1'), isNull);
+    expect(find.byTooltip('تنزيل للاستماع بلا إنترنت'), findsWidgets);
+  });
+
   testWidgets('في الوضع المتحفّظ: إشعار التشغيل وشاشة القفل بعنوان محايد', (tester) async {
     final audio = FakeAudio();
     await pumpApp(tester, location: '/library', server: libraryServer(), refreshToken: 'r1', audio: audio, prefs: {'sanad.discreet': 'true'});
