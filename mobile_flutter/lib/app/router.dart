@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/prayer/prayer_screen.dart';
 import '../features/account/account_screen.dart';
 import '../features/account/login_screen.dart';
+import '../features/khatma/khatma_screens.dart';
 import '../features/library/library_screens.dart';
 import '../features/companion/awareness_screen.dart';
 import '../features/companion/programs_screen.dart';
@@ -89,6 +90,16 @@ final router = GoRouter(
     GoRoute(path: '/reminders', builder: (_, _) => const RemindersScreen()),
     GoRoute(path: '/prayer', builder: (_, _) => const PrayerScreen()),
     GoRoute(path: '/account', builder: (_, _) => Scaffold(appBar: AppBar(), body: const AccountScreen())),
+    // الختمة: القائمة، ثم الجديدة والانضمام (قبل :id حتى لا تُقرأ كمعرّف)
+    GoRoute(
+      path: '/khatma',
+      builder: (_, _) => const KhatmaListScreen(),
+      routes: [
+        GoRoute(path: 'new', builder: (_, _) => const NewKhatmaScreen()),
+        GoRoute(path: 'join', builder: (_, state) => JoinKhatmaScreen(code: state.uri.queryParameters['code'])),
+        GoRoute(path: ':id', builder: (_, state) => KhatmaScreen(id: state.pathParameters['id']!)),
+      ],
+    ),
     GoRoute(path: '/self-ruqyah', builder: (_, state) => SelfRuqyahScreen(initialMode: state.uri.queryParameters['mode'])),
     GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
     GoRoute(path: '/privacy-mode', builder: (_, _) => const PrivacyScreen()),

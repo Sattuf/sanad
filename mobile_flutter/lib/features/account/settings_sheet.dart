@@ -18,7 +18,7 @@ import 'login_screen.dart' show legalUrl;
   حفظ مفضلة أو مزامنة الورد.
 */
 
-enum SignInReason { favorite, sync }
+enum SignInReason { favorite, sync, khatma }
 
 /// ورقة الدخول. تُرجع true إن اكتمل الدخول (وقد تفتح الموافقات أو التحقق بخطوتين بعدها).
 Future<bool> showSignInSheet(BuildContext context, {SignInReason reason = SignInReason.sync}) async {
@@ -81,6 +81,7 @@ class _SignInSheetState extends ConsumerState<_SignInSheet> {
     final (icon, title) = switch (widget.reason) {
       SignInReason.favorite => (Icons.favorite_rounded, 'احفظها في مفضلتك'),
       SignInReason.sync => (Icons.cloud_sync_rounded, 'وِردك ومفضلتك على كل أجهزتك'),
+      SignInReason.khatma => (Icons.groups_rounded, 'ختمتك مع أسرتك على كل أجهزتك'),
     };
     return SafeArea(
       child: Padding(

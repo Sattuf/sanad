@@ -19,6 +19,27 @@ Open _at(String location, {FakeServer Function()? server, bool signedIn = false,
       await pumpApp(tester, location: location, server: server?.call(), refreshToken: signedIn ? 'r1' : null, dark: dark, reduceMotion: true, prefs: prefs);
     };
 
+Map<String, Object?> _khatmaJson() => {
+  'id': 'k1',
+  'mode': 'Group',
+  'title': 'ختمة الأسرة',
+  'intention': 'على نية والدي',
+  'isOwner': true,
+  'round': 1,
+  'targetDate': null,
+  'completedAtUtc': null,
+  'doneCount': 2,
+  'members': [
+    {'memberKey': 'me', 'displayName': 'سالم', 'isMe': true, 'isOwner': true, 'assignedJuz': 2, 'doneJuz': 2},
+    {'memberKey': 'm2', 'displayName': 'خالد', 'isMe': false, 'isOwner': false, 'assignedJuz': 1, 'doneJuz': 0},
+  ],
+  'juz': [
+    for (var i = 1; i <= 30; i++) {'index': i, 'memberKey': i <= 2 ? 'me' : (i == 3 ? 'm2' : null), 'isMine': i <= 2, 'done': i <= 2},
+  ],
+  'inviteCode': 'ABCDE23456',
+  'updatedAtUtc': null,
+};
+
 final screens = <String, Open>{
   'يومي': _at('/today'),
   'خطة اليوم': _at('/plan'),
@@ -41,6 +62,11 @@ final screens = <String, Open>{
   'الحساب — مسجَّل': _at('/account', server: signedInServer, signedIn: true),
   'المكتبة': _at('/library'),
   'المكتبة — مسجَّل': _at('/library', server: () => signedInServer()..json('GET /api/v1/library', [])..json('GET /api/v1/me/favorites', []), signedIn: true),
+  'الختمة — زائر': _at('/khatma'),
+  'الختمة — قائمتي': _at('/khatma', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', [_khatmaJson()]), signedIn: true),
+  'ختمة جديدة': _at('/khatma/new', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', []), signedIn: true),
+  'الانضمام إلى ختمة': _at('/khatma/join', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', []), signedIn: true),
+  'ختمة جماعية': _at('/khatma/k1', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas/k1', _khatmaJson()), signedIn: true),
   'المفضلة': _at('/favorites', server: () => signedInServer()..json('GET /api/v1/me/favorites', []), signedIn: true),
 };
 
