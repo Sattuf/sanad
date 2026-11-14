@@ -2,7 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- تلاوات الآيات من خادم سند (تُحفظ على الجهاز بعد أول استماع) -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- «اقترح مدينتي» في الدليل (ADR-0025): موقع تقريبي فقط بطلب المستخدم، يُقارن بالمدن على الجهاز ولا يُرسل -->
+    <!-- مواقيت الصلاة: موقع تقريبي فقط بطلب المستخدم، تُحسب منه المواقيت على الجهاز ولا يُرسل -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- التذكير المحلي «وِرد اليوم»: يصل والتطبيق مغلق، ويُعاد جدولته بعد إعادة التشغيل -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -89,6 +89,9 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- home_widget يجلب Glance لأدوات Compose، وأداتنا RemoteViews عادية: نزيل مكوّناته المصدَّرة فلا تبقى في التطبيق -->
+        <activity android:name="androidx.glance.appwidget.action.InvisibleActionTrampolineActivity" tools:node="remove" />
+        <service android:name="androidx.glance.appwidget.GlanceRemoteViewsService" tools:node="remove" />
         <!-- أداة الشاشة الرئيسية: التاريخ الهجري والصلاة القادمة -->
         <receiver android:name=".SanadWidgetProvider" android:exported="false" android:label="التاريخ الهجري">
             <intent-filter>
