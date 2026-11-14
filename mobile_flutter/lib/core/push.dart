@@ -47,11 +47,6 @@ FirebaseOptions? firebaseOptionsFor(TargetPlatform platform) {
 ({String title, String body}) pushText(String? kind, {required bool discreet}) {
   if (discreet) return (title: 'ملاحظاتي', body: 'لديك تحديث جديد');
   final body = switch (kind) {
-    'booking.submitted' => 'طلب حجز جديد',
-    'booking.status' => 'تحديث على حجزك',
-    'message.new' => 'رسالة جديدة',
-    'recommendation.new' => 'توصية جديدة من المختص',
-    'verification.decided' => 'تحديث على طلب التوثيق',
     'khatma.completed' => 'اكتملت الختمة',
     _ => 'لديك تحديث جديد',
   };
@@ -87,7 +82,7 @@ Future<void> showPushNotification(RemoteMessage message) async {
       iOS: const DarwinNotificationDetails(threadIdentifier: 'updates'),
     ),
     // صفحة الإشعارات تعرض التفاصيل وروابطها، فلا حاجة لمسار من الخادم هنا
-    payload: '/notifications',
+    payload: '/today',
   );
 }
 
@@ -108,12 +103,12 @@ Future<bool> initPush() async {
   return true;
 }
 
-/// لمس إشعار الخادم في iOS يفتح صفحة الإشعارات (في أندرويد يمر اللمس بالإشعار المحلي وحمولته).
+/// لمس إشعار الخادم في iOS يفتح «اليوم» (في أندرويد يمر اللمس بالإشعار المحلي وحمولته).
 /// يُستدعى بعد [initPush]: إشعار فتح التطبيق من الإغلاق، ثم كل لمس والتطبيق في الخلفية.
 Future<void> listenPushOpens(void Function(String route) open) async {
   if (defaultTargetPlatform != TargetPlatform.iOS) return;
-  FirebaseMessaging.onMessageOpenedApp.listen((_) => open('/notifications'));
-  if (await FirebaseMessaging.instance.getInitialMessage() != null) open('/notifications');
+  FirebaseMessaging.onMessageOpenedApp.listen((_) => open('/today'));
+  if (await FirebaseMessaging.instance.getInitialMessage() != null) open('/today');
 }
 
 /// رمز الجهاز من FCM — خلف واجهة لتُستبدل في الاختبارات.

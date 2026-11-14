@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'care_test.dart' show booking, dirItem, provider, signedInServer, slotStart;
-import 'today_screen_test.dart' show FakeServer, jsonBody, pumpApp;
+import 'today_screen_test.dart' show FakeServer, pumpApp, signedInServer;
 
 /*
   إمكانية الوصول لكل شاشة (خطة Flutter §7، الأسبوعان 10–11) بإرشادات Flutter نفسها:
@@ -14,25 +13,6 @@ import 'today_screen_test.dart' show FakeServer, jsonBody, pumpApp;
 */
 
 typedef Open = Future<void> Function(WidgetTester tester, {bool dark});
-
-FakeServer _directory() => FakeServer()
-  ..json('GET /api/v1/directory', {
-    'items': [dirItem('p1', 'الشيخ عبدالله', org: 'جمعية النور'), dirItem('o1', 'جمعية النور', kind: 'Organization')],
-    'page': 1,
-    'pageSize': 12,
-    'total': 2,
-  });
-
-FakeServer _conversation() => signedInServer()
-  ..json('GET /api/v1/me/conversations', [
-    {'id': 'c1', 'bookingRequestId': 'b1', 'status': 'Active', 'lastMessageAtUtc': null, 'counterpartDisplayName': 'الشيخ عبدالله'},
-  ])
-  ..on(
-    'GET /api/v1/conversations/c1/messages',
-    (_) => jsonBody([
-      {'id': 'm1', 'conversationId': 'c1', 'senderUserId': 'p', 'isMine': false, 'body': 'السلام عليكم، الموعد مؤكد بإذن الله.', 'status': 'Sent', 'sentAtUtc': slotStart},
-    ]),
-  );
 
 Open _at(String location, {FakeServer Function()? server, bool signedIn = false, Map<String, Object> prefs = const {}}) =>
     (tester, {dark = false}) async {
@@ -61,24 +41,6 @@ final screens = <String, Open>{
   'الحساب — مسجَّل': _at('/account', server: signedInServer, signedIn: true),
   'المكتبة': _at('/library'),
   'المكتبة — مسجَّل': _at('/library', server: () => signedInServer()..json('GET /api/v1/library', [])..json('GET /api/v1/me/favorites', []), signedIn: true),
-  'الدليل': _at('/directory', server: _directory),
-  'المختص': _at('/providers/p1', server: () => signedInServer()..json('GET /api/v1/providers/p1', provider), signedIn: true),
-  'الحجز': _at('/book/p1?offering=off1',
-      server: () => signedInServer()
-        ..json('GET /api/v1/providers/p1', provider)
-        ..json('GET /api/v1/providers/p1/availability', [
-          {'id': 's1', 'startUtc': slotStart, 'endUtc': slotStart, 'status': 'Open'},
-        ]),
-      signedIn: true),
-  'مواعيدي': _at('/bookings', server: () => signedInServer()..json('GET /api/v1/me/bookings', [booking('Submitted')]), signedIn: true),
-  'تفاصيل الحجز': _at('/bookings/b1',
-      server: () => signedInServer()
-        ..json('GET /api/v1/bookings/b1', booking('AlternativeProposed'))
-        ..json('GET /api/v1/bookings/b1/note', {'bookingId': 'b1', 'note': 'ملاحظة'}),
-      signedIn: true),
-  'المحادثة': _at('/conversations/c1', server: _conversation, signedIn: true),
-  'التوصيات': _at('/recommendations', server: () => signedInServer()..json('GET /api/v1/me/recommendations', [])..json('GET /api/v1/me/favorites', []), signedIn: true),
-  'الإشعارات': _at('/notifications', server: () => signedInServer()..json('GET /api/v1/me/notifications', []), signedIn: true),
   'المفضلة': _at('/favorites', server: () => signedInServer()..json('GET /api/v1/me/favorites', []), signedIn: true),
 };
 

@@ -17,9 +17,9 @@ import 'scene.dart';
   المحتوى كله من ruqyah.json المولَّد (المجموعات والأدلة والآيات من المصحف المشترك).
 */
 
-/// روابط الأدلة الموجودة في التطبيق، ومنها الدليل (/directory?track=…) ما دام ظاهراً.
+/// روابط الأدلة الموجودة في التطبيق (لا دليل رقاة ولا حجز في سند).
 bool _routeInApp(String to) =>
-    to.startsWith('/ruqyah') || (directoryVisible && to.startsWith('/directory')) || to.startsWith('/awareness') || to == '/self-ruqyah' || to == '/sakina' || to == '/journal';
+    to.startsWith('/ruqyah') || to.startsWith('/awareness') || to == '/self-ruqyah' || to == '/sakina' || to == '/journal';
 
 class GuideGrid extends StatelessWidget {
   const GuideGrid({super.key, required this.guides, required this.action});

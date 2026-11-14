@@ -34,14 +34,15 @@ class FakePushTokens implements PushTokens {
 void main() {
   group('نص الإشعار', () {
     test('عام بحسب النوع، ولا يحمل أي محتوى', () {
-      expect(pushText('message.new', discreet: false), (title: 'سند', body: 'رسالة جديدة'));
-      expect(pushText('booking.status', discreet: false), (title: 'سند', body: 'تحديث على حجزك'));
+      // أنواع «شيخ موثوق» المحذوفة تعود إلى النص العام
+      expect(pushText('message.new', discreet: false), (title: 'سند', body: 'لديك تحديث جديد'));
+      expect(pushText('khatma.completed', discreet: false), (title: 'سند', body: 'اكتملت الختمة'));
       expect(pushText('شيء-جديد', discreet: false), (title: 'سند', body: 'لديك تحديث جديد'));
       expect(pushText(null, discreet: false).body, 'لديك تحديث جديد');
     });
 
     test('في الوضع المتحفّظ محايد تماماً: لا «سند» ولا نوع الإشعار', () {
-      for (final kind in ['message.new', 'booking.submitted', 'recommendation.new', null]) {
+      for (final kind in ['khatma.completed', 'booking.status', null]) {
         expect(pushText(kind, discreet: true), (title: 'ملاحظاتي', body: 'لديك تحديث جديد'));
       }
     });

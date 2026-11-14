@@ -433,3 +433,18 @@ class FakeNativeSignIn implements NativeSignIn {
   Future<({String identityToken, String rawNonce, String? name})?> apple() async =>
       (identityToken: 'apple-token', rawNonce: 'raw-nonce', name: 'سالم');
 }
+
+/// خادم بجلسة قائمة: الملف يطلب رمز وصول كالخادم الحقيقي، فيُجدَّد صامتاً أول مرة.
+FakeServer signedInServer() => FakeServer()
+  ..json('POST /api/v1/auth/refresh', {'accessToken': 'a1', 'refreshToken': 'r1'})
+  ..on(
+    'GET /api/v1/me',
+    (r) => r.headers['Authorization'] == null
+        ? jsonBody(null, 401)
+        : jsonBody({
+            'id': 'u1',
+            'displayName': 'سالم',
+            'roles': ['Beneficiary'],
+            'activeConsents': ['TermsOfService', 'PrivacyPolicy'],
+          }),
+  );

@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../app/navigation.dart';
 
 import '../../core/api.dart';
 import '../../core/format.dart';
@@ -13,21 +12,17 @@ import '../../core/push.dart';
 import '../../core/session.dart';
 import '../../theme/theme.dart';
 import '../../ui/components.dart';
-import '../care/booking_screens.dart';
-import '../care/care_models.dart';
-import '../care/chat_screens.dart';
 import '../companion/companion_store.dart';
 import '../privacy/local_data.dart';
 import 'auth.dart';
 
 /*
   «حسابي» — نظير DashboardPage وAccountPage في الويب بالنصوص نفسها: مواعيدك وتوصياتك، والبيانات الأساسية،
-  والخصوصية، والموافقات، وسجل الاطلاع، وتصدير البيانات، وحذف الحساب داخل التطبيق (إرشاد Apple 5.1.1).
+  والخصوصية، والموافقات، وتصدير البيانات، وحذف الحساب داخل التطبيق (إرشاد Apple 5.1.1).
 */
 
 typedef ConsentStatus = ({String type, bool accepted, String? acceptedVersion, bool needsReacceptance, String? acceptedAtUtc});
 typedef ConsentHistoryItem = ({String type, String policyVersion, String acceptedAtUtc, String? revokedAtUtc});
-typedef AccessLogEntry = ({String occurredAtUtc, String action, String actorRole});
 
 final consentsProvider = FutureProvider.autoDispose<List<ConsentStatus>>((ref) async {
   final list = await ref.read(apiProvider).get<List<dynamic>>('/api/v1/me/consent');
@@ -56,14 +51,6 @@ final consentHistoryProvider = FutureProvider.autoDispose<List<ConsentHistoryIte
   ];
 });
 
-final accessLogProvider = FutureProvider.autoDispose<List<AccessLogEntry>>((ref) async {
-  final list = await ref.read(apiProvider).get<List<dynamic>>('/api/v1/me/access-log');
-  return [
-    for (final e in list.cast<Map<String, dynamic>>())
-      (occurredAtUtc: e['occurredAtUtc'] as String, action: e['action'] as String, actorRole: e['actorRole'] as String),
-  ];
-});
-
 /// الشروط والخصوصية لا تُسحب من الحساب (سحبها = حذف الحساب)؛ الباقي اختياري (isOptionalConsent).
 bool isOptionalConsent(String type) => type == 'MarketingCommunication' || type == 'SensitiveDataProcessing';
 
@@ -79,12 +66,6 @@ class AccountScreen extends ConsumerWidget {
     final signedIn = ref.watch(signedInProvider);
     final me = ref.watch(meProvider);
     final links = [
-      if (directoryVisible) (to: '/directory', label: content.label('nav.directory')),
-      if (signedIn) ...[
-        (to: '/bookings', label: content.label('nav.bookings')),
-        (to: '/recommendations', label: content.label('nav.recommendations')),
-        (to: '/notifications', label: content.label('nav.notifications')),
-      ],
       (to: '/journal', label: 'مذكّرتي'),
       (to: '/privacy-mode', label: 'الخصوصية والتمويه'),
     ];
@@ -94,8 +75,6 @@ class AccountScreen extends ConsumerWidget {
       child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(meProvider);
-          ref.invalidate(myBookingsProvider);
-          ref.invalidate(recommendationsProvider);
         },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
@@ -118,7 +97,7 @@ class AccountScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'ادخل بحساب جوجل لتحفظ وِردك وتتابع حجوزاتك من أي جهاز.',
+                      'ادخل بحساب جوجل لتحفظ وِردك وختمتك من أي جهاز.',
                       textAlign: TextAlign.center,
                       style: TextStyle(height: 1.75, color: t.muted),
                     ),
@@ -163,16 +142,12 @@ class _SignedInSections extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const _Upcoming(),
-      const SizedBox(height: 16),
       // المفتاح بالمعرّف: حساب آخر بعد خروج ودخول يبدأ بقيمه هو
       _BasicInfo(key: ValueKey('basic-${me.id}'), me: me),
       const SizedBox(height: 16),
       _PrivacyPreferences(key: ValueKey('privacy-${me.id}'), me: me),
       const SizedBox(height: 16),
       const _Consents(),
-      const SizedBox(height: 16),
-      const _AccessLog(),
       const SizedBox(height: 16),
       const _ExportData(),
       const SizedBox(height: 16),
@@ -211,53 +186,6 @@ class _Section extends StatelessWidget {
           ...children,
         ],
       ),
-    );
-  }
-}
-
-/// مواعيدك القادمة وتوصياتك الجديدة — من DashboardPage في الويب.
-class _Upcoming extends ConsumerWidget {
-  const _Upcoming();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.t;
-    final now = DateTime.now();
-    final upcoming = (ref.watch(myBookingsProvider).value ?? const <BookingSummary>[])
-        .where((b) => DateTime.parse(b.slotStartUtc).isAfter(now) && b.status != 'Cancelled' && b.status != 'Rejected')
-        .take(3)
-        .toList();
-    final unread = (ref.watch(recommendationsProvider).value ?? const <Recommendation>[]).where((r) => r.acknowledgedAtUtc == null).length;
-    return _Section(
-      title: 'مواعيدك القادمة',
-      children: [
-        if (upcoming.isEmpty)
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('لا مواعيد قادمة. ', style: TextStyle(color: t.muted)),
-              if (directoryVisible)
-                TapTarget(
-                  onTap: () => context.push('/directory'),
-                  child: Semantics(
-                    link: true,
-                    child: Text(
-                      'تصفّح الدليل',
-                      style: TextStyle(color: t.primary, decoration: TextDecoration.underline),
-                    ),
-                  ),
-                ),
-            ],
-          )
-        else
-          for (final b in upcoming)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: BookingRow(booking: b),
-            ),
-        const SizedBox(height: 8),
-        Text(unread > 0 ? 'لديك $unread توصية جديدة من مختصك.' : 'لا توصيات جديدة.', style: TextStyle(color: t.muted)),
-      ],
     );
   }
 }
@@ -354,14 +282,13 @@ class _PrivacyPreferences extends ConsumerStatefulWidget {
 }
 
 class _PrivacyPreferencesState extends ConsumerState<_PrivacyPreferences> {
-  late bool hideIdentity = widget.me.hideIdentityUntilBookingConfirmed;
   late int? start = widget.me.quietHoursStartHourUtc;
   late int? end = widget.me.quietHoursEndHourUtc;
   bool busy = false;
   ({bool ok, String text})? message;
 
   bool get dirty =>
-      hideIdentity != widget.me.hideIdentityUntilBookingConfirmed || start != widget.me.quietHoursStartHourUtc || end != widget.me.quietHoursEndHourUtc;
+      start != widget.me.quietHoursStartHourUtc || end != widget.me.quietHoursEndHourUtc;
 
   Future<void> _save() async {
     setState(() {
@@ -373,7 +300,7 @@ class _PrivacyPreferencesState extends ConsumerState<_PrivacyPreferences> {
           .read(apiProvider)
           .patch<Object?>(
             '/api/v1/me/privacy-preferences',
-            body: {'hideIdentityUntilBookingConfirmed': hideIdentity, 'quietHoursStartHourUtc': start, 'quietHoursEndHourUtc': end},
+            body: {'hideIdentityUntilBookingConfirmed': widget.me.hideIdentityUntilBookingConfirmed, 'quietHoursStartHourUtc': start, 'quietHoursEndHourUtc': end},
           );
       ref.invalidate(meProvider);
       if (mounted) setState(() => message = (ok: true, text: 'تم حفظ تفضيلات الخصوصية.'));
@@ -400,13 +327,6 @@ class _PrivacyPreferencesState extends ConsumerState<_PrivacyPreferences> {
     return _Section(
       title: 'الخصوصية',
       children: [
-        SanadCheck(
-          key: const ValueKey('hide-identity'),
-          value: hideIdentity,
-          onChanged: (v) => setState(() => hideIdentity = v),
-          label: 'إخفاء اسمي عن المختص حتى تأكيد الحجز',
-          hint: 'يظهر اسمك للمختص باسم «مستفيد» إلى أن يقبل طلب حجزك، ثم يظهر اسمك الحقيقي.',
-        ),
         SanadCheck(
           key: const ValueKey('quiet-hours'),
           value: quiet,
@@ -548,51 +468,6 @@ class _ConsentsState extends ConsumerState<_Consents> {
                         ],
                       ),
               ),
-      ],
-    );
-  }
-}
-
-class _AccessLog extends ConsumerWidget {
-  const _AccessLog();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.t;
-    final labels = ref.watch(contentProvider).account;
-    final log = ref.watch(accessLogProvider);
-    return _Section(
-      title: 'من اطّلع على بياناتك؟',
-      children: [
-        Text('سجل شفاف بكل مرة اطّلع فيها مختص أو منسق أو مشرف على ملاحظاتك أو ملف حجزك.', style: TextStyle(fontSize: 14, color: t.muted)),
-        const SizedBox(height: 12),
-        log.when(
-          loading: () => const Loading(),
-          error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(accessLogProvider)),
-          data: (list) => list.isEmpty
-              ? Text('لا أحد اطّلع على بياناتك حتى الآن.', style: TextStyle(fontSize: 14, color: t.muted))
-              : Column(
-                  children: [
-                    for (final e in list)
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(Radii.xl)),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(labels.accessLogActions[e.action] ?? e.action, style: const TextStyle(fontSize: 14)),
-                            Text(
-                              '${labels.accessLogRoles[e.actorRole] ?? e.actorRole} — ${formatDateTime(e.occurredAtUtc)}',
-                              style: TextStyle(fontSize: 12, color: t.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-        ),
       ],
     );
   }

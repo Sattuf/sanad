@@ -5,10 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../features/prayer/prayer_screen.dart';
 import '../features/account/account_screen.dart';
 import '../features/account/login_screen.dart';
-import '../features/care/booking_screens.dart';
-import '../features/care/chat_screens.dart';
-import '../features/care/directory_screens.dart';
-import '../features/care/sign_in_gate.dart';
 import '../features/library/library_screens.dart';
 import '../features/companion/awareness_screen.dart';
 import '../features/companion/programs_screen.dart';
@@ -29,9 +25,17 @@ import '../theme/palette.dart';
   المسارات نفسها في الويب (docs/flutter-app-plan.md §4)، فتعمل الروابط العميقة بالشكل نفسه.
   الرفيق بلا حساب كاملاً، والرقية والمكتبة، والدليل والحجز والمحادثة والتوصيات والإشعارات (الأسابيع 7–9).
 */
+/// صفحات «شيخ موثوق» (الدليل والحجز والمحادثة والتوصيات والبلاغات) حُذفت من سند (ADR-0027). الروابط القديمة إليها
+/// (إشعار قديم، رابط مشاركة) تفتح «اليوم» بدل صفحة خطأ.
+const _removedPrefixes = ['/directory', '/providers', '/organizations', '/book', '/bookings', '/conversations', '/recommendations', '/notifications', '/report'];
+
 final router = GoRouter(
   // تصميم v2: ثلاثة أبواب — اليوم، الرقية، استمع — والتطبيق يفتح على «اليوم»
   initialLocation: '/today',
+  redirect: (_, state) {
+    final path = state.uri.path;
+    return _removedPrefixes.any((p) => path == p || path.startsWith('$p/')) ? '/today' : null;
+  },
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
@@ -85,10 +89,6 @@ final router = GoRouter(
     GoRoute(path: '/reminders', builder: (_, _) => const RemindersScreen()),
     GoRoute(path: '/prayer', builder: (_, _) => const PrayerScreen()),
     GoRoute(path: '/account', builder: (_, _) => Scaffold(appBar: AppBar(), body: const AccountScreen())),
-    // الدليل مخفيّ من الشريط الآن (directoryVisible)؛ مساراته باقية للروابط القديمة وتُفتح فوق الشاشة الحالية
-    GoRoute(path: '/directory', builder: (_, state) => DirectoryScreen(initialTrack: state.uri.queryParameters['track'] ?? '')),
-    GoRoute(path: '/providers/:id', builder: (_, state) => ProviderScreen(id: state.pathParameters['id']!)),
-    GoRoute(path: '/organizations/:id', builder: (_, state) => OrganizationScreen(id: state.pathParameters['id']!)),
     GoRoute(path: '/self-ruqyah', builder: (_, state) => SelfRuqyahScreen(initialMode: state.uri.queryParameters['mode'])),
     GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
     GoRoute(path: '/privacy-mode', builder: (_, _) => const PrivacyScreen()),
@@ -99,23 +99,6 @@ final router = GoRouter(
     ),
     GoRoute(path: '/consent', builder: (_, _) => const ConsentScreen()),
     GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
-    // الحجز والمحادثة والتوصيات والإشعارات والبلاغ تطلب الدخول (الأسابيع 7–9)
-    GoRoute(
-      path: '/book/:providerId',
-      builder: (_, state) => SignInGate(child: BookScreen(providerId: state.pathParameters['providerId']!, offeringId: state.uri.queryParameters['offering'])),
-    ),
-    GoRoute(
-      path: '/bookings',
-      builder: (_, _) => const SignInGate(child: MyBookingsScreen()),
-      routes: [GoRoute(path: ':id', builder: (_, state) => SignInGate(child: BookingDetailScreen(id: state.pathParameters['id']!)))],
-    ),
-    GoRoute(path: '/conversations/:id', builder: (_, state) => SignInGate(child: ConversationScreen(id: state.pathParameters['id']!))),
-    GoRoute(path: '/recommendations', builder: (_, _) => const SignInGate(child: RecommendationsScreen())),
-    GoRoute(path: '/notifications', builder: (_, _) => const SignInGate(child: NotificationsScreen())),
-    GoRoute(
-      path: '/report',
-      builder: (_, state) => SignInGate(child: ReportScreen(targetType: state.uri.queryParameters['targetType'], targetId: state.uri.queryParameters['targetId'])),
-    ),
   ],
 );
 

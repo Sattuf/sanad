@@ -210,11 +210,14 @@ app.UseAuthorization();
 if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
 
+// «شيخ موثوق» (دليل الرقاة، الحجز، المحادثة، التوثيق، البلاغات) مغلق افتراضياً: لا رقاة ولا حجوزات في سند (ADR-0027).
+// المفتاح للاختبارات ولمن يعيد فتحه عمداً؛ بدونه لا تُسجَّل هذه النقاط أصلاً فلا تُوجد مساحة هجوم.
+var care = app.Configuration.GetValue("Features:CareDirectory", false);
 app.MapAuthEndpoints();
-app.MapAccountEndpoints();
-app.MapPublicEndpoints();
-app.MapBookingEndpoints();
-app.MapAdminEndpoints();
+app.MapAccountEndpoints(care);
+app.MapPublicEndpoints(care);
+if (care) app.MapBookingEndpoints();
+app.MapAdminEndpoints(care);
 app.MapCompanionEndpoints();
 app.MapHub<ChatHub>("/hubs/chat");
 

@@ -223,6 +223,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ASPNETCORE_ENVIRONMENT: Development
+      # يفحص ZAP السطح الذي يُنشر: «شيخ موثوق» مغلق (التطوير يفتحه لاختبارات الويب e2e)
+      Features__CareDirectory: "false"
       # ZAP يرسل آلاف الطلبات من عنوان واحد
       RateLimiting__AuthPerMinute: "100000"
     steps:

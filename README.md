@@ -75,7 +75,7 @@
 | `packages/shared/` | المحتوى والمنطق المشترك (المصحف، الأذكار، البرامج، عميل الـ API) ومولّدات Dart ومتجهات التطابق | [ADR-0023](docs/adr/0023-mobile-app-flutter.md) |
 | `ruqyah-app/` | «سند» للرقية الذاتية: PWA محلية أولاً، وحساب اختياري للمزامنة والختمة الجماعية | [README](ruqyah-app/README.md)، [ADR-0021](docs/adr/0021-self-ruqyah-companion-app.md) |
 | `tools/Sanad.LibraryImport/` | استيراد مقاطع المكتبة الصوتية دفعة واحدة | [README](tools/Sanad.LibraryImport/README.md) |
-| `docs/adr/` | سجلّ قرارات المعمارية (26 قراراً) | [الفهرس](docs/README.md#سجلّ-القرارات-adr) |
+| `docs/adr/` | سجلّ قرارات المعمارية (27 قراراً) | [الفهرس](docs/README.md#سجلّ-القرارات-adr) |
 | `references/` | الحزمة المرجعية الأصلية؛ قرارات ADR تحكمها عند التعارض | [الخريطة](docs/README.md#الحزمة-المرجعية-الأصلية-references) |
 
 ## التشغيل المحلي (Windows)

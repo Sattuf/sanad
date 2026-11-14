@@ -12,7 +12,6 @@ import 'content/content_repository.dart';
 import 'core/platform_services.dart';
 import 'core/push.dart';
 import 'core/session.dart';
-import 'features/care/realtime.dart';
 import 'features/companion/companion_store.dart';
 import 'features/companion/reminders.dart';
 import 'features/prayer/prayer_store.dart';
@@ -83,8 +82,6 @@ class SanadApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // الوقت الفعلي ما دامت الجلسة قائمة (يُغلق عند الخروج)
-    ref.watch(realtimeProvider);
     return MaterialApp.router(
         // اسم التطبيق في المهام الأخيرة — محايد في الوضع المتحفّظ
         title: ref.watch(discreetProvider) ? 'ملاحظاتي' : 'سند',

@@ -1,19 +1,11 @@
-import 'dart:async';
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sanad/core/api.dart';
-import 'package:sanad/core/session.dart';
-import 'package:sanad/features/care/chat_screens.dart';
-import 'package:sanad/features/care/realtime.dart';
 
-import 'care_test.dart' show booking, signedInServer;
-import 'today_screen_test.dart' show FakeDevice, FakeServer, pumpApp, reveal;
+import 'today_screen_test.dart' show FakeDevice, FakeServer, pumpApp, reveal, signedInServer;
 
-// «حسابي» كاملاً (الأسابيع 7–9) والوقت الفعلي.
+// «حسابي»: الاسم والخصوصية والموافقات والتصدير والحذف.
 
 FakeServer accountServer() => signedInServer()
   ..json('GET /api/v1/me', {
@@ -27,19 +19,6 @@ FakeServer accountServer() => signedInServer()
     'quietHoursStartHourUtc': null,
     'quietHoursEndHourUtc': null,
   })
-  // موعد قادم ثابت (لا DateTime.now) لتبقى اللقطة نفسها في كل تشغيل
-  ..json('GET /api/v1/me/bookings', [booking('Accepted')..['slotStartUtc'] = '2030-01-05T07:00:00Z'])
-  ..json('GET /api/v1/me/recommendations', [
-    {
-      'id': 'r1',
-      'bookingRequestId': 'b1',
-      'providerDisplayName': 'الشيخ عبدالله',
-      'guidanceText': '…',
-      'recommendedTracks': [],
-      'recordedAtUtc': '2026-10-18T10:00:00Z',
-      'acknowledgedAtUtc': null,
-    },
-  ])
   ..json('GET /api/v1/me/consent', [
     {
       'type': 'TermsOfService',
@@ -50,25 +29,19 @@ FakeServer accountServer() => signedInServer()
       'acceptedAtUtc': '2026-10-01T09:00:00Z',
     },
     {'type': 'MarketingCommunication', 'accepted': false, 'acceptedVersion': null, 'currentVersion': '1.0', 'needsReacceptance': false, 'acceptedAtUtc': null},
-  ])
-  ..json('GET /api/v1/me/access-log', [
-    {'occurredAtUtc': '2026-10-17T09:00:00Z', 'action': 'Scheduling.BeneficiaryNoteRead', 'actorRole': 'AssignedProvider', 'bookingRequestId': 'b1'},
   ]);
 
 void main() {
-  testWidgets('حسابي: مواعيدك وتوصياتك، والأقسام بنصوص الويب، والروابط', (tester) async {
+  testWidgets('حسابي: الأقسام بنصوص الويب، ولا أثر للحجز ولا للمختصين', (tester) async {
     await pumpApp(tester, location: '/account', server: accountServer(), refreshToken: 'r1');
     expect(find.text('مستفيد'), findsOneWidget);
-    expect(find.text('مواعيدك القادمة'), findsOneWidget);
-    expect(find.text('الشيخ عبدالله'), findsOneWidget);
-    expect(find.text('لديك 1 توصية جديدة من مختصك.'), findsOneWidget);
-    await reveal(tester, find.text('من اطّلع على بياناتك؟'));
-    expect(find.text('اطّلع على ملاحظتك للمختص المرفقة بحجز'), findsOneWidget);
-    expect(find.textContaining('المختص المكلّف — '), findsOneWidget);
-    await reveal(tester, find.byKey(const ValueKey('link-/bookings')));
-    expect(find.text('حجوزاتي'), findsOneWidget);
-    expect(find.text('توصياتي'), findsOneWidget);
-    expect(find.text('الإشعارات'), findsOneWidget);
+    expect(find.text('مواعيدك القادمة'), findsNothing);
+    await reveal(tester, find.byKey(const ValueKey('link-/journal')));
+    for (final gone in ['/bookings', '/recommendations', '/notifications', '/directory']) {
+      expect(find.byKey(ValueKey('link-$gone')), findsNothing);
+    }
+    expect(find.text('من اطّلع على بياناتك؟'), findsNothing);
+    expect(find.byKey(const ValueKey('hide-identity')), findsNothing);
   });
 
   testWidgets('الاسم والخصوصية يُحفظان بالحقول نفسها في الويب', (tester) async {
@@ -85,8 +58,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(jsonDecode(server.calls('PATCH /api/v1/me').single.data as String), {'displayName': 'سالم أحمد'});
 
-    await reveal(tester, find.byKey(const ValueKey('hide-identity')));
-    await tester.tap(find.byKey(const ValueKey('hide-identity')));
     await reveal(tester, find.byKey(const ValueKey('quiet-hours')));
     await tester.tap(find.byKey(const ValueKey('quiet-hours')));
     await tester.pumpAndSettle();
@@ -95,7 +66,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('save-privacy')));
     await tester.pumpAndSettle();
     expect(jsonDecode(server.calls('PATCH /api/v1/me/privacy-preferences').single.data as String), {
-      'hideIdentityUntilBookingConfirmed': true,
+      'hideIdentityUntilBookingConfirmed': false,
       'quietHoursStartHourUtc': 22,
       'quietHoursEndHourUtc': 7,
     });
@@ -161,88 +132,16 @@ void main() {
     expect(find.text('صباح الخير'), findsOneWidget);
   });
 
-  testWidgets('بلا جلسة: صفحات الحساب تدعو للدخول، والدليل مخفيّ من الروابط الآن', (tester) async {
+  testWidgets('بلا جلسة: روابط الحساب بلا دليل ولا حجز، والمسارات القديمة لا تُفتح', (tester) async {
     await pumpApp(tester, location: '/account', server: FakeServer());
-    expect(find.byKey(const ValueKey('link-/directory')), findsNothing);
     expect(find.byKey(const ValueKey('link-/journal')), findsOneWidget);
-    expect(find.byKey(const ValueKey('link-/bookings')), findsNothing);
-    await pumpApp(tester, location: '/recommendations', server: FakeServer());
-    expect(find.text('هذه الصفحة تتطلب الدخول'), findsOneWidget);
+    for (final gone in ['/directory', '/bookings', '/recommendations', '/notifications']) {
+      expect(find.byKey(ValueKey('link-$gone')), findsNothing);
+    }
+    // رابط قديم لصفحة محذوفة لا يترك المستخدم أمام شاشة خطأ
+    for (final old in ['/recommendations', '/directory', '/bookings/b1', '/providers/p1', '/book/p1', '/conversations/c1', '/notifications']) {
+      await pumpApp(tester, location: old, server: FakeServer());
+      expect(find.text('صباح الخير'), findsOneWidget, reason: old);
+    }
   });
-
-  group('الوقت الفعلي', () {
-    late FakeServer server;
-    late FakeConnector connector;
-    late ProviderContainer container;
-
-    setUp(() {
-      server = signedInServer()..json('GET /api/v1/conversations/c1/messages', []);
-      connector = FakeConnector();
-      container = ProviderContainer(
-        overrides: [
-          initialRefreshTokenProvider.overrideWithValue('r1'),
-          refreshTokenStoreProvider.overrideWithValue(FakeDevice().refreshStore),
-          realtimeConnectorProvider.overrideWithValue(connector),
-          apiProvider.overrideWith(
-            (ref) => ApiClient(baseUrl: 'https://api.test', session: ref.read(sessionProvider.notifier), dio: Dio()..httpClientAdapter = server),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-    });
-
-    test('يتصل بالجلسة برمز وصول مجدَّد، ويعيد جلب المحادثة المعنية فقط، ويُغلق عند الخروج', () async {
-      final sub = container.listen(messagesProvider('c1'), (_, _) {});
-      addTearDown(sub.close);
-      await container.read(messagesProvider('c1').future);
-      container.read(realtimeProvider);
-      await connector.connected.future;
-      expect(await connector.token!(), 'a1');
-
-      connector.emit((name: 'messageReceived', conversationId: 'c1'));
-      await container.read(messagesProvider('c1').future);
-      connector.emit((name: 'messageReceived', conversationId: 'c2'));
-      await container.read(messagesProvider('c1').future);
-      expect(server.calls('GET /api/v1/conversations/c1/messages'), hasLength(2));
-
-      container.read(sessionProvider.notifier).clear();
-      container.read(realtimeProvider);
-      await Future<void>.delayed(Duration.zero);
-      expect(connector.closed, isTrue);
-    });
-
-    test('تعذّر الاتصال لا يرمي — الجلب الدوري يكفي', () async {
-      connector.fail = true;
-      container.read(realtimeProvider);
-      await Future<void>.delayed(Duration.zero);
-      expect(connector.closed, isFalse);
-    });
-  });
-}
-
-class FakeConnector implements RealtimeConnector {
-  final connected = Completer<void>();
-  Future<String> Function()? token;
-  void Function(RealtimeEvent)? _onEvent;
-  bool closed = false;
-  bool fail = false;
-
-  void emit(RealtimeEvent e) => _onEvent!(e);
-
-  @override
-  Future<RealtimeLink> connect(Future<String> Function() accessToken, void Function(RealtimeEvent) onEvent) async {
-    if (fail) throw StateError('offline');
-    token = accessToken;
-    _onEvent = onEvent;
-    connected.complete();
-    return _FakeLink(this);
-  }
-}
-
-class _FakeLink implements RealtimeLink {
-  _FakeLink(this.c);
-  final FakeConnector c;
-
-  @override
-  Future<void> close() async => c.closed = true;
 }
