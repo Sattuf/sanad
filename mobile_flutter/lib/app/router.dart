@@ -98,7 +98,7 @@ final router = GoRouter(
       path: '/khatma',
       builder: (_, _) => const KhatmaListScreen(),
       routes: [
-        GoRoute(path: 'new', builder: (_, _) => const NewKhatmaScreen()),
+        GoRoute(path: 'new', builder: (_, state) => NewKhatmaScreen(title: state.uri.queryParameters['title'])),
         GoRoute(path: 'join', builder: (_, state) => JoinKhatmaScreen(code: state.uri.queryParameters['code'])),
         GoRoute(path: ':id', builder: (_, state) => KhatmaScreen(id: state.pathParameters['id']!)),
       ],

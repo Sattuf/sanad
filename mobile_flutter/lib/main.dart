@@ -16,6 +16,7 @@ import 'features/companion/companion_store.dart';
 import 'features/companion/reminders.dart';
 import 'features/prayer/prayer_store.dart';
 import 'features/ruqyah/ruqyah_reminders.dart';
+import 'features/seasons/seasons.dart';
 import 'features/privacy/discreet.dart';
 import 'features/update/app_update.dart';
 import 'theme/theme.dart';
@@ -74,6 +75,7 @@ Future<ProviderContainer> startApp({List<Override> overrides = const []}) async 
   await container.read(ruqyahRemindersProvider.notifier).refresh();
   // منبّهات الصلاة للأيام القادمة: المواقيت تتغير يومياً فتُجدَّد مع كل فتح
   await container.read(prayerSettingsProvider.notifier).refresh();
+  await container.read(fridayReminderProvider.notifier).refresh();
   return container;
 }
 

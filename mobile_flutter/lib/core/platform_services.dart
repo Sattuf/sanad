@@ -106,6 +106,9 @@ abstract class ReminderScheduler {
 
   /// تذكير هادئ لمرة واحدة في [at] (قناة التذكير اليومي، بلا صوت منبّه) — كأذكار ما بعد الصلاة.
   Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'});
+
+  /// تذكير أسبوعي في يوم [weekday] (DateTime.monday…sunday) والساعة المحلية — كتذكير الكهف يوم الجمعة.
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'});
   Future<void> cancel(int id);
 }
 
@@ -201,6 +204,35 @@ class DeviceReminderScheduler implements ReminderScheduler {
         iOS: const DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
       ),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: route,
+    );
+  }
+
+  @override
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'}) async {
+    await _init();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await android?.canScheduleExactNotifications() ?? false;
+    final now = tz.TZDateTime.now(tz.local);
+    var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    while (at.weekday != weekday || !at.isAfter(now)) {
+      at = at.add(const Duration(days: 1));
+    }
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title,
+      scheduledDate: at,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'daily',
+          'تذكير يومي',
+          channelDescription: 'تذكير محلي بالوِرد اليومي',
+          icon: neutral ? 'ic_stat_notes' : null,
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       payload: route,
     );
   }

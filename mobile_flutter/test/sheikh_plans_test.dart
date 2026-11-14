@@ -349,6 +349,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await pumpApp(tester, location: '/ruqyah', server: _server());
       await tester.scrollUntilVisible(find.byKey(const ValueKey('sheikh-plans-door')), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.byKey(const ValueKey('sheikh-plans-door')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sheikh-plans-door')));
       await tester.pumpAndSettle();
       expect(find.text('إعداد الشيخ عبدالله'), findsOneWidget);

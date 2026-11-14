@@ -56,6 +56,7 @@ dependencies:
   path_drawing: ^1.0.1
   just_audio_background: ^0.0.1-beta.17
   geolocator: 14.1.2
+  hijri: ^3.0.1
 
 dev_dependencies:
   flutter_test:

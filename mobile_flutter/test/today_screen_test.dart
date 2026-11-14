@@ -160,6 +160,9 @@ class FakeAudio implements RecitationAudio {
   @override
   Future<void> clearCache() async => cached.clear();
 
+  @override
+  Future<void> uncache(String url) async => cached.remove(url);
+
   bool paused = false;
 
   @override
@@ -180,7 +183,7 @@ void main() {
   testWidgets('اليوم: التحية وبطاقة «الآن» بورد الوقت، و«ابدأ الورد» يفتح الورد بالعدّاد', (tester) async {
     await pumpApp(tester);
     expect(find.text('صباح الخير'), findsOneWidget);
-    expect(find.text('الخميس، ١٥ أكتوبر'), findsOneWidget);
+    expect(find.textContaining('الخميس، ١٥ أكتوبر · '), findsOneWidget);
     expect(find.text('الآن · أذكار الصباح'), findsOneWidget);
     expect(find.text('ابدأ يومك محصّناً'), findsOneWidget);
     // ثلاثة أبواب فقط
@@ -346,6 +349,15 @@ class FakeReminders implements ReminderScheduler {
   }
 
   final once = <int, DateTime>{};
+  final weekly = <int, (int, int, int)>{};
+
+  @override
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'}) async {
+    weekly[id] = (weekday, hour, minute);
+    titles[id] = title;
+    routes[id] = route;
+    this.neutral[id] = neutral;
+  }
 
   @override
   Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'}) async {
@@ -358,6 +370,7 @@ class FakeReminders implements ReminderScheduler {
   @override
   Future<void> cancel(int id) async {
     once.remove(id);
+    weekly.remove(id);
     scheduled.remove(id);
     alarms.remove(id);
     neutral.remove(id);

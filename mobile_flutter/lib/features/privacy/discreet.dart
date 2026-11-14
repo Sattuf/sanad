@@ -7,6 +7,8 @@ import '../companion/companion_store.dart';
 import '../companion/reminders.dart';
 import '../journal/journal_store.dart';
 import '../ruqyah/ruqyah_reminders.dart';
+import '../prayer/prayer_store.dart';
+import '../seasons/seasons.dart';
 
 /*
   الوضع المتحفّظ — نظير stores/discreet.ts في الويب: لمن يتحرّج من ظهور كلمات مثل «رقية» على شاشته.
@@ -25,6 +27,9 @@ class DiscreetNotifier extends Notifier<bool> {
     await ref.read(privacyPlatformProvider).setNeutralIcon(on);
     await ref.read(remindersProvider.notifier).refresh();
     await ref.read(ruqyahRemindersProvider.notifier).refresh();
+    // عناوين تذكيرات الصلاة والجمعة تتبع الوضع المتحفّظ أيضاً
+    await ref.read(prayerSettingsProvider.notifier).refresh();
+    await ref.read(fridayReminderProvider.notifier).refresh();
   }
 }
 

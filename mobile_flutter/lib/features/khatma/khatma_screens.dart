@@ -178,8 +178,16 @@ class _KhatmaRow extends StatelessWidget {
 }
 
 // ═══ ختمة جديدة ═════════════════════════════════════════════════════════════
+String _suggestedTitle(String? t) {
+  final v = t?.trim() ?? '';
+  return v.isEmpty || v.length > 60 ? 'ختمة الأسرة' : v;
+}
+
 class NewKhatmaScreen extends ConsumerStatefulWidget {
-  const NewKhatmaScreen({super.key});
+  const NewKhatmaScreen({super.key, this.title});
+
+  /// عنوان مقترح (من بطاقة الموسم: «ختمة رمضان»).
+  final String? title;
 
   @override
   ConsumerState<NewKhatmaScreen> createState() => _NewKhatmaScreenState();
@@ -187,7 +195,7 @@ class NewKhatmaScreen extends ConsumerStatefulWidget {
 
 class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
   bool group = true;
-  final _title = TextEditingController(text: 'ختمة الأسرة');
+  late final _title = TextEditingController(text: _suggestedTitle(widget.title));
   final _intention = TextEditingController();
   final _name = TextEditingController();
   DateTime? target;
