@@ -75,7 +75,7 @@
 | `packages/shared/` | المحتوى والمنطق المشترك (المصحف، الأذكار، البرامج، عميل الـ API) ومولّدات Dart ومتجهات التطابق | [ADR-0023](docs/adr/0023-mobile-app-flutter.md) |
 | `ruqyah-app/` | «سند» للرقية الذاتية: PWA محلية أولاً، وحساب اختياري للمزامنة والختمة الجماعية | [README](ruqyah-app/README.md)، [ADR-0021](docs/adr/0021-self-ruqyah-companion-app.md) |
 | `tools/Sanad.LibraryImport/` | استيراد مقاطع المكتبة الصوتية دفعة واحدة | [README](tools/Sanad.LibraryImport/README.md) |
-| `docs/adr/` | سجلّ قرارات المعمارية (23 قراراً) | [الفهرس](docs/README.md#سجلّ-القرارات-adr) |
+| `docs/adr/` | سجلّ قرارات المعمارية (26 قراراً) | [الفهرس](docs/README.md#سجلّ-القرارات-adr) |
 | `references/` | الحزمة المرجعية الأصلية؛ قرارات ADR تحكمها عند التعارض | [الخريطة](docs/README.md#الحزمة-المرجعية-الأصلية-references) |
 
 ## التشغيل المحلي (Windows)
@@ -133,6 +133,8 @@ npx playwright test                                  # E2E (Chrome وFirefox وW
 - الأسرار عبر Key Vault (`KeyVault:Uri`). **الإقلاع يُرفض** إن غاب مفتاح التشفير أو مفتاح JWT أو تطابقا، أو إن عُطّل CAPTCHA، أو استُخدم SQLite (`StartupGuards`).
 - **Redis وتخزين S3 إلزاميان في الإنتاج** (Cache، إبطال الرموز، Backplane لـ SignalR؛ والملفات مشتركة بين النسخ والصوت عبر CDN)،
   إلا لنشر بنسخة واحدة مع `Deployment:SingleInstance=true`. المهام الخلفية تعمل على نسخة واحدة بقفل PostgreSQL — راجع ADR-0020.
+- **خلف وسيط عكسي:** `ReverseProxy:Enabled=true` مع عناوينه في `ReverseProxy:KnownProxies` أو شبكته في `ReverseProxy:KnownNetworks`؛
+  الإقلاع يُرفض إن فُعّل بلا وسيط معلن، فعنوان العميل هو مفتاح حدود الدخول وOTP ([ADR-0026](docs/adr/0026-pre-release-authorization-hardening.md)).
 - تطبيق الجوال: إعدادات البناء والدخول الأصلي (معرّفات Google، Sign in with Apple) في [mobile_flutter/README.md](mobile_flutter/README.md).
 
 ## الضوابط غير القابلة للتفاوض (مطبّقة ومختبرة)
