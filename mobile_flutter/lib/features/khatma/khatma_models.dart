@@ -5,6 +5,10 @@
 
 const juzCount = 30;
 
+/// صفحة الدعوة على موقع سند (site/join): تعرض الرمز وتفتح التطبيق بـ sanad://open/khatma/join?code=…
+const inviteBase = String.fromEnvironment('SANAD_INVITE_BASE', defaultValue: 'https://sattuf.github.io/sanad/join/');
+String inviteLink(String code) => '$inviteBase?code=$code';
+
 class KhatmaMember {
   const KhatmaMember({required this.memberKey, required this.displayName, required this.isMe, required this.isOwner, required this.assignedJuz, required this.doneJuz});
 

@@ -244,6 +244,7 @@ void main() {
       await tester.pumpAndSettle();
       final text = device.outbound.sharedTexts.single;
       expect(text, contains('ABCDE23456'));
+      expect(text, contains('https://sattuf.github.io/sanad/join/?code=ABCDE23456'));
       expect(text, contains('ختمة الأسرة'));
       expect(text, isNot(contains('على نية والدي')));
       expect(text, isNot(contains('خالد')));
@@ -395,6 +396,11 @@ void main() {
       await pumpApp(tester, location: '/khatma/join?code=ABCDE23456', server: server, refreshToken: 'r1');
       expect(find.byKey(const ValueKey('juz-1')), findsOneWidget);
     });
+  });
+
+  testWidgets('رابط لا يطابق أي مسار (مثل عنوان رجوع من مزود دخول) يفتح «اليوم» بدل صفحة خطأ', (tester) async {
+    await pumpApp(tester, location: '/oauth2redirect?x=1', server: FakeServer());
+    expect(find.text('صباح الخير'), findsOneWidget);
   });
 
   testWidgets('مدخل الختمة في باب «الرقية»', (tester) async {

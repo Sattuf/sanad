@@ -573,8 +573,8 @@ class _KhatmaScreenState extends ConsumerState<KhatmaScreen> with WidgetsBinding
   Future<void> _share(Khatma k) async {
     final code = k.inviteCode;
     if (code == null) return;
-    // الرسالة لا تحمل النيّة ولا أسماء الأعضاء
-    await ref.read(outboundProvider).shareText('انضم إلى «${k.title}» في سند.\nرمز الدعوة: $code\nافتح سند ← الختمة ← لدي رمز دعوة، وأدخل الرمز.');
+    // الرسالة لا تحمل النيّة ولا أسماء الأعضاء. الرابط صفحة ويب تفتح التطبيق (وإن لم يكن مثبّتاً تعرض الرمز وطريقة الانضمام)
+    await ref.read(outboundProvider).shareText('انضم إلى «${k.title}» في سند:\n${inviteLink(code)}\nأو أدخل رمز الدعوة في التطبيق: $code');
   }
 
   Future<void> _delete() async {

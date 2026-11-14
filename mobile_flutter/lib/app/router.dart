@@ -34,6 +34,8 @@ const _removedPrefixes = ['/directory', '/providers', '/organizations', '/book',
 final router = GoRouter(
   // تصميم v2: ثلاثة أبواب — اليوم، الرقية، استمع — والتطبيق يفتح على «اليوم»
   initialLocation: '/today',
+  // رابط لا يطابق مساراً (رابط قديم، أو عنوان رجوع من مزود دخول) يفتح «اليوم» بدل صفحة خطأ
+  onException: (_, _, router) => router.go('/today'),
   redirect: (_, state) {
     final path = state.uri.path;
     return _removedPrefixes.any((p) => path == p || path.startsWith('$p/')) ? '/today' : null;
