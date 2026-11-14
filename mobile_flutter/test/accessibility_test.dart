@@ -40,6 +40,38 @@ Map<String, Object?> _khatmaJson() => {
   'updatedAtUtc': null,
 };
 
+final _plan = {
+  'id': 'p1',
+  'key': 'hisn',
+  'version': 1,
+  'title': 'حصن المسلم',
+  'summary': 'ورد يومي من الأذكار والآيات.',
+  'durationDays': 2,
+  'minutesPerDay': 10,
+  'author': {'id': 'a1', 'displayName': 'الشيخ عبدالله', 'bio': 'إمام ومرشد.', 'consentDate': '2026-09-20'},
+  'contents': 'خطة قصيرة.',
+  'days': [
+    for (var d = 1; d <= 2; d++)
+      {
+        'day': d,
+        'items': [
+          {'kind': 'Quran', 'quranKey': 'kursi', 'title': 'آية الكرسي', 'repeat': 1},
+          {'kind': 'Dhikr', 'title': 'التسبيح', 'text': 'سبحان الله وبحمده', 'source': 'متفق عليه', 'repeat': 3},
+          {'kind': 'Note', 'text': 'اقرأ بتدبّر.', 'repeat': 1},
+        ],
+      },
+  ],
+};
+
+FakeServer _plansServer() => FakeServer()
+  ..json('GET /api/v1/public/companion/plans', [_plan])
+  ..json('GET /api/v1/public/companion/plans/p1', _plan);
+
+final Map<String, Object> _enrolled = {
+  'sanad.plans.enrollment.v1':
+      '{"planId":"p1","planKey":"hisn","planVersion":1,"durationDays":2,"title":"حصن المسلم","authorName":"الشيخ عبدالله","startedAt":"2026-10-01T08:00:00Z","completedDays":[],"lastCompletedOn":null,"remoteId":null}',
+};
+
 final screens = <String, Open>{
   'يومي': _at('/today'),
   'خطة اليوم': _at('/plan'),
@@ -67,6 +99,9 @@ final screens = <String, Open>{
   'ختمة جديدة': _at('/khatma/new', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', []), signedIn: true),
   'الانضمام إلى ختمة': _at('/khatma/join', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', []), signedIn: true),
   'ختمة جماعية': _at('/khatma/k1', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas/k1', _khatmaJson()), signedIn: true),
+  'خطط الشيوخ': _at('/sheikh-plans', server: _plansServer),
+  'تفاصيل خطة شيخ': _at('/sheikh-plans/p1', server: _plansServer),
+  'ورد خطة شيخ': _at('/sheikh-plans/read', server: _plansServer, prefs: _enrolled),
   'المفضلة': _at('/favorites', server: () => signedInServer()..json('GET /api/v1/me/favorites', []), signedIn: true),
 };
 

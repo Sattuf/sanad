@@ -12,6 +12,7 @@ import '../../theme/palette.dart';
 import '../../theme/theme.dart';
 import '../../ui/v2.dart';
 import '../account/settings_sheet.dart';
+import '../plans/plan_screens.dart' show SheikhPlanCard;
 import '../prayer/prayer_store.dart';
 import '../ruqyah/progress.dart';
 import 'companion_store.dart';
@@ -78,6 +79,7 @@ class TodayScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 22),
           const _NowCard(),
+          const SheikhPlanCard(),
           const SizedBox(height: 22),
           const SectionLabel('حين تحتاج'),
           Row(

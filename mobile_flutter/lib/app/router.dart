@@ -7,6 +7,7 @@ import '../features/account/account_screen.dart';
 import '../features/account/login_screen.dart';
 import '../features/khatma/khatma_screens.dart';
 import '../features/library/library_screens.dart';
+import '../features/plans/plan_screens.dart';
 import '../features/companion/awareness_screen.dart';
 import '../features/companion/programs_screen.dart';
 import '../features/companion/sakina_screen.dart';
@@ -98,6 +99,15 @@ final router = GoRouter(
         GoRoute(path: 'new', builder: (_, _) => const NewKhatmaScreen()),
         GoRoute(path: 'join', builder: (_, state) => JoinKhatmaScreen(code: state.uri.queryParameters['code'])),
         GoRoute(path: ':id', builder: (_, state) => KhatmaScreen(id: state.pathParameters['id']!)),
+      ],
+    ),
+    // خطط الشيوخ: القراءة قبل :id حتى لا تُقرأ كمعرّف
+    GoRoute(
+      path: '/sheikh-plans',
+      builder: (_, _) => const SheikhPlansScreen(),
+      routes: [
+        GoRoute(path: 'read', builder: (_, _) => const SheikhPlanReaderScreen()),
+        GoRoute(path: ':id', builder: (_, state) => SheikhPlanDetailScreen(id: state.pathParameters['id']!)),
       ],
     ),
     GoRoute(path: '/self-ruqyah', builder: (_, state) => SelfRuqyahScreen(initialMode: state.uri.queryParameters['mode'])),
