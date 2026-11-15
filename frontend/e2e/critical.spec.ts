@@ -46,7 +46,9 @@ test("6) الجلسة: رمز الوصول في الذاكرة فقط، والخ
   expect(stored.session).not.toMatch(/eyJ/);
   expect(stored.refresh).toBeTruthy();
 
-  await page.getByRole("button", { name: "خروج", exact: true }).first().click();
+  // زر الخروج في ورقة الإعدادات، وتُفتح من زر الحساب في الشريط العلوي
+  await page.getByRole("button", { name: /^الإعدادات/ }).first().click();
+  await page.getByRole("button", { name: "خروج", exact: true }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("sanad.refresh"))).toBeNull();
   const reuse = await request.post(`${API}/api/v1/auth/refresh`, { data: { refreshToken: stored.refresh } });
   expect([400, 401]).toContain(reuse.status());
