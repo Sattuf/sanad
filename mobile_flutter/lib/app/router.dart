@@ -31,15 +31,24 @@ import '../theme/palette.dart';
 /// (إشعار قديم، رابط مشاركة) تفتح «اليوم» بدل صفحة خطأ.
 const _removedPrefixes = ['/directory', '/providers', '/organizations', '/book', '/bookings', '/conversations', '/recommendations', '/notifications', '/report'];
 
+/// رابط من خارج التطبيق (sanad://open/… من صفحة ويب أو تطبيق آخر) يحمل مخططاً ومضيفاً؛ التنقل الداخلي مسار فقط.
+/// أي صفحة ويب تستطيع فتح هذه الروابط، فلا يُقبل منها إلا دعوة الختمة (والرمز فيها يُنقّى قبل استعماله).
+/// غيرها يفتح «اليوم»: فلا يملأ رابطٌ خارجي نصاً في شاشة ورد أو عنوان ختمة، ولا يفتح شاشة تنتظر بيانات داخلية.
+const _externalPaths = {'/khatma/join'};
+
+@visibleForTesting
+String? guardRoute(Uri uri) {
+  final path = uri.path;
+  if ((uri.hasScheme || uri.host.isNotEmpty) && !_externalPaths.contains(path)) return '/today';
+  return _removedPrefixes.any((p) => path == p || path.startsWith('$p/')) ? '/today' : null;
+}
+
 final router = GoRouter(
   // تصميم v2: ثلاثة أبواب — اليوم، الرقية، استمع — والتطبيق يفتح على «اليوم»
   initialLocation: '/today',
   // رابط لا يطابق مساراً (رابط قديم، أو عنوان رجوع من مزود دخول) يفتح «اليوم» بدل صفحة خطأ
   onException: (_, _, router) => router.go('/today'),
-  redirect: (_, state) {
-    final path = state.uri.path;
-    return _removedPrefixes.any((p) => path == p || path.startsWith('$p/')) ? '/today' : null;
-  },
+  redirect: (_, state) => guardRoute(state.uri),
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
@@ -118,7 +127,14 @@ final router = GoRouter(
     GoRoute(
       path: '/login',
       builder: (_, _) => const LoginScreen(),
-      routes: [GoRoute(path: 'two-factor', builder: (_, state) => TwoFactorScreen(ticket: state.extra! as String))],
+      routes: [
+        GoRoute(
+          path: 'two-factor',
+          // التذكرة تأتي من شاشة الدخول فقط؛ بلا تذكرة (استعادة مسار، رابط) لا شاشة تُبنى
+          redirect: (_, state) => state.extra is String ? null : '/login',
+          builder: (_, state) => TwoFactorScreen(ticket: state.extra! as String),
+        ),
+      ],
     ),
     GoRoute(path: '/consent', builder: (_, _) => const ConsentScreen()),
     GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),

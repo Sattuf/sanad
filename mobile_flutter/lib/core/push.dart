@@ -74,7 +74,7 @@ Future<void> showPushNotification(RemoteMessage message) async {
       android: AndroidNotificationDetails(
         'updates',
         'التحديثات',
-        channelDescription: 'الحجوزات والرسائل والتوصيات',
+        channelDescription: 'إتمام الختمة الجماعية وما يخص حسابك',
         importance: Importance.high,
         priority: Priority.high,
         icon: discreet ? 'ic_stat_notes' : null,

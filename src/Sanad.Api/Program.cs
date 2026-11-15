@@ -150,7 +150,7 @@ builder.Services.AddSwaggerGen(o =>
     {
         Title = "Sanad API",
         Version = "v1",
-        Description = "سند — دليل جهات ومستشارين موثّق إدارياً، مجاني بالكامل. طبقة توثيق ووساطة وحجز وإحالة، لا تشخيص ولا علاج.",
+        Description = "سند — رفيق يومي للسكينة والتحصين، مجاني بالكامل: أذكار وخطط وختمة ومكتبة صوتية. لا تشخيص ولا علاج.",
     });
     o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {

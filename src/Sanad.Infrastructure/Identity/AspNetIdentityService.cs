@@ -46,8 +46,10 @@ public sealed class AspNetIdentityService(
             await userManager.AccessFailedAsync(user);
             throw new AuthenticationFailedException();
         }
-        await userManager.ResetAccessFailedCountAsync(user);
-        return await ContinueSignInAsync(user, SanadClaims.MethodPassword, isNewUser: false, ct);
+        var result = await ContinueSignInAsync(user, SanadClaims.MethodPassword, isNewUser: false, ct);
+        // العدّاد يُصفَّر عند اكتمال الدخول فقط: لو صُفّر هنا لمحا كل دخول بكلمة المرور محاولات رمز التحقق الثنائي الخاطئة
+        if (result.Stage == SignInStage.Succeeded) await userManager.ResetAccessFailedCountAsync(user);
+        return result;
     }
 
     // ── جوجل ──────────────────────────────────────────────────────────────────
@@ -195,9 +197,12 @@ public sealed class AspNetIdentityService(
         if (!await userManager.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, code))
         {
             await RegisterTicketFailureAsync(ticket, t, ct);
+            // التذكرة تحدّ خمس محاولات، لكن من يعرف كلمة المرور يطلب تذكرة جديدة بلا حد: القفل على الحساب نفسه
+            await userManager.AccessFailedAsync(user);
             throw new AuthenticationFailedException("رمز التحقق الثنائي غير صحيح.");
         }
         await tickets.RemoveAsync(ticket, ct);
+        await userManager.ResetAccessFailedCountAsync(user);
         return await IssueAsync(user, SanadClaims.MethodMfa, t.IsNewUser, ct);
     }
 
@@ -416,6 +421,7 @@ public sealed class AspNetIdentityService(
             throw new AuthenticationFailedException("انتهت صلاحية خطوة الدخول — ابدأ من جديد.");
         var user = await userManager.FindByIdAsync(t.UserId.ToString());
         if (user is null || user.DeletedAtUtc is not null) throw new AuthenticationFailedException();
+        if (await userManager.IsLockedOutAsync(user)) throw new AuthenticationFailedException("الحساب مقفل مؤقتاً بسبب محاولات متكررة. حاول لاحقاً.");
         return (t, user);
     }
 
