@@ -33,7 +33,14 @@ test("لقطات الشاشات الرئيسية", async ({ page }, info) => {
   await page.keyboard.press("Escape");
 
   await page.goto("/ruqyah");
-  await page.getByRole("button", { name: /المساعد/ }).click();
+  // المساعد زر عائم على الشاشات العريضة، وصفّ في ورقة الإعدادات على الجوال
+  const assistantFab = page.getByTestId("assistant-fab");
+  if (await assistantFab.isVisible()) {
+    await assistantFab.click();
+  } else {
+    await page.getByRole("button", { name: /^الإعدادات/ }).click();
+    await page.getByRole("button", { name: /^المساعد/ }).click();
+  }
   await page.getByRole("button", { name: "الرقية الشرعية كاملة" }).click();
   await page.screenshot({ path: `test-results/screens/${p}-assistant.png` });
 
