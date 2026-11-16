@@ -1,33 +1,17 @@
 import { Navigate, createBrowserRouter } from "react-router-dom";
-import { AccountPage, ConsentOnboardingPage, DashboardPage, NotificationsPage, ReportPage } from "../features/account/AccountPages";
+import { AccountPage, ConsentOnboardingPage } from "../features/account/AccountPages";
 import { LoginScreen, StaffLoginScreen } from "../features/auth/LoginScreen";
 import { GoogleCallbackPage } from "../features/auth/GoogleCallbackPage";
-import { BookPage } from "../features/booking/BookPage";
-import { BookingDetailPage, MyBookingsPage } from "../features/booking/BookingPages";
-import { ConversationPage } from "../features/chat/ConversationPage";
-import {
-  LibraryAdminPage, OrganizationsAdminPage, ProvidersAdminPage, ReportsAdminPage, StaffIndex, StaffLayout, UsersAdminPage,
-  VerificationQueuePage,
-} from "../features/coordinator-portal/StaffPortal";
+import { LibraryAdminPage, StaffIndex, StaffLayout, UsersAdminPage } from "../features/coordinator-portal/StaffPortal";
 import { RuqyahDuasAdminPage } from "../features/coordinator-portal/RuqyahDuasAdmin";
 import { CompanionPlansAdminPage, CompanionStatsPage } from "../features/coordinator-portal/CompanionAdmin";
-import { DirectoryPage, OrganizationPage, ProviderPage } from "../features/directory/DirectoryPages";
 import { FavoritesPage, LibraryPage, PublicSharePage } from "../features/library/LibraryPages";
 import { RuqyahGuidePage } from "../features/ruqyah/RuqyahPages";
 import { RuqyahHome } from "../features/ruqyah/RuqyahHome";
 import { LegacyCollectionRedirect, WirdPage } from "../features/ruqyah/WirdPage";
-import { MyRecommendationsPage } from "../features/patient-care/MyRecommendations";
-import { CaseNoteEditor, RecommendationComposer } from "../features/patient-care/ProviderEditors";
-import {
-  OfferingsPage, ProviderBookingWorkspace, ProviderBookingsPage, ProviderPortalLayout, ProviderProfilePage, SlotsPage,
-} from "../features/provider-portal/ProviderPortal";
-import { ProviderUpgradePage } from "../features/provider-upgrade/ProviderUpgradePage";
-import { ProviderInvitePage } from "../features/provider-upgrade/ProviderInvitePage";
-import { ProviderInvitationsPage } from "../features/coordinator-portal/ProviderInvitations";
-import { CitiesAdminPage } from "../features/coordinator-portal/CitiesAdmin";
 import { HomePage } from "../features/public/HomePage";
 import { SakinaPage } from "../features/companion/SakinaPage";
-import { AboutVerificationPage, PrivacyPage, TermsPage } from "../features/public/StaticPages";
+import { PrivacyPage, TermsPage } from "../features/public/StaticPages";
 import { RequireAuth, RequireRole } from "./guards";
 import { AppLayout, PublicShareLayout } from "./layout/AppLayout";
 import { NotFoundPage } from "./NotFoundPage";
@@ -57,9 +41,6 @@ export const router = createBrowserRouter([
       // الويب يدخل بجوجل فقط؛ روابط التسجيل القديمة تذهب لشاشة الدخول
       { path: "/register", element: <Navigate to="/login" replace /> },
       { path: "/auth/callback", element: <GoogleCallbackPage /> },
-      { path: "/directory", element: <DirectoryPage /> },
-      { path: "/providers/:id", element: <ProviderPage /> },
-      { path: "/organizations/:id", element: <OrganizationPage /> },
       // الرقية والتحصين المكتوبة: عامة بلا تسجيل (محتوى ثابت، لا بيانات مستخدم)
       // باب «الرقية» v2 كالتطبيق
       { path: "/ruqyah", element: <RuqyahHome /> },
@@ -81,40 +62,14 @@ export const router = createBrowserRouter([
       { path: "/awareness/quiz", lazy: () => import("../features/companion/AwarenessPages").then((m) => ({ Component: m.QuizPage })) },
       { path: "/reminders", lazy: () => import("../features/ruqyah/ReminderWidgets").then((m) => ({ Component: m.RemindersPage })) },
       { path: "/privacy-mode", lazy: () => import("../features/companion/PrivacyModePage").then((m) => ({ Component: m.PrivacyModePage })) },
-      { path: "/about-verification", element: <AboutVerificationPage /> },
       { path: "/terms", element: <TermsPage /> },
       { path: "/privacy", element: <PrivacyPage /> },
 
       { path: "/onboarding/consent", element: auth(<ConsentOnboardingPage />) },
-      { path: "/dashboard", element: auth(<DashboardPage />) },
       { path: "/account", element: auth(<AccountPage />) },
-      { path: "/notifications", element: auth(<NotificationsPage />) },
-      { path: "/report", element: auth(<ReportPage />) },
-      { path: "/book/:providerId", element: auth(<BookPage />) },
-      { path: "/bookings", element: auth(<MyBookingsPage />) },
-      { path: "/bookings/:id", element: auth(<BookingDetailPage />) },
-      { path: "/conversations/:id", element: auth(<ConversationPage />) },
-      { path: "/recommendations", element: auth(<MyRecommendationsPage />) },
       // «استمع» عام كالتطبيق (الخادم يخدم المكتبة المنشورة بلا دخول)؛ الدخول يُطلب عند المفضلة فقط
       { path: "/library", element: <LibraryPage /> },
       { path: "/favorites", element: auth(<FavoritesPage />) },
-      { path: "/provider-upgrade", element: auth(<ProviderUpgradePage />) },
-      { path: "/provider-invite", element: auth(<ProviderInvitePage />) },
-
-      // بوابة المختص — المستفيد لا يصل لـ CaseNoteEditor حتى بالرابط المباشر
-      {
-        path: "/provider",
-        element: auth(<RequireRole roles={["Practitioner"]}><ProviderPortalLayout /></RequireRole>),
-        children: [
-          { index: true, element: <ProviderProfilePage /> },
-          { path: "offerings", element: <OfferingsPage /> },
-          { path: "slots", element: <SlotsPage /> },
-          { path: "bookings", element: <ProviderBookingsPage /> },
-          { path: "bookings/:id", element: <ProviderBookingWorkspace /> },
-          { path: "bookings/:id/private-note", element: <CaseNoteEditor /> },
-          { path: "bookings/:id/recommend", element: <RecommendationComposer /> },
-        ],
-      },
 
       {
         path: "/staff",
@@ -125,12 +80,6 @@ export const router = createBrowserRouter([
         ),
         children: [
           { index: true, element: <StaffIndex /> },
-          { path: "verifications", element: <RequireRole roles={["Coordinator"]}><VerificationQueuePage /></RequireRole> },
-          { path: "organizations", element: <RequireRole roles={["Coordinator"]}><OrganizationsAdminPage /></RequireRole> },
-          { path: "providers", element: <RequireRole roles={["Coordinator"]}><ProvidersAdminPage /></RequireRole> },
-          { path: "provider-invitations", element: <RequireRole roles={["Coordinator"]}><ProviderInvitationsPage /></RequireRole> },
-          { path: "cities", element: <RequireRole roles={["Coordinator"]}><CitiesAdminPage /></RequireRole> },
-          { path: "reports", element: <RequireRole roles={["Coordinator"]}><ReportsAdminPage /></RequireRole> },
           { path: "library", element: <RequireRole roles={["ContentManager", "SystemAdmin"]}><LibraryAdminPage /></RequireRole> },
           { path: "duas", element: <RequireRole roles={["ContentManager"]}><RuqyahDuasAdminPage /></RequireRole> },
           { path: "companion-plans", element: <RequireRole roles={["ContentManager"]}><CompanionPlansAdminPage /></RequireRole> },
@@ -138,7 +87,20 @@ export const router = createBrowserRouter([
           { path: "users", element: <RequireRole roles={["SystemAdmin"]}><UsersAdminPage /></RequireRole> },
         ],
       },
-      // روابط الإشعارات القديمة
+      // روابط «شيخ موثوق» القديمة (ADR-0027) وروابط الإشعارات القديمة تعود إلى «اليوم»
+      { path: "/directory/*", element: <Navigate to="/today" replace /> },
+      { path: "/providers/*", element: <Navigate to="/today" replace /> },
+      { path: "/organizations/*", element: <Navigate to="/today" replace /> },
+      { path: "/book/*", element: <Navigate to="/today" replace /> },
+      { path: "/bookings/*", element: <Navigate to="/today" replace /> },
+      { path: "/bookings", element: <Navigate to="/today" replace /> },
+      { path: "/conversations/*", element: <Navigate to="/today" replace /> },
+      { path: "/recommendations", element: <Navigate to="/today" replace /> },
+      { path: "/notifications", element: <Navigate to="/today" replace /> },
+      { path: "/dashboard", element: <Navigate to="/today" replace /> },
+      { path: "/provider/*", element: <Navigate to="/today" replace /> },
+      { path: "/provider-upgrade", element: <Navigate to="/today" replace /> },
+      { path: "/provider-invite", element: <Navigate to="/today" replace /> },
       { path: "/coordinator/*", element: <Navigate to="/staff" replace /> },
       { path: "*", element: <NotFoundPage /> },
     ],

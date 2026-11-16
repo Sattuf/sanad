@@ -4,14 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Sanad.Application.Common.Interfaces;
 using Sanad.Application.Modules.Accounts;
 using Sanad.Application.Modules.Consent;
-using Sanad.Application.Modules.Directory;
-using Sanad.Application.Modules.Messaging;
-using Sanad.Application.Modules.PatientCare;
 using Sanad.Application.Modules.Ruqyah;
 using Sanad.Application.Modules.RuqyahLibrary;
-using Sanad.Application.Modules.Safety;
-using Sanad.Application.Modules.Scheduling;
-using Sanad.Application.Modules.Verification;
 using Sanad.Api.Authorization;
 using Sanad.Domain.Consent;
 using Sanad.Domain.Identity;
@@ -36,7 +30,6 @@ public static class AccountEndpoints
         me.MapGet("", async (ISender s) => Results.Ok(await s.Send(new GetMyProfileQuery())));
         me.MapPatch("", async (UpdateMyProfileCommand cmd, ISender s) => { await s.Send(cmd); return Results.NoContent(); });
         me.MapPatch("/privacy-preferences", async (UpdatePrivacyPreferencesCommand cmd, ISender s) => { await s.Send(cmd); return Results.NoContent(); });
-        me.MapGet("/access-log", async (ISender s) => Results.Ok(await s.Send(new GetMyAccessLogQuery())));
         me.MapPost("/export", async (ISender s) => Results.Ok(await s.Send(new ExportMyDataQuery())));
         me.MapDelete("", async ([FromBody] DeleteAccountRequest req, ISender s) =>
         {
@@ -49,33 +42,6 @@ public static class AccountEndpoints
         me.MapGet("/consent/history", async (ISender s) => Results.Ok(await s.Send(new GetMyConsentHistoryQuery())));
         me.MapPost("/consent", async (ConsentRequest req, ISender s) => { await s.Send(new RecordConsentCommand(req.Type)); return Results.NoContent(); });
         me.MapDelete("/consent/{type}", async (ConsentType type, ISender s) => { await s.Send(new RevokeConsentCommand(type)); return Results.NoContent(); });
-
-        // ── الترقية إلى مقدّم خدمة (قرار إداري منفصل عن الهوية) ──
-        me.MapPost("/documents", async (IFormFile file, ISender s) =>
-        {
-            await using var stream = file.OpenReadStream();
-            return Results.Ok(await s.Send(new UploadVerificationDocumentCommand(stream, file.Length)));
-        }).DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(12 * 1024 * 1024)).RequireRateLimiting("uploads");
-        // حساب مسجَّل: حد لكل حساب بدل CAPTCHA (لا ودجت في أي واجهة، فكان الطلب يُرفض في الإنتاج)
-        me.MapPost("/provider-upgrade-request", async (RequestProviderUpgradeCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)))
-            .RequireRateLimiting("uploads");
-        me.MapGet("/provider-upgrade-requests", async (ISender s) => Results.Ok(await s.Send(new GetMyUpgradeRequestsQuery())));
-        // قبول دعوة إدارية برمزها (ADR-0025) — حد لكل حساب يمنع تخمين الرموز
-        me.MapPost("/provider-invitation/accept", async (AcceptProviderInvitationCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)))
-            .RequireRateLimiting("provider-invite");
-        me.MapPost("/provider-upgrade-requests/{id:guid}/resubmit", async (Guid id, ResubmitRequest req, ISender s) =>
-            Results.Ok(await s.Send(new ResubmitUpgradeDocumentCommand(id, req.DocumentType, req.UploadedDocumentFileId))));
-
-        // ── ما يخص المستفيد ──
-        me.MapGet("/bookings", async (ISender s) => Results.Ok(await s.Send(new GetMyBookingsQuery())));
-        me.MapGet("/conversations", async (ISender s) => Results.Ok(await s.Send(new GetMyConversationsQuery())));
-        me.MapGet("/reports", async (ISender s) => Results.Ok(await s.Send(new GetMyReportsQuery())));
-        me.MapGet("/recommendations", async (ISender s) => Results.Ok(await s.Send(new GetMyRecommendationsQuery())));
-        me.MapPost("/recommendations/{id:guid}/acknowledge", async (Guid id, ISender s) =>
-        {
-            await s.Send(new AcknowledgeRecommendationCommand(id));
-            return Results.NoContent();
-        });
 
         me.MapGet("/favorites", async (ISender s) => Results.Ok(await s.Send(new GetMyFavoritesQuery())));
         me.MapPost("/favorites", async (FavoriteRequest req, ISender s) => { await s.Send(new AddFavoriteTrackCommand(req.AudioTrackId)); return Results.NoContent(); });
@@ -144,19 +110,6 @@ public static class AccountEndpoints
             await db.SaveChangesAsync();
             return Results.NoContent();
         });
-
-        // ── بوابة المختص (ملفه، خدماته، مواعيده، حجوزاته) ──
-        var provider = me.MapGroup("/provider-profile").WithTags("ProviderPortal").RequireAuthorization(Policies.ActOnOwnServiceOffering);
-        provider.MapGet("", async (ISender s) => Results.Ok(await s.Send(new GetMyProviderProfileQuery())));
-        provider.MapPut("", async (UpdateMyProviderProfileCommand cmd, ISender s) => { await s.Send(cmd); return Results.NoContent(); });
-        provider.MapPost("/charter", async (AcceptProviderCharterCommand cmd, ISender s) => { await s.Send(cmd); return Results.NoContent(); });
-        provider.MapPost("/publish", async (ISender s) => { await s.Send(new PublishMyProviderProfileCommand()); return Results.NoContent(); });
-        provider.MapPost("/offerings", async (CreateServiceOfferingCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
-        provider.MapPut("/offerings/{id:guid}", async (Guid id, UpdateServiceOfferingCommand cmd, ISender s) => Results.Ok(await s.Send(cmd with { Id = id })));
-        provider.MapGet("/slots", async (DateTimeOffset? from, DateTimeOffset? to, ISender s) => Results.Ok(await s.Send(new GetMySlotsQuery(from, to))));
-        provider.MapPost("/slots", async (CreateAvailabilitySlotCommand cmd, ISender s) => Results.Ok(await s.Send(cmd)));
-        provider.MapDelete("/slots/{id:guid}", async (Guid id, ISender s) => { await s.Send(new CancelAvailabilitySlotCommand(id)); return Results.NoContent(); });
-        provider.MapGet("/bookings", async (Domain.Scheduling.BookingStatus? status, ISender s) => Results.Ok(await s.Send(new GetProviderBookingsQuery(status))));
 
         return app;
     }

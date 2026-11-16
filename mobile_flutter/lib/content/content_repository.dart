@@ -314,17 +314,13 @@ int currentProgramDay(String? startedOn, int length, String today) {
   return (daysBetween(startedOn, today) + 1).clamp(1, length);
 }
 
-/// سجل «من اطّلع على بياناتك؟» وعبارة تأكيد حذف الحساب — من packages/shared/src/api/account.ts.
+/// عبارة تأكيد حذف الحساب — من packages/shared/src/api/account.ts.
 class AccountStrings {
-  const AccountStrings({required this.accessLogActions, required this.accessLogRoles, required this.deleteConfirmation});
+  const AccountStrings({required this.deleteConfirmation});
 
   factory AccountStrings.fromJson(Map<String, dynamic> j) => AccountStrings(
-        accessLogActions: (j['accessLogActions'] as Map<String, dynamic>).cast<String, String>(),
-        accessLogRoles: (j['accessLogRoles'] as Map<String, dynamic>).cast<String, String>(),
         deleteConfirmation: j['deleteConfirmation'] as String,
       );
 
-  final Map<String, String> accessLogActions;
-  final Map<String, String> accessLogRoles;
   final String deleteConfirmation;
 }

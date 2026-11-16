@@ -24,7 +24,7 @@ function useSignInFlow() {
   const [stage, setStage] = useState<AuthResponse | null>(routeState?.stage ?? null);
   const complete = useCompleteSignIn();
   const navigate = useNavigate();
-  const from = routeState?.from ?? "/dashboard";
+  const from = routeState?.from ?? "/today";
   const onResult = async (res: AuthResponse) => {
     if (await complete(res)) navigate(res.isNewUser ? "/onboarding/consent" : from, { replace: true });
     else setStage(res);

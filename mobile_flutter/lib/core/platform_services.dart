@@ -103,6 +103,12 @@ abstract class ReminderScheduler {
 
   /// منبّه لمرة واحدة في [at] بصوت المنبّه (قناة «مواعيد الصلاة») — المواقيت تتغيّر كل يوم فلا تتكرر.
   Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer'});
+
+  /// تذكير هادئ لمرة واحدة في [at] (قناة التذكير اليومي، بلا صوت منبّه) — كأذكار ما بعد الصلاة.
+  Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'});
+
+  /// تذكير أسبوعي في يوم [weekday] (DateTime.monday…sunday) والساعة المحلية — كتذكير الكهف يوم الجمعة.
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'});
   Future<void> cancel(int id);
 }
 
@@ -203,6 +209,59 @@ class DeviceReminderScheduler implements ReminderScheduler {
   }
 
   @override
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'}) async {
+    await _init();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await android?.canScheduleExactNotifications() ?? false;
+    final now = tz.TZDateTime.now(tz.local);
+    var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    while (at.weekday != weekday || !at.isAfter(now)) {
+      at = at.add(const Duration(days: 1));
+    }
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title,
+      scheduledDate: at,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'daily',
+          'تذكير يومي',
+          channelDescription: 'تذكير محلي بالوِرد اليومي',
+          icon: neutral ? 'ic_stat_notes' : null,
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      payload: route,
+    );
+  }
+
+  @override
+  Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'}) async {
+    await _init();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await android?.canScheduleExactNotifications() ?? false;
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'daily',
+          'تذكير يومي',
+          channelDescription: 'تذكير محلي بالوِرد اليومي',
+          icon: neutral ? 'ic_stat_notes' : null,
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: route,
+    );
+  }
+
+  @override
   Future<void> cancel(int id) async {
     await _init();
     await _plugin.cancel(id: id);
@@ -215,6 +274,9 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) => DeviceRem
 abstract class Outbound {
   Future<void> shareFile(Uint8List bytes, {required String name, required String mimeType, String? text});
 
+  /// مشاركة نص (رسالة دعوة الختمة).
+  Future<void> shareText(String text);
+
   /// صفحة على موقع سند (الشروط، الخصوصية) في المتصفح.
   Future<void> openUrl(Uri url);
 }
@@ -223,6 +285,9 @@ class DeviceOutbound implements Outbound {
   @override
   Future<void> shareFile(Uint8List bytes, {required String name, required String mimeType, String? text}) =>
       SharePlus.instance.share(ShareParams(files: [XFile.fromData(bytes, mimeType: mimeType, name: name)], fileNameOverrides: [name], text: text));
+
+  @override
+  Future<void> shareText(String text) => SharePlus.instance.share(ShareParams(text: text));
 
   @override
   Future<void> openUrl(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);

@@ -50,22 +50,15 @@ export function setup() {
     if (res.status !== 200) throw new Error(`تسجيل ${i}: ${res.status} ${res.body}`);
     tokens.push(res.json('accessToken'));
   }
-  // الدليل يجمع المختصين والجهات؛ صفحة المختص ومواعيده للمختصين فقط
-  const providers = (get('/api/v1/directory', null).json('items') || []).filter((p) => p.kind === 'Provider');
-  if (providers.length === 0) throw new Error('لا مختصين في الدليل: شغّل الخادم في Development لبيانات العرض');
-  return { tokens, providerIds: providers.map((p) => p.id) };
+  return { tokens };
 }
 
-const pick = (items) => items[Math.floor(Math.random() * items.length)];
 const ok = (res) => check(res, { 'status 2xx': (r) => r.status >= 200 && r.status < 300 });
 
-// زائر بلا حساب: يومي العام، الدليل، صفحة مختص، الأدعية والتلاوات
-export function visitor(data) {
+// زائر بلا حساب: المكتبة العامة، الأدعية والتلاوات
+export function visitor() {
   group('visitor', () => {
-    ok(get('/api/v1/directory', null));
-    sleep(1);
-    const id = pick(data.providerIds);
-    ok(get(`/api/v1/providers/${id}`, null, '/api/v1/providers/{id}'));
+    ok(get('/api/v1/library', null));
     sleep(1);
     ok(get('/api/v1/public/ruqyah/duas', null));
     ok(get('/api/v1/public/recitation/reciters', null));
@@ -73,19 +66,16 @@ export function visitor(data) {
   });
 }
 
-// مستفيد مسجَّل: حسابه ومواعيده ومحادثاته وإشعاراته، ثم مواعيد مختص متاحة
+// مستفيد مسجَّل: حسابه وإشعاراته ومفضلته وورده، وختماته
 export function member(data) {
   const token = data.tokens[(__VU - 1) % data.tokens.length];
   group('member', () => {
     ok(get('/api/v1/me', token));
-    ok(get('/api/v1/me/bookings', token));
-    sleep(1);
-    ok(get('/api/v1/me/conversations', token));
     ok(get('/api/v1/me/notifications', token));
-    ok(get('/api/v1/me/recommendations', token));
     sleep(1);
-    const id = pick(data.providerIds);
-    ok(get(`/api/v1/providers/${id}/availability`, token, '/api/v1/providers/{id}/availability'));
+    ok(get('/api/v1/me/favorites', token));
+    ok(get('/api/v1/me/companion/khatmas', token));
+    ok(get('/api/v1/me/companion/enrollment', token));
     sleep(2);
   });
 }

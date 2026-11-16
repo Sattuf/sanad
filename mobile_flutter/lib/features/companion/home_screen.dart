@@ -12,8 +12,10 @@ import '../../theme/palette.dart';
 import '../../theme/theme.dart';
 import '../../ui/v2.dart';
 import '../account/settings_sheet.dart';
+import '../plans/plan_screens.dart' show SheikhPlanCard;
 import '../prayer/prayer_store.dart';
 import '../ruqyah/progress.dart';
+import '../seasons/seasons.dart';
 import 'companion_store.dart';
 
 /*
@@ -53,7 +55,11 @@ class TodayScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${_weekdays[now.weekday - 1]}، ${arNum(now.day)} ${_months[now.month - 1]}', style: TextStyle(fontSize: 14, color: p.muted)),
+                    Text(
+                      key: const ValueKey('today-date'),
+                      '${_weekdays[now.weekday - 1]}، ${arNum(now.day)} ${_months[now.month - 1]} · ${formatHijri(hijriOf(now))}',
+                      style: TextStyle(fontSize: 14, color: p.muted),
+                    ),
                     Semantics(
                       header: true,
                       child: Text(
@@ -78,6 +84,8 @@ class TodayScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 22),
           const _NowCard(),
+          const SheikhPlanCard(),
+          const SeasonCard(),
           const SizedBox(height: 22),
           const SectionLabel('حين تحتاج'),
           Row(

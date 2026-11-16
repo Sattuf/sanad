@@ -8,7 +8,7 @@ const me = {
   id: "u1", email: "salem@example.com", emailConfirmed: true, phoneNumber: null, displayName: "سالم", roles: ["Beneficiary"],
   twoFactorEnabled: false, providerProfileId: null, providerProfileStatus: null, practitionerType: null,
   activeConsents: ["TermsOfService", "PrivacyPolicy"], hasPendingUpgradeRequest: false,
-  hideIdentityUntilBookingConfirmed: false, quietHoursStartHourUtc: null, quietHoursEndHourUtc: null,
+  quietHoursStartHourUtc: null, quietHoursEndHourUtc: null,
 };
 const consent = (type: string, accepted: boolean) => ({
   type, accepted, acceptedVersion: accepted ? "1.0" : null, currentVersion: "1.0", needsReacceptance: false, acceptedAtUtc: accepted ? "2026-10-01T09:00:00Z" : null,
@@ -18,7 +18,6 @@ function server(extra: Record<string, unknown> = {}) {
   return fakeServer({
     "GET /api/v1/me": me,
     "GET /api/v1/me/consent": [consent("TermsOfService", true), consent("MarketingCommunication", false)],
-    "GET /api/v1/me/access-log": [{ occurredAtUtc: "2026-10-17T09:00:00Z", action: "Scheduling.BeneficiaryNoteRead", actorRole: "AssignedProvider", bookingRequestId: "b1" }],
     ...extra,
   });
 }
@@ -45,16 +44,16 @@ describe("حسابي", () => {
 
     const savePrivacy = screen.getByRole("button", { name: "حفظ تفضيلات الخصوصية" });
     expect(savePrivacy).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/إخفاء اسمي عن المختص/));
+    expect(screen.queryByLabelText(/إخفاء اسمي عن المختص/)).toBeNull();
     fireEvent.click(screen.getByLabelText(/ساعات هدوء/));
     fireEvent.click(savePrivacy);
     expect(await screen.findByText("تم حفظ تفضيلات الخصوصية.")).toBeInTheDocument();
     expect(api.to("PATCH /api/v1/me/privacy-preferences")[0].body).toEqual({
-      hideIdentityUntilBookingConfirmed: true, quietHoursStartHourUtc: 22, quietHoursEndHourUtc: 7,
+      quietHoursStartHourUtc: 22, quietHoursEndHourUtc: 7,
     });
   });
 
-  it("الموافقة الإلزامية بلا زر سحب، والاختيارية تُمنح، وسجل الاطلاع بتسمياته", async () => {
+  it("الموافقة الإلزامية بلا زر سحب، والاختيارية تُمنح", async () => {
     const api = server({ "POST /api/v1/me/consent": { status: 204 } });
     renderRoute("/account", "/account", <AccountPage />);
 
@@ -66,9 +65,7 @@ describe("حسابي", () => {
     fireEvent.click(within(marketing).getByRole("button", { name: "موافقة" }));
     await waitFor(() => expect(api.to("POST /api/v1/me/consent")).toHaveLength(1));
     expect(api.to("POST /api/v1/me/consent")[0].body).toEqual({ type: "MarketingCommunication" });
-
-    expect(await screen.findByText("اطّلع على ملاحظتك للمختص المرفقة بحجز")).toBeInTheDocument();
-    expect(screen.getByText(/المختص المكلّف/)).toBeInTheDocument();
+    expect(screen.queryByText("من اطّلع على بياناتك؟")).toBeNull();
   });
 
   it("التصدير ينزّل ملف JSON ببيانات الخادم", async () => {

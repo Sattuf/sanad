@@ -17,6 +17,7 @@ import 'package:sanad/core/vault.dart';
 import 'package:sanad/features/journal/journal_store.dart';
 import 'package:sanad/features/companion/companion_store.dart';
 import 'package:sanad/theme/theme.dart';
+import 'package:sanad/features/widget/home_widget_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'vectors_test.dart' show loadContent;
@@ -60,6 +61,7 @@ Future<SharedPreferences> pumpApp(
         recitationAudioProvider.overrideWithValue(audio ?? FakeAudio()),
         biometricKeyStoreProvider.overrideWithValue((device ??= FakeDevice()).bio),
         reminderSchedulerProvider.overrideWithValue(device.reminders),
+        homeWidgetBridgeProvider.overrideWithValue(device.widget),
         outboundProvider.overrideWithValue(device.outbound),
         privacyPlatformProvider.overrideWithValue(device.privacy),
         // PBKDF2 مخفّض لتسريع اختبارات الواجهة فقط؛ الصيغة الحقيقية (310 ألفاً) تحرسها vault_test.dart
@@ -149,13 +151,19 @@ class FakeAudio implements RecitationAudio {
 
   void finishCurrent() => _playing?.complete();
 
+  int stops = 0;
+
   @override
   Future<void> stop() async {
+    stops++;
     if (_playing != null && !_playing!.isCompleted) _playing!.complete();
   }
 
   @override
   Future<void> clearCache() async => cached.clear();
+
+  @override
+  Future<void> uncache(String url) async => cached.remove(url);
 
   bool paused = false;
 
@@ -177,7 +185,7 @@ void main() {
   testWidgets('اليوم: التحية وبطاقة «الآن» بورد الوقت، و«ابدأ الورد» يفتح الورد بالعدّاد', (tester) async {
     await pumpApp(tester);
     expect(find.text('صباح الخير'), findsOneWidget);
-    expect(find.text('الخميس، ١٥ أكتوبر'), findsOneWidget);
+    expect(find.textContaining('الخميس، ١٥ أكتوبر · '), findsOneWidget);
     expect(find.text('الآن · أذكار الصباح'), findsOneWidget);
     expect(find.text('ابدأ يومك محصّناً'), findsOneWidget);
     // ثلاثة أبواب فقط
@@ -289,8 +297,16 @@ class FakeDevice {
   final refreshStore = MemoryRefreshStore();
   final bio = FakeBio();
   final reminders = FakeReminders();
+  final widget = FakeHomeWidget();
   final outbound = FakeOutbound();
   final privacy = FakePrivacy();
+}
+
+class FakeHomeWidget implements HomeWidgetBridge {
+  final writes = <Map<String, String>>[];
+
+  @override
+  Future<void> write(Map<String, String> data) async => writes.add(data);
 }
 
 class FakeBio implements BiometricKeyStore {
@@ -342,8 +358,29 @@ class FakeReminders implements ReminderScheduler {
     routes[id] = route;
   }
 
+  final once = <int, DateTime>{};
+  final weekly = <int, (int, int, int)>{};
+
+  @override
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'}) async {
+    weekly[id] = (weekday, hour, minute);
+    titles[id] = title;
+    routes[id] = route;
+    this.neutral[id] = neutral;
+  }
+
+  @override
+  Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'}) async {
+    once[id] = at;
+    titles[id] = title;
+    routes[id] = route;
+    this.neutral[id] = neutral;
+  }
+
   @override
   Future<void> cancel(int id) async {
+    once.remove(id);
+    weekly.remove(id);
     scheduled.remove(id);
     alarms.remove(id);
     neutral.remove(id);
@@ -353,10 +390,14 @@ class FakeReminders implements ReminderScheduler {
 class FakeOutbound implements Outbound {
   final shared = <({String name, String mimeType, Uint8List bytes})>[];
   final opened = <Uri>[];
+  final sharedTexts = <String>[];
 
   @override
   Future<void> shareFile(Uint8List bytes, {required String name, required String mimeType, String? text}) async =>
       shared.add((name: name, mimeType: mimeType, bytes: bytes));
+
+  @override
+  Future<void> shareText(String text) async => sharedTexts.add(text);
 
   @override
   Future<void> openUrl(Uri url) async => opened.add(url);
@@ -430,3 +471,18 @@ class FakeNativeSignIn implements NativeSignIn {
   Future<({String identityToken, String rawNonce, String? name})?> apple() async =>
       (identityToken: 'apple-token', rawNonce: 'raw-nonce', name: 'سالم');
 }
+
+/// خادم بجلسة قائمة: الملف يطلب رمز وصول كالخادم الحقيقي، فيُجدَّد صامتاً أول مرة.
+FakeServer signedInServer() => FakeServer()
+  ..json('POST /api/v1/auth/refresh', {'accessToken': 'a1', 'refreshToken': 'r1'})
+  ..on(
+    'GET /api/v1/me',
+    (r) => r.headers['Authorization'] == null
+        ? jsonBody(null, 401)
+        : jsonBody({
+            'id': 'u1',
+            'displayName': 'سالم',
+            'roles': ['Beneficiary'],
+            'activeConsents': ['TermsOfService', 'PrivacyPolicy'],
+          }),
+  );

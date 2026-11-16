@@ -12,12 +12,13 @@ import 'content/content_repository.dart';
 import 'core/platform_services.dart';
 import 'core/push.dart';
 import 'core/session.dart';
-import 'features/care/realtime.dart';
 import 'features/companion/companion_store.dart';
 import 'features/companion/reminders.dart';
 import 'features/prayer/prayer_store.dart';
 import 'features/ruqyah/ruqyah_reminders.dart';
+import 'features/seasons/seasons.dart';
 import 'features/privacy/discreet.dart';
+import 'features/update/app_update.dart';
 import 'theme/theme.dart';
 
 /// سند — رفيق السكينة اليومي (ADR-0023). العربية وRTL افتراضياً ووحيدة، كالويب.
@@ -74,6 +75,7 @@ Future<ProviderContainer> startApp({List<Override> overrides = const []}) async 
   await container.read(ruqyahRemindersProvider.notifier).refresh();
   // منبّهات الصلاة للأيام القادمة: المواقيت تتغير يومياً فتُجدَّد مع كل فتح
   await container.read(prayerSettingsProvider.notifier).refresh();
+  await container.read(fridayReminderProvider.notifier).refresh();
   return container;
 }
 
@@ -82,8 +84,6 @@ class SanadApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // الوقت الفعلي ما دامت الجلسة قائمة (يُغلق عند الخروج)
-    ref.watch(realtimeProvider);
     return MaterialApp.router(
         // اسم التطبيق في المهام الأخيرة — محايد في الوضع المتحفّظ
         title: ref.watch(discreetProvider) ? 'ملاحظاتي' : 'سند',
@@ -94,6 +94,8 @@ class SanadApp extends ConsumerWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         routerConfig: router,
+        // التحديث الإجباري: إصدار أقدم من الحد الذي يعلنه الخادم يُستبدل به شاشة «تحديث مطلوب»
+        builder: (context, child) => UpdateGate(child: child!),
       );
   }
 }

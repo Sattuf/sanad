@@ -17,7 +17,6 @@ using Sanad.Application;
 using Sanad.Infrastructure;
 using Sanad.Infrastructure.Identity;
 using Sanad.Infrastructure.RateLimiting;
-using Sanad.Infrastructure.Realtime;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -67,13 +66,6 @@ var auth = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationSc
         };
         o.Events = new JwtBearerEvents
         {
-            // SignalR يمرر الرمز في الاستعلام لأن WebSocket لا يدعم الترويسات
-            OnMessageReceived = ctx =>
-            {
-                var token = ctx.Request.Query["access_token"];
-                if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs")) ctx.Token = token;
-                return Task.CompletedTask;
-            },
             // قائمة الإبطال: jti مُبطَل، أو رمز صادر قبل إبطال شامل لجلسات المستخدم
             OnTokenValidated = async ctx =>
             {
@@ -137,12 +129,8 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("otp-verify", ctx => Fixed(ctx, Ip(ctx), "OtpVerifyPerMinute", 10, TimeSpan.FromMinutes(1)));
     o.AddPolicy("share", ctx => Fixed(ctx, Partition(ctx), "ShareLinksPerHour", 30, TimeSpan.FromHours(1)));
     o.AddPolicy("uploads", ctx => Fixed(ctx, Partition(ctx), "UploadsPerHour", 20, TimeSpan.FromHours(1)));
-    o.AddPolicy("reports", ctx => Fixed(ctx, Partition(ctx), "ReportsPerHour", 10, TimeSpan.FromHours(1)));
-    o.AddPolicy("messages", ctx => Fixed(ctx, Partition(ctx), "MessagesPerMinute", 30, TimeSpan.FromMinutes(1)));
     // تخمين رموز الدعوة: لكل حساب حد بالساعة على المعاينة والانضمام معاً
     o.AddPolicy("invite", ctx => Fixed(ctx, Partition(ctx), "KhatmaInvitesPerHour", 30, TimeSpan.FromHours(1)));
-    // قبول دعوة الشيخ (ADR-0025): محاولات قليلة لكل حساب، فتخمين رمز من 59 بت مستحيل عملياً
-    o.AddPolicy("provider-invite", ctx => Fixed(ctx, Partition(ctx), "ProviderInviteAttemptsPerHour", 10, TimeSpan.FromHours(1)));
     o.AddPolicy("public", ctx => Fixed(ctx, Ip(ctx), "PublicPerMinute", 120, TimeSpan.FromMinutes(1)));
     o.AddPolicy("media", ctx => Fixed(ctx, Ip(ctx), "MediaPerMinute", 240, TimeSpan.FromMinutes(1)));
 });
@@ -152,12 +140,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .AllowAnyHeader().AllowAnyMethod().AllowCredentials()
     .WithExposedHeaders(CorrelationIdMiddleware.Header)));
 
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
-{
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.KnownNetworks.Clear();
-    o.KnownProxies.Clear();
-});
+// X-Forwarded-For من وسيط معلوم فقط (ReverseProxyTrust): عنوان العميل هو مفتاح حدود المعدل على الدخول وOTP
+builder.Services.Configure<ForwardedHeadersOptions>(o => ReverseProxyTrust.Configure(o, builder.Configuration));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -166,7 +150,7 @@ builder.Services.AddSwaggerGen(o =>
     {
         Title = "Sanad API",
         Version = "v1",
-        Description = "سند — دليل جهات ومستشارين موثّق إدارياً، مجاني بالكامل. طبقة توثيق ووساطة وحجز وإحالة، لا تشخيص ولا علاج.",
+        Description = "سند — رفيق يومي للسكينة والتحصين، مجاني بالكامل: أذكار وخطط وختمة ومكتبة صوتية. لا تشخيص ولا علاج.",
     });
     o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -186,8 +170,8 @@ builder.Services.AddSwaggerGen(o =>
 var app = builder.Build();
 
 // ── ترتيب الـ Middleware — references/05-api-layer-and-security.md §5.5 ─────────
-// خلف موازن أحمال موثوق فقط — وإلا يستطيع العميل تزوير IP وتجاوز حدود المعدل
-if (app.Configuration.GetValue("ReverseProxy:Enabled", false)) app.UseForwardedHeaders();
+// خلف موازن أحمال موثوق فقط، ومن عناوينه المعلنة — وإلا يستطيع العميل تزوير IP وتجاوز حدود المعدل
+if (ReverseProxyTrust.IsEnabled(app.Configuration)) app.UseForwardedHeaders();
 // سجل الطلبات خارج معالج الاستثناءات: يرى الحالة النهائية (404/403/400) لا 500 لكل استثناء معالَج،
 // ومعرّف الترابط خارجهما ليصل إلى كل سطر سجل بما فيه سطر الخطأ
 app.UseMiddleware<CorrelationIdMiddleware>();
@@ -217,10 +201,8 @@ if (app.Environment.IsDevelopment())
 app.MapAuthEndpoints();
 app.MapAccountEndpoints();
 app.MapPublicEndpoints();
-app.MapBookingEndpoints();
 app.MapAdminEndpoints();
 app.MapCompanionEndpoints();
-app.MapHub<ChatHub>("/hubs/chat");
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();

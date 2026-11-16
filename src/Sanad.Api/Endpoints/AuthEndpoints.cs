@@ -4,6 +4,7 @@ using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Caching.Distributed;
+using Sanad.Application.Common.Exceptions;
 using Sanad.Application.Common.Interfaces;
 using Sanad.Application.Modules.Accounts;
 using Sanad.Infrastructure.Identity;
@@ -96,7 +97,16 @@ public static class AuthEndpoints
             if (!result.Succeeded || key is null || email is null || !string.Equals(verified, "true", StringComparison.OrdinalIgnoreCase))
                 return Results.Redirect($"{frontend}/login?error=google");
 
-            var auth = await sender.Send(new CompleteGoogleLoginCommand(key, email, principal!.FindFirstValue(ClaimTypes.Name)));
+            AuthResponse auth;
+            try
+            {
+                auth = await sender.Send(new CompleteGoogleLoginCommand(key, email, principal!.FindFirstValue(ClaimTypes.Name)));
+            }
+            catch (AuthenticationFailedException)
+            {
+                // هذه صفحة يصلها المتصفح بتحويل: رفض الدخول (حساب محذوف، أو بريد حساب قائم غير موثَّق) يعود إلى شاشة الدخول لا إلى JSON خام
+                return Results.Redirect($"{frontend}/login?error=google");
+            }
             var code = JwtTokenService.NewOpaqueToken();
             await cache.SetStringAsync($"sanad:google-exchange:{JwtTokenService.Hash(code)}", JsonSerializer.Serialize(auth),
                 new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });

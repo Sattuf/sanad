@@ -46,8 +46,10 @@ public sealed class AspNetIdentityService(
             await userManager.AccessFailedAsync(user);
             throw new AuthenticationFailedException();
         }
-        await userManager.ResetAccessFailedCountAsync(user);
-        return await ContinueSignInAsync(user, SanadClaims.MethodPassword, isNewUser: false, ct);
+        var result = await ContinueSignInAsync(user, SanadClaims.MethodPassword, isNewUser: false, ct);
+        // العدّاد يُصفَّر عند اكتمال الدخول فقط: لو صُفّر هنا لمحا كل دخول بكلمة المرور محاولات رمز التحقق الثنائي الخاطئة
+        if (result.Stage == SignInStage.Succeeded) await userManager.ResetAccessFailedCountAsync(user);
+        return result;
     }
 
     // ── جوجل ──────────────────────────────────────────────────────────────────
@@ -57,6 +59,9 @@ public sealed class AspNetIdentityService(
     /// <summary>
     /// دخول بمزود خارجي (جوجل/أبل) بعد التحقق من رمزه: حساب مربوط بهذا المعرّف ← نفسه؛ وإلا بريد موثّق ← ربط بالحساب القائم
     /// بنفس البريد أو إنشاء حساب مستفيد جديد. أبل قد لا ترسل البريد بعد أول دخول — يكفي المعرّف حينها إن كان مربوطاً.
+    /// الربط بحساب قائم مشروط بأن بريد ذلك الحساب موثَّق: التسجيل بالبريد وكلمة المرور، وبريد حساب الهاتف، لا يثبتان
+    /// ملكية البريد، فمن سجّل ببريد غيره يبقى معه مدخله (كلمة المرور أو رقم الهاتف) بعد أن يربط صاحب البريد دخوله بالحساب
+    /// نفسه، ويقرأ كل ما يكتبه فيه (account pre-hijacking).
     /// </summary>
     public async Task<AuthResult> CompleteExternalLoginAsync(ExternalLoginProvider provider, string externalProviderKey, string? verifiedEmail,
         string? displayName, CancellationToken ct)
@@ -74,6 +79,12 @@ public sealed class AspNetIdentityService(
             if (string.IsNullOrWhiteSpace(verifiedEmail))
                 throw new AuthenticationFailedException("تعذّر الحصول على بريد موثّق من مزود الدخول. حاول بطريقة أخرى.");
             user = await userManager.FindByEmailAsync(verifiedEmail);
+            if (user is { EmailConfirmed: false, DeletedAtUtc: null })
+            {
+                await audit.LogForActorAsync(user.Id, "Identity.ExternalLinkRefusedUnconfirmedEmail", "User", user.Id, ct: ct);
+                throw new AuthenticationFailedException(
+                    "يوجد حساب بهذا البريد أُنشئ بطريقة أخرى. ادخل بكلمة المرور أو برقم الهاتف الذي أنشأته به.");
+            }
             if (user is null)
             {
                 isNew = true;
@@ -186,9 +197,12 @@ public sealed class AspNetIdentityService(
         if (!await userManager.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, code))
         {
             await RegisterTicketFailureAsync(ticket, t, ct);
+            // التذكرة تحدّ خمس محاولات، لكن من يعرف كلمة المرور يطلب تذكرة جديدة بلا حد: القفل على الحساب نفسه
+            await userManager.AccessFailedAsync(user);
             throw new AuthenticationFailedException("رمز التحقق الثنائي غير صحيح.");
         }
         await tickets.RemoveAsync(ticket, ct);
+        await userManager.ResetAccessFailedCountAsync(user);
         return await IssueAsync(user, SanadClaims.MethodMfa, t.IsNewUser, ct);
     }
 
@@ -274,20 +288,13 @@ public sealed class AspNetIdentityService(
         await userManager.UpdateAsync(user);
     }
 
-    public async Task UpdatePrivacyPreferencesAsync(Guid userId, bool hideIdentityUntilBookingConfirmed,
+    public async Task UpdatePrivacyPreferencesAsync(Guid userId,
         int? quietHoursStartHourUtc, int? quietHoursEndHourUtc, CancellationToken ct)
     {
         var user = await userManager.FindByIdAsync(userId.ToString()) ?? throw new NotFoundException("المستخدم", userId);
-        user.HideIdentityUntilBookingConfirmed = hideIdentityUntilBookingConfirmed;
         user.QuietHoursStartHourUtc = quietHoursStartHourUtc;
         user.QuietHoursEndHourUtc = quietHoursEndHourUtc;
         await userManager.UpdateAsync(user);
-    }
-
-    public async Task<IReadOnlyDictionary<Guid, bool>> GetHideIdentityPreferencesAsync(IEnumerable<Guid> userIds, CancellationToken ct)
-    {
-        var ids = userIds.Distinct().ToList();
-        return await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.HideIdentityUntilBookingConfirmed, ct);
     }
 
     /// <summary>منح الأدوار — الآلية الرسمية الوحيدة. الأدوار الحساسة: 2FA إلزامي فوراً، وإبطال الجلسات القائمة.</summary>
@@ -414,6 +421,7 @@ public sealed class AspNetIdentityService(
             throw new AuthenticationFailedException("انتهت صلاحية خطوة الدخول — ابدأ من جديد.");
         var user = await userManager.FindByIdAsync(t.UserId.ToString());
         if (user is null || user.DeletedAtUtc is not null) throw new AuthenticationFailedException();
+        if (await userManager.IsLockedOutAsync(user)) throw new AuthenticationFailedException("الحساب مقفل مؤقتاً بسبب محاولات متكررة. حاول لاحقاً.");
         return (t, user);
     }
 
@@ -426,7 +434,7 @@ public sealed class AspNetIdentityService(
 
     private static UserSummary ToSummary(ApplicationUser u, IReadOnlyList<string> roles) =>
         new(u.Id, u.Email, u.PhoneNumber, u.DisplayName, roles, u.TwoFactorEnabled, u.CreatedAtUtc, u.DeletedAtUtc is not null,
-            u.EmailConfirmed, u.HideIdentityUntilBookingConfirmed, u.QuietHoursStartHourUtc, u.QuietHoursEndHourUtc);
+            u.EmailConfirmed, u.QuietHoursStartHourUtc, u.QuietHoursEndHourUtc);
 
     private static RequestValidationException ToValidation(IdentityResult result, string field)
     {

@@ -1,35 +1,4 @@
 import { Link } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import type { VerificationBadge as Badge } from "@sanad/shared/api/types";
-import { cx } from "../../lib/cx";
-import { formatDate } from "@sanad/shared/lib/format";
-
-export function VerificationBadge({ verification }: { verification: Badge }) {
-  const { t } = useTranslation();
-  const valid = verification.status === "Approved" || verification.status === "ConditionallyApproved";
-  return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        valid ? "bg-success-bg text-success" : "bg-surface-2 text-muted",
-      )}
-      title={verification.lastCheckedAtUtc ? `آخر تحقق: ${formatDate(verification.lastCheckedAtUtc)}` : undefined}
-    >
-      <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="3">
-        <path d="M20 6 9 17l-5-5" />
-      </svg>
-      {valid ? (verification.isConditional ? "موثّق إدارياً (مشروط)" : "موثّق إدارياً") : t(`verificationStatus.${verification.status}`)}
-    </span>
-  );
-}
-
-export function UnmonitoredChatWarning() {
-  return (
-    <p className="rounded-xl bg-warning-bg px-4 py-2.5 text-sm leading-7 text-warning">
-      هذه محادثة إدارية لتنسيق الموعد، <strong>وليست مراقَبة لحظياً</strong>. لا تشارك بيانات حساسة غير لازمة.
-    </p>
-  );
-}
 
 export function AdministrativeDisclaimerFooter() {
   return (
@@ -37,9 +6,6 @@ export function AdministrativeDisclaimerFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted">
         <p className="font-semibold text-text">سند</p>
         <div className="flex flex-wrap gap-x-5 gap-y-1">
-          <Link to="/about-verification" className="hover:text-text">
-            كيف نوثّق مقدّمي الخدمة
-          </Link>
           <Link to="/privacy-mode" className="hover:text-text">
             الخصوصية والتمويه
           </Link>

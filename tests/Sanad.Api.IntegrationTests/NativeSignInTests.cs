@@ -125,14 +125,44 @@ public sealed class NativeSignInTests(NativeSignInFixture fixture) : IClassFixtu
         again["userId"]!.GetValue<string>().Should().Be(session.UserId.ToString());
     }
 
+    // حساب أُنشئ بمزود أثبت ملكية البريد (جوجل) يُربط به مزود آخر بالبريد الموثَّق نفسه
     [Fact]
-    public async Task Google_native_links_to_an_existing_account_with_the_same_verified_email()
+    public async Task A_second_provider_links_to_an_account_whose_email_a_provider_already_verified()
     {
         var email = NewEmail();
-        var registered = await _api.RegisterBeneficiaryAsync(email);
-        var res = await Ok(await PostGoogle(Google(NewSub(), email)));
-        res["userId"]!.GetValue<string>().Should().Be(registered.UserId.ToString());
-        res["isNewUser"]!.GetValue<bool>().Should().BeFalse();
+        var viaGoogle = ToSession(await Ok(await PostGoogle(Google(NewSub(), email))));
+        var viaApple = await Ok(await PostApple(Apple(NewSub(), email, "link-nonce"), "link-nonce"));
+        viaApple["userId"]!.GetValue<string>().Should().Be(viaGoogle.UserId.ToString());
+        viaApple["isNewUser"]!.GetValue<bool>().Should().BeFalse();
+    }
+
+    // الاستيلاء المسبق: مهاجم يسجّل ببريد الضحية وكلمة مرور من عنده (لا تحقق من البريد عند التسجيل)، ثم تدخل الضحية بجوجل.
+    // لو رُبط دخولها بذلك الحساب لبقيت كلمة مرور المهاجم تفتحه، فيقرأ كل ما تكتبه فيه.
+    [Fact]
+    public async Task External_sign_in_refuses_to_link_to_an_account_whose_email_was_never_verified()
+    {
+        var email = NewEmail();
+        var attacker = await _api.RegisterBeneficiaryAsync(email);
+
+        foreach (var attempt in new[]
+                 {
+                     await PostGoogle(Google(NewSub(), email)),
+                     await PostApple(Apple(NewSub(), email, "n1"), "n1"),
+                 })
+        {
+            attempt.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            var body = await ReadJson(attempt);
+            body["code"]!.GetValue<string>().Should().Be("authentication_failed");
+            body["accessToken"].Should().BeNull();
+        }
+
+        // لم يُربط شيء: محاولة ثانية بالمعرّف نفسه تُرفض أيضاً، وحساب المهاجم لم يتغيّر ولا مدخل له غير كلمة المرور
+        var sub = NewSub();
+        (await PostGoogle(Google(sub, email))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await PostGoogle(Google(sub, email))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var me = await Ok(await _api.Client(attacker).GetAsync("/api/v1/me"));
+        me["email"]!.GetValue<string>().Should().Be(email);
+        me["emailConfirmed"]!.GetValue<bool>().Should().BeFalse();
     }
 
     [Fact]

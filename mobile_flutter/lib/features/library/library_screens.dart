@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../content/arabic.dart';
 import '../../core/api.dart';
 import '../../core/audio.dart';
 import '../../core/platform_services.dart';
@@ -128,7 +129,10 @@ class LibraryPlayer extends Notifier<LibraryPlayback> {
     _audio.claim(_preempted);
     state = (trackId: track.id, status: TrackStatus.loading);
     final info = ref.read(discreetProvider) ? neutralNowPlaying : (title: track.title, subtitle: track.sourceLabel);
-    final done = _audio.playToEnd(track.streamUrl!, info: info, stream: true);
+    // المقطع المنزَّل يُشغَّل من الجهاز (بلا شبكة)، وغيره يُبث
+    final offline = ref.read(downloadsProvider).contains(track.id) && await _audio.isCached(track.streamUrl!);
+    if (run != _run) return;
+    final done = _audio.playToEnd(track.streamUrl!, info: info, stream: !offline);
     if (run == _run) state = (trackId: track.id, status: TrackStatus.playing);
     try {
       await done;
@@ -152,10 +156,91 @@ class LibraryPlayer extends Notifier<LibraryPlayback> {
     _run++;
     state = (trackId: null, status: TrackStatus.idle);
     unawaited(_audio.stop());
+    ref.read(sleepTimerProvider.notifier).cancel();
   }
 }
 
 final libraryPlayerProvider = NotifierProvider<LibraryPlayer, LibraryPlayback>(LibraryPlayer.new);
+
+// ── مؤقّت النوم ──────────────────────────────────────────────────────────────
+
+/// خيارات مؤقّت النوم بالدقائق.
+const sleepTimerOptions = [15, 30, 45, 60];
+
+/// مؤقّت النوم: يوقف مشغّل المكتبة بعد مدة — لمن يستمع إلى الرقية أو سورة البقرة عند النوم.
+/// الحالة: وقت الإيقاف، أو null بلا مؤقّت.
+class SleepTimer extends Notifier<DateTime?> {
+  Timer? _timer;
+
+  @override
+  DateTime? build() {
+    ref.onDispose(() => _timer?.cancel());
+    return null;
+  }
+
+  void start(Duration after) {
+    _timer?.cancel();
+    _timer = Timer(after, () {
+      _timer = null;
+      state = null;
+      ref.read(libraryPlayerProvider.notifier).stop();
+    });
+    state = ref.read(clockProvider)().add(after);
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+    if (state != null) state = null;
+  }
+}
+
+final sleepTimerProvider = NotifierProvider<SleepTimer, DateTime?>(SleepTimer.new);
+
+// ── التنزيل للاستماع بلا إنترنت ─────────────────────────────────────────────
+
+const downloadsKey = 'sanad.library.downloads.v1';
+
+/// معرّفات المقاطع المنزَّلة على الجهاز. الملف نفسه في مجلد التلاوات (يُمسح مع «مسح كل البيانات»).
+class Downloads extends Notifier<Set<String>> {
+  /// ما يُنزَّل الآن.
+  final pending = <String>{};
+
+  @override
+  Set<String> build() => {...?ref.read(prefsProvider).getStringList(downloadsKey)};
+
+  Future<void> _save(Set<String> ids) async {
+    state = ids;
+    await ref.read(prefsProvider).setStringList(downloadsKey, ids.toList()..sort());
+  }
+
+  /// ينزّل المقطع. يعيد false إن تعذّر (بلا شبكة مثلاً).
+  Future<bool> download(AudioTrack track) async {
+    final url = track.streamUrl;
+    if (url == null || track.isYouTube || pending.contains(track.id)) return false;
+    pending.add(track.id);
+    state = {...state}; // لإظهار «جارٍ التنزيل»
+    try {
+      await ref.read(recitationAudioProvider).cache(url);
+    } catch (_) {
+      pending.remove(track.id);
+      if (ref.mounted) state = {...state};
+      return false;
+    }
+    pending.remove(track.id);
+    if (!ref.mounted) return true;
+    await _save({...state, track.id});
+    return true;
+  }
+
+  Future<void> remove(AudioTrack track) async {
+    if (track.streamUrl != null) await ref.read(recitationAudioProvider).uncache(track.streamUrl!);
+    if (!ref.mounted) return;
+    await _save({...state}..remove(track.id));
+  }
+}
+
+final downloadsProvider = NotifierProvider<Downloads, Set<String>>(Downloads.new);
 
 /// المكتبة لمن سجّل دخوله، كالويب. بلا جلسة: دعوة الصفحة العامة نفسها، والدخول يعود إلى هنا.
 class _SignInPrompt extends ConsumerWidget {
@@ -416,6 +501,7 @@ class _TrackRow extends ConsumerWidget {
             textDirection: TextDirection.ltr,
             style: TextStyle(fontSize: 12, color: p.faint),
           ),
+          if (!track.isYouTube && track.streamUrl != null) _DownloadButton(track: track),
           Semantics(
             toggled: isFavorite,
             child: IconButton(
@@ -430,6 +516,105 @@ class _TrackRow extends ConsumerWidget {
     );
   }
 }
+
+class _DownloadButton extends ConsumerStatefulWidget {
+  const _DownloadButton({required this.track});
+  final AudioTrack track;
+
+  @override
+  ConsumerState<_DownloadButton> createState() => _DownloadButtonState();
+}
+
+class _DownloadButtonState extends ConsumerState<_DownloadButton> {
+  Future<void> _tap(bool downloaded) async {
+    final downloads = ref.read(downloadsProvider.notifier);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (downloaded) {
+      await downloads.remove(widget.track);
+      messenger?.showSnackBar(const SnackBar(content: Text('أُزيل التنزيل من جهازك')));
+      return;
+    }
+    final ok = await downloads.download(widget.track);
+    messenger?.showSnackBar(SnackBar(content: Text(ok ? 'نُزّل المقطع — يعمل الآن بلا إنترنت' : 'تعذّر التنزيل — تحقّق من اتصالك وحاول مجدداً')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final ids = ref.watch(downloadsProvider);
+    final downloaded = ids.contains(widget.track.id);
+    final busy = ref.read(downloadsProvider.notifier).pending.contains(widget.track.id);
+    return IconButton(
+      key: ValueKey('download-${widget.track.id}'),
+      onPressed: busy ? null : () => _tap(downloaded),
+      tooltip: busy ? 'جارٍ التنزيل' : (downloaded ? 'إزالة التنزيل' : 'تنزيل للاستماع بلا إنترنت'),
+      icon: busy
+          ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: p.clay))
+          : Icon(downloaded ? Icons.download_done_rounded : Icons.download_rounded, color: downloaded ? p.clay : p.faint),
+    );
+  }
+}
+
+class _SleepButton extends ConsumerWidget {
+  const _SleepButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final endsAt = ref.watch(sleepTimerProvider);
+    final left = endsAt?.difference(ref.read(clockProvider)());
+    const soft = Color(0xFFC0B6A5);
+    return IconButton(
+      key: const ValueKey('sleep-timer'),
+      tooltip: endsAt == null ? 'مؤقّت النوم' : 'مؤقّت النوم: يتوقف بعد ${arNum((left!.inSeconds / 60).ceil().clamp(1, 999))} دقيقة',
+      visualDensity: VisualDensity.compact,
+      onPressed: () => _showSleepSheet(context),
+      icon: Icon(endsAt == null ? Icons.bedtime_outlined : Icons.bedtime_rounded, size: 20, color: endsAt == null ? soft : const Color(0xFFE9C46A)),
+    );
+  }
+}
+
+void _showSleepSheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  builder: (_) => Consumer(
+    builder: (context, ref, _) {
+      final timer = ref.read(sleepTimerProvider.notifier);
+      final active = ref.watch(sleepTimerProvider) != null;
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+              child: Semantics(header: true, child: const Text('أوقف التشغيل بعد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+            ),
+            for (final m in sleepTimerOptions)
+              ListTile(
+                key: ValueKey('sleep-$m'),
+                minTileHeight: 48,
+                title: Text('${arNum(m)} دقيقة'),
+                onTap: () {
+                  timer.start(Duration(minutes: m));
+                  Navigator.of(context).pop();
+                },
+              ),
+            if (active)
+              ListTile(
+                key: const ValueKey('sleep-cancel'),
+                minTileHeight: 48,
+                title: const Text('إلغاء المؤقّت'),
+                onTap: () {
+                  timer.cancel();
+                  Navigator.of(context).pop();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    },
+  ),
+);
 
 /// تفاصيل المقطع ومشاركته (من لمس عنوانه).
 void _showDetails(BuildContext context, AudioTrack track) => showModalBottomSheet<void>(
@@ -518,6 +703,7 @@ class MiniPlayer extends ConsumerWidget {
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(fontSize: 12, color: soft),
                   ),
+                  const _SleepButton(),
                   IconButton(
                     onPressed: player.stop,
                     tooltip: 'إغلاق المشغّل',

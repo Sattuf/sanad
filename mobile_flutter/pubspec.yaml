@@ -55,8 +55,9 @@ dependencies:
   crypto: ^3.0.8
   path_drawing: ^1.0.1
   just_audio_background: ^0.0.1-beta.17
-  signalr_netcore: ^1.4.4
   geolocator: 14.1.2
+  hijri: ^3.0.1
+  home_widget: ^0.10.0
 
 dev_dependencies:
   flutter_test:

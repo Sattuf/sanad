@@ -124,7 +124,7 @@ jobs:
   # توقيع سحابي من Xcode بمفتاح App Store Connect API (دور Admin أو App Manager):
   # لا شهادات ولا ملفات تزويد في المستودع ولا في الأسرار. القيم في Settings → Secrets → Actions:
   #   APPLE_TEAM_ID · APPSTORE_KEY_ID · APPSTORE_ISSUER_ID · APPSTORE_KEY_P8 (محتوى ملف .p8)
-  # ومتغيرات اختيارية (Variables): SANAD_API_BASE · GOOGLE_IOS_CLIENT_ID · GOOGLE_SERVER_CLIENT_ID
+  # ومتغير إلزامي (Variables): SANAD_API_BASE (عنوان https للخادم) · واختياريان: GOOGLE_IOS_CLIENT_ID · GOOGLE_SERVER_CLIENT_ID
   # وأسرار Firebase اختيارية: FIREBASE_IOS_API_KEY · FIREBASE_IOS_APP_ID · FIREBASE_SENDER_ID · FIREBASE_PROJECT_ID
   testflight:
     if: github.event_name == 'workflow_dispatch' && inputs.testflight
@@ -168,6 +168,11 @@ jobs:
           FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
+          # بلا عنوان https للخادم يتجه التطبيق المرفوع إلى http://localhost:5080 (lib/core/audio.dart) ولا يعمل منه شيء
+          case "$SANAD_API_BASE" in
+            https://*) ;;
+            *) echo "::error::المتغير SANAD_API_BASE (Settings → Variables) يجب أن يكون عنوان https للخادم قبل الرفع إلى TestFlight"; exit 1 ;;
+          esac
           python3 - <<'PY'
           import json, os
           keys = ["SANAD_API_BASE", "GOOGLE_IOS_CLIENT_ID", "GOOGLE_SERVER_CLIENT_ID",
@@ -178,7 +183,15 @@ jobs:
       - run: flutter pub get
       # رقم البناء يزيد مع كل تشغيل: TestFlight يرفض رقماً مكرراً
       - name: بناء Flutter
-        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --dart-define-from-file=ios-defines.json
+        run: >-
+          flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --dart-define-from-file=ios-defines.json
+          --obfuscate --split-debug-info=build/symbols
+      # رموز Dart لهذا البناء: بدونها لا تُقرأ أسطر Dart في تقارير الأعطال (flutter symbolize). نزّلها واحفظها مع الإصدار
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-dart-symbols-${{ github.run_number }}
+          path: mobile_flutter/build/symbols
+          retention-days: 90
       - name: أرشفة موقّعة
         run: |
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \

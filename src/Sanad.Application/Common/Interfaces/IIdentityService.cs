@@ -18,7 +18,7 @@ public sealed record TwoFactorSetupInfo(string SharedKey, string AuthenticatorUr
 
 public sealed record UserSummary(Guid Id, string? Email, string? PhoneNumber, string DisplayName, IReadOnlyList<string> Roles,
     bool TwoFactorEnabled, DateTimeOffset CreatedAtUtc, bool IsDeleted, bool EmailConfirmed = false,
-    bool HideIdentityUntilBookingConfirmed = false, int? QuietHoursStartHourUtc = null, int? QuietHoursEndHourUtc = null);
+    int? QuietHoursStartHourUtc = null, int? QuietHoursEndHourUtc = null);
 
 public sealed record UserPage(IReadOnlyList<UserSummary> Items, int Total);
 
@@ -47,12 +47,9 @@ public interface IIdentityService
     Task<UserPage> SearchUsersAsync(string? search, int page, int pageSize, CancellationToken ct);
     Task UpdateDisplayNameAsync(Guid userId, string displayName, CancellationToken ct);
 
-    /// <summary>تفضيلات الخصوصية والإشعارات: إخفاء الاسم قبل تأكيد الحجز، وساعات الهدوء (UTC).</summary>
-    Task UpdatePrivacyPreferencesAsync(Guid userId, bool hideIdentityUntilBookingConfirmed,
+    /// <summary>ساعات الهدوء للإشعارات (UTC).</summary>
+    Task UpdatePrivacyPreferencesAsync(Guid userId,
         int? quietHoursStartHourUtc, int? quietHoursEndHourUtc, CancellationToken ct);
-
-    /// <summary>هل يفضّل كل من هؤلاء المستخدمين (كمستفيدين) إخفاء اسمهم عن المختص قبل تأكيد الحجز؟</summary>
-    Task<IReadOnlyDictionary<Guid, bool>> GetHideIdentityPreferencesAsync(IEnumerable<Guid> userIds, CancellationToken ct);
 
     /// <summary>منح الأدوار — الآلية الرسمية الوحيدة. الأدوار الحساسة تفرض 2FA فوراً.</summary>
     Task AssignRoleAsync(Guid userId, SanadRole role, Guid assignedByUserId, CancellationToken ct);

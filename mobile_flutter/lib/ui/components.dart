@@ -216,12 +216,18 @@ class _VerseBlockState extends ConsumerState<VerseBlock> {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(Radii.full),
                               onTap: () => setState(() => _player.repeat = times),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                                decoration: BoxDecoration(color: _player.repeat == times ? t.surface2 : null, borderRadius: BorderRadius.circular(Radii.full)),
-                                child: Text(
-                                  '×${arNum(times)}',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _player.repeat == times ? t.primary : t.muted),
+                              child: ConstrainedBox(
+                                // هدف لمس 48×48 على الأقل (إرشاد أندرويد)
+                                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                                child: Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                    decoration: BoxDecoration(color: _player.repeat == times ? t.surface2 : null, borderRadius: BorderRadius.circular(Radii.full)),
+                                    child: Text(
+                                      '×${arNum(times)}',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _player.repeat == times ? t.primary : t.muted),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),

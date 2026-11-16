@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOOR_ORDER, doorOf, linkVisible } from "../doors";
+import { DOOR_ORDER, doorOf } from "../doors";
 
 describe("الأبواب (تصميم v2 كالتطبيق)", () => {
   it("كل صفحة تنتمي لبابها، والروابط القديمة كما هي", () => {
@@ -17,18 +17,12 @@ describe("الأبواب (تصميم v2 كالتطبيق)", () => {
     expect(doorOf("/awareness/quiz")).toBe("ruqyah");
     expect(doorOf("/library")).toBe("listen");
     expect(doorOf("/favorites")).toBe("listen");
-    expect(doorOf("/directory")).toBe("directory");
-    expect(doorOf("/providers/p1")).toBe("directory");
-    expect(doorOf("/book/p1")).toBe("directory");
-    expect(doorOf("/bookings/b1")).toBe("directory");
+    // لا باب للدليل ولا للحجز بعد حذف «شيخ موثوق» (ADR-0027)
+    for (const gone of ["/directory", "/providers/p1", "/book/p1", "/bookings/b1"]) expect(doorOf(gone)).toBeNull();
   });
 
-  it("الأبواب: اليوم، الرقية، استمع — والدليل مخفيّ وروابطه معه", () => {
+  it("الأبواب: اليوم، الرقية، استمع", () => {
     expect(DOOR_ORDER).toEqual(["today", "ruqyah", "listen"]);
-    expect(linkVisible("/directory")).toBe(false);
-    expect(linkVisible("/directory?track=DawahGuidance")).toBe(false);
-    expect(linkVisible("/directoryx")).toBe(true);
-    expect(linkVisible("/self-ruqyah")).toBe(true);
   });
 
   it("الصفحات العامة خارج الأبواب", () => {

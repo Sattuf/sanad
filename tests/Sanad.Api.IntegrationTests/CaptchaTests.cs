@@ -52,32 +52,4 @@ public sealed class CaptchaTests(CaptchaFixture fixture) : IClassFixture<Captcha
         (await ReadJson(res))["code"]!.GetValue<string>().Should().Be("captcha_failed");
     }
 
-    [Fact]
-    public async Task A_signed_in_user_can_report_and_request_an_upgrade_without_a_captcha()
-    {
-        var session = await RegisterAsync();
-        var target = await RegisterAsync();
-
-        var report = await _api.Client(session, Guid.NewGuid().ToString()).PostAsync("/api/v1/reports", Body(new
-        {
-            targetType = "UserAccount",
-            targetId = target.UserId,
-            category = "Harassment",
-            severity = "Medium",
-            description = "رسائل مزعجة",
-        }));
-        report.StatusCode.Should().Be(HttpStatusCode.OK, await report.Content.ReadAsStringAsync());
-
-        var upgrade = await _api.Client(session).PostAsync("/api/v1/me/provider-upgrade-request", Body(new
-        {
-            requestedType = "ReligiousPractitioner",
-            declaredTitle = "راقٍ",
-            documentType = "ShariaIjazah",
-            issuingAuthority = "جهة",
-            uploadedDocumentFileId = Guid.NewGuid(),
-        }));
-        // المستند وهمي فيُرفض الطلب لسبب آخر — المهم ألا يكون CAPTCHA
-        var code = (await ReadJson(upgrade))["code"]?.GetValue<string>();
-        code.Should().NotBe("captcha_failed");
-    }
 }

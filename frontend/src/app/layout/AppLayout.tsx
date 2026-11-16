@@ -1,13 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router-dom";
-import { api } from "../../api/client";
 import { STAFF_ROLES, useMe } from "../../api/hooks";
-import type { AppNotification } from "@sanad/shared/api/types";
 import { AdministrativeDisclaimerFooter } from "../../components/safety";
 import { cx } from "../../lib/cx";
-import { useRealtime } from "../../features/realtime/useRealtime";
 import { useTheme } from "../theme";
 import { applyDiscreet, quickExit, useDiscreet } from "../../stores/discreet";
 import { AssistantButton } from "../../features/assistant/Assistant";
@@ -16,7 +12,6 @@ import { SettingsSheet } from "./SettingsSheet";
 import { DOOR_ORDER, DoorTabs, doorHome, doorOf, useDoorLabel, type DoorId } from "./doors";
 
 export function AppLayout() {
-  useRealtime();
   useDiscreetMode();
   return (
     <div className="flex min-h-dvh flex-col">
@@ -126,11 +121,9 @@ function SiteHeader() {
   const discreet = useDiscreet((s) => s.on);
   const doorLabel = useDoorLabel();
   const current = doorOf(useLocation().pathname);
-  const isPractitioner = me?.roles.includes("Practitioner");
   const isStaff = me?.roles.some((r) => STAFF_ROLES.includes(r));
 
   const extras: Array<{ to: string; label: string; show: boolean }> = [
-    { to: "/provider", label: t("nav.providerPortal"), show: Boolean(isPractitioner) },
     { to: "/staff", label: t("nav.staff"), show: Boolean(isStaff) },
   ];
 
@@ -162,7 +155,6 @@ function SiteHeader() {
           <button type="button" onClick={cycle} className="rounded-full px-2.5 py-2 text-muted hover:text-text" aria-label={`المظهر: ${pref === "system" ? "حسب النظام" : pref === "dark" ? "ليلي" : "نهاري"}`}>
             {pref === "dark" ? "☾" : pref === "light" ? "☀" : "◐"}
           </button>
-          {me && <NotificationsBell />}
           {/* زر الحساب الدائري كالتطبيق (طيني بعد الدخول، رملي قبله) يفتح ورقة الإعدادات */}
           <button
             type="button"
@@ -172,7 +164,7 @@ function SiteHeader() {
             title={me ? me.displayName : "الإعدادات"}
             className={cx("flex h-10 w-10 items-center justify-center rounded-full", me ? "bg-p-clay-deep text-p-on-clay" : "bg-p-sand text-p-ink")}
           >
-            <DoorIcon door="directory" active={false} />
+            <DoorIcon door={"account" as DoorId} active={false} />
           </button>
           {/* بوابتا المختص وفريق العمل لمن له دور فقط؛ كل ما سواهما في الإعدادات */}
           {extras.some((l) => l.show) && (
@@ -196,25 +188,6 @@ function SiteHeader() {
   );
 }
 
-function NotificationsBell() {
-  const { data } = useQuery({
-    queryKey: ["notifications"],
-    queryFn: () => api.get<AppNotification[]>("/api/v1/me/notifications"),
-    refetchInterval: 60_000,
-  });
-  const unread = data?.filter((n) => !n.isRead).length ?? 0;
-  return (
-    <Link to="/notifications" className="relative rounded-lg px-2.5 py-2 text-muted hover:text-text" aria-label={`الإشعارات${unread ? ` (${unread} غير مقروءة)` : ""}`}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-        <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-      </svg>
-      {unread > 0 && <span className="num absolute -top-0.5 end-0.5 rounded-full bg-lamp px-1.5 text-[10px] font-bold text-bg">{unread}</span>}
-    </Link>
-  );
-}
-
-/** تخطيط صفحة المشاركة العامة: مستقل تماماً، أخف، بلا أي عنصر من الواجهة المصادَقة (10 §10.7). */
 export function PublicShareLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">

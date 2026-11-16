@@ -4,7 +4,7 @@
   مشترك بين الويب وتطبيق Flutter (ADR-0023): يُصدَّر إلى JSON بـ scripts/export-dart.mjs.
 */
 
-export type OnboardingIntent = "protect" | "self" | "sheikh";
+export type OnboardingIntent = "protect" | "self";
 
 export interface OnboardingChoice {
   id: OnboardingIntent;
@@ -24,6 +24,5 @@ export const ONBOARDING = {
   choices: [
     { id: "protect", title: "أتحصّن كل يوم", sub: "وِرد قصير من أذكار الصباح والمساء والنوم — ٧ أيام", to: "/programs/foundation-7" },
     { id: "self", title: "أرقي نفسي أو أهلي", discreetTitle: "جلسة هادئة بنفسي", sub: "آيات وأدعية مأثورة بمرشد يقودك خطوة بخطوة", to: "/self-ruqyah" },
-    { id: "sheikh", title: "أبحث عن شيخ موثوق", discreetTitle: "أبحث في الدليل", sub: "رقاة وراقيات موثّقون إدارياً، بضوابط واضحة", to: "/directory" },
   ] satisfies OnboardingChoice[],
 };

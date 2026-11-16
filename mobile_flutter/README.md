@@ -22,9 +22,46 @@ flutter run
 flutter run --dart-define=SANAD_API_BASE=https://api.example --dart-define=GOOGLE_SERVER_CLIENT_ID=xxxx.apps.googleusercontent.com
 ```
 
+### بناء الإصدار للنشر
+
+```bash
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=SANAD_API_BASE=https://api.example
+```
+
+بناء الإصدار على أندرويد **يُرفض** بلا `android/key.properties` (مفتاح الرفع) أو بلا `SANAD_API_BASE` بعنوان `https`، حتى لا تخرج حزمة موقّعة
+بمفتاح التطوير أو متجهة إلى `localhost`. لبناء إصدار غير منشور (قياس الحجم، فحص MobSF) عرّف `SANAD_DEV_RELEASE=1` في البيئة.
+احفظ `build/symbols` مع كل إصدار منشور. التفاصيل وخطوات المتجر في [قائمة التجربة المغلقة](../docs/flutter-beta-checklist.md).
+
 الدخول الأصلي يحتاج أيضاً (خارج المستودع — من حسابات المشروع):
 - **أندرويد:** عميل OAuth من نوع Android في Google Cloud بالحزمة `app.sanad` وبصمة SHA-1 لمفتاح التوقيع (ومفتاح debug للتطوير).
 - **iOS:** عميل OAuth من نوع iOS بمعرّف الحزمة `app.sanad`؛ معرّفه في `GOOGLE_IOS_CLIENT_ID`، ومعكوسه في `ios/Flutter/Config.xcconfig` (أدناه). ومعرّف الحزمة في `Auth:Apple:ClientIds` بالخادم للدخول بـ Apple.
+
+## خطط الشيوخ
+
+باب «الرقية» ← «خطط يعدّها شيوخ» (`lib/features/plans/`): خطط من 7 إلى 40 يوماً تنشرها الإدارة بعد المراجعة وإذن المعدّ المكتوب (من «الإدارة ← خطط تطبيق سند»).
+- **التصفّح والقراءة بلا حساب:** التسجيل والتقدّم محليان أولاً، ونسخة الخطة تُحفظ فيعمل الورد بلا اتصال. لمن دخل: الأيام المكتملة تُدمج مع الحساب بالاتحاد (خطة جهاز بلا خطة تُتبنّى من الحساب، وخطة الجهاز المختلفة تغلب).
+- **ورد اليوم:** بنود الخطة (آية بتلاوتها، ذكر بمصدره، ملاحظة) وعدّاد لكل بند، وورد واحد في اليوم التقويمي. الانقطاع يقابَل بـ«أكمل من حيث توقفت» ولا يُعرض عدد أيام فائتة.
+- **غير مبني:** تذكير الخطة من الخادم (الحقل `reminder` يُرسل null)، ومراجعة يوم سابق.
+- بطاقة «خطتك مع الشيخ …» في «اليوم» حين تكون لك خطة جارية.
+
+## الختمة
+
+باب «الرقية» ← «ختمة مع أسرتك» (`lib/features/khatma/`): فردية أو جماعية بثلاثين جزءاً. تحتاج حساباً (الدخول بجوجل من ورقة الدخول)، وبقية التطبيق بلا حساب.
+- **الجماعية:** المنشئ يدعو برمز من عشرة أحرف يشاركه بأي تطبيق (واتساب مثلاً)، والمدعوّ يدخل «لدي رمز دعوة» ويلصق الرمز أو الرسالة كاملة (يُقترح رمز نُسخ للتوّ)؛ المعاينة بالعنوان وعدد الأعضاء فقط. كل عضو يقرأ جزءه أو جزءاً متاحاً فيصير له، والمنشئ يوزّع المتاح ويجدّد الرمز ويزيل عضواً.
+- **للقراءة دون اتصال:** آخر نسخة محفوظة تُعرض مع تنبيه؛ لا كتابة دون اتصال حتى لا يختار عضوان الجزء نفسه. الشاشة تتحدّث كل 20 ثانية وهي ظاهرة وعند العودة من الخلفية.
+- **الدعوة بالرابط:** رسالة المشاركة فيها رابط `https://sattuf.github.io/sanad/join/?code=…` (يُغيَّر بـ `SANAD_INVITE_BASE`)؛ الصفحة تعرض الرمز وزراً يفتح التطبيق بالمخطط `sanad://open/khatma/join?code=…`، وزر نسخ لمن لم يثبّته. روابط App Links/Universal Links المباشرة تحتاج نطاقاً نملكه (`assetlinks.json` و`apple-app-site-association`).
+- **المواسم:** بطاقة «اليوم» في رمضان وأواخر شعبان تفتح ختمة جديدة بعنوان «ختمة رمضان».
+
+## الأذكار والمواسم
+
+- **أذكار بعد الصلاة** (`/ruqyah/after-prayer`، محتواها في `packages/shared` بتخريجها): في «مواقيت الصلاة» مفتاح لتذكير هادئ بعد كل صلاة بنحو 20 دقيقة لأسبوع قادم (قناة التذكير، بلا صوت منبّه)، ويُجدَّد مع كل فتح.
+- **المواسم** (`lib/features/seasons/`): التاريخ الهجري بتقويم أم القرى (حزمة `hijri`) بجانب الميلادي، وبطاقة لموسم اليوم بحديث مخرَّج — الجمعة (الكهف، مع تذكير أسبوعي اختياري العاشرة صباحاً)، وأواخر شعبان ورمضان، وعشر ذي الحجة ويوم عرفة.
+- **«استمع»:** مؤقّت نوم (15–60 دقيقة) في المشغّل المصغّر، وتنزيل المقطع للاستماع بلا إنترنت (يُمسح مع «مسح كل البيانات»).
+
+## أداة الشاشة الرئيسية (أندرويد)
+
+`android/app/src/main/kotlin/app/sanad/SanadWidgetProvider.kt` و`lib/features/widget/`: التاريخ الهجري والصلاة القادمة. التطبيق يكتب بيانات ثلاثة أيام عبر `home_widget` كلما حُدّثت المواقيت، والأداة تختار بحسب الساعة وتتحدّث كل نصف ساعة. نصها واسمها في قائمة الأدوات («التاريخ الهجري») محايدان فلا تكشف شيئاً في الوضع المتحفّظ.
+- **iOS غير مبني:** يحتاج هدف Widget Extension وApp Group في Xcode (على Mac) — `HomeWidget.saveWidgetData` جاهز ويُتجاهل خطؤه حتى ذلك الحين.
 
 ## iOS (iPhone)
 
@@ -44,7 +81,7 @@ flutter run --dart-define=SANAD_API_BASE=https://api.example --dart-define=GOOGL
 - **TestFlight:** من تبويب Actions ← iOS ← Run workflow ← فعّل «testflight». يحتاج أسرار المستودع:
   `APPLE_TEAM_ID` و`APPSTORE_KEY_ID` و`APPSTORE_ISSUER_ID` و`APPSTORE_KEY_P8` (مفتاح App Store Connect API بدور Admin أو App Manager،
   من Users and Access ← Integrations). Xcode يوقّع سحابياً، فلا شهادات ولا ملفات تزويد في المستودع.
-  واختيارياً المتغيرات `SANAD_API_BASE` و`GOOGLE_IOS_CLIENT_ID` و`GOOGLE_SERVER_CLIENT_ID`، وأسرار Firebase أدناه.
+  والمتغير `SANAD_API_BASE` (عنوان `https` للخادم) إلزامي للرفع، واختيارياً `GOOGLE_IOS_CLIENT_ID` و`GOOGLE_SERVER_CLIENT_ID` وأسرار Firebase أدناه.
   قبل أول رفع: أنشئ التطبيق في App Store Connect بمعرّف الحزمة `app.sanad`.
 
 ### على Mac
@@ -101,7 +138,6 @@ flutter test integration_test -d emulator-5554 --dart-define=SANAD_API_BASE=http
 - **التطبيق لا يُفتح والاختبار ينتظر بلا نهاية** (وفي `adb logcat`: `START ... DefaultLauncher ... result code=-92`): بقي الوضع المتحفّظ
   مفعّلاً من تجربة يدوية، فأيقونة التطبيق الأساسية معطّلة. أعِدها:
   `adb root; adb shell pm enable app.sanad/app.sanad.DefaultLauncher; adb shell pm disable app.sanad/app.sanad.NotesLauncher; adb unroot`.
-- بيانات العرض تحتاج موعداً متاحاً للشيخ (رحلة الحجز)؛ كل تشغيل يحجز واحداً.
 
 ## الخطوط
 IBM Plex Sans Arabic وAmiri وAmiri Quran في `assets/fonts` برخصة SIL OFL 1.1 (نصوصها مع الملفات).

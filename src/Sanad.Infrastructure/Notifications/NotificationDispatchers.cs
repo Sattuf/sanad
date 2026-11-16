@@ -9,7 +9,6 @@ namespace Sanad.Infrastructure.Notifications;
 public static class FeatureFlags
 {
     public const string PushNotifications = "PushNotifications";
-    public const string WhatsAppNotifications = "WhatsAppNotifications";
 }
 
 /// <summary>قناة إشعار خارجية (FCM، واتساب...). كل قناة تستقبل نصاً عاماً فقط.</summary>
@@ -20,10 +19,10 @@ public interface IExternalNotificationChannel
 }
 
 /// <summary>
-/// الموزّع المركّب: يحفظ الإشعار داخل التطبيق، يبثّه لحظياً، ثم يمرّره للقنوات الخارجية المفعّلة بـ Feature Flag فقط.
+/// الموزّع المركّب: يحفظ الإشعار داخل التطبيق، ثم يمرّره للقنوات الخارجية المفعّلة بـ Feature Flag فقط.
 /// </summary>
 public sealed class CompositeNotificationDispatcher(
-    SanadDbContext db, IRealtimePublisher realtime, IDateTime clock, IFeatureManager features,
+    SanadDbContext db, IDateTime clock, IFeatureManager features,
     IEnumerable<IExternalNotificationChannel> channels, ILogger<CompositeNotificationDispatcher> logger) : INotificationDispatcher
 {
     public async Task DispatchAsync(NotificationMessage message, CancellationToken ct)
@@ -39,7 +38,6 @@ public sealed class CompositeNotificationDispatcher(
         };
         db.UserNotifications.Add(entity);
         await db.SaveChangesAsync(ct);
-        await realtime.PublishToUserAsync(message.RecipientUserId, "notification", new { id = entity.Id, kind = message.Kind, title = message.Title }, ct);
 
         foreach (var channel in channels)
         {
@@ -83,14 +81,3 @@ public sealed class FcmNotificationChannel(SanadDbContext db, IFcmSender sender,
     }
 }
 
-/// <summary>واتساب — خلف Feature Flag اختياري، يتطلب مزود WhatsApp Business ومراجعة قانونية قبل التفعيل.</summary>
-public sealed class WhatsAppNotificationChannel(ILogger<WhatsAppNotificationChannel> logger) : IExternalNotificationChannel
-{
-    public string FeatureFlag => FeatureFlags.WhatsAppNotifications;
-
-    public Task SendAsync(NotificationMessage message, CancellationToken ct)
-    {
-        logger.LogInformation("WhatsApp channel enabled but no provider configured — skipped ({Kind})", message.Kind);
-        return Task.CompletedTask;
-    }
-}

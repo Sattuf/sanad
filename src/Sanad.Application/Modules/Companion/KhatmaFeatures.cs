@@ -228,6 +228,9 @@ public sealed class KhatmaActionCommandHandler(IApplicationDbContext db, AccessC
                 var target = k.Members.FirstOrDefault(m => KhatmaCodes.MemberKey(k.Id, m.UserId) == r.MemberKey)
                              ?? throw new NotFoundException("العضو", r.MemberKey!);
                 k.RemoveMember(me, target.UserId, now);
+                // الرمز الذي انضم به ما زال معه: بلا تجديده يعود المُزال فوراً
+                var fresh = KhatmaCodes.NewCode();
+                k.SetInvite(me, KhatmaCodes.Hash(fresh), encryptor.Encrypt(fresh), now);
                 break;
         }
         await db.SaveChangesAsync(cancellationToken);

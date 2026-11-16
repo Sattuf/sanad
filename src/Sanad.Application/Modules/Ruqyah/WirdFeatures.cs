@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Sanad.Application.Common.Access;
+using Sanad.Application.Common.Exceptions;
 using Sanad.Application.Common.Interfaces;
 using Sanad.Application.Common.Messaging;
 using Sanad.Domain.Ruqyah;
@@ -86,6 +87,9 @@ public sealed class SaveMyWirdCommandHandler(IApplicationDbContext db, AccessCon
             p => p.UserId == userId && p.CollectionId == request.CollectionId && p.Day == request.Day, cancellationToken);
         if (row is null)
         {
+            // المجموعات في التطبيق معدودة؛ بلا سقف ينشئ حساب واحد صفاً لكل معرّف عشوائي
+            if (await db.DailyWirdProgress.CountAsync(p => p.UserId == userId && p.Day == request.Day, cancellationToken) >= DailyWirdProgress.MaxCollectionsPerDay)
+                throw new ConflictException("بلغت الحد الأقصى لعدد الأوراد المسجّلة في اليوم.");
             row = DailyWirdProgress.Start(userId, request.CollectionId, request.Day, clock.UtcNow);
             db.DailyWirdProgress.Add(row);
         }

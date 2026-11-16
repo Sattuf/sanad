@@ -13,6 +13,9 @@ public sealed partial class DailyWirdProgress : BaseEntity
     public const int MaxItems = 200;
     public const int MaxCount = 1000;
 
+    /// <summary>أقصى عدد مجموعات يسجّلها الحساب في اليوم الواحد — أكثر بكثير مما في التطبيق.</summary>
+    public const int MaxCollectionsPerDay = 60;
+
     private DailyWirdProgress() { }
 
     public Guid UserId { get; private set; }

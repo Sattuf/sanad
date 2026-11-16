@@ -9,6 +9,8 @@ import '../journal/journal_store.dart';
 import '../ruqyah/progress.dart';
 import '../ruqyah/ruqyah_reminders.dart';
 import 'discreet.dart';
+import '../library/library_screens.dart' show downloadsKey, downloadsProvider;
+import '../seasons/seasons.dart' show fridayReminderKey, fridayReminderProvider;
 
 /// مسح كل بيانات سند من هذا الجهاز: المذكّرة، والتقدّم (البرامج والورد)، والتذكيرات المجدولة، والوضع المتحفّظ،
 /// واختيار القارئ وحجم الخط، والتلاوات المحفوظة.
@@ -33,4 +35,9 @@ Future<void> wipeLocalData(WidgetRef ref) async {
   }
   ref.invalidate(dailyProgressProvider);
   await ref.read(recitationAudioProvider).clearCache();
+  // تنزيلات المكتبة (ملفاتها مُسحت مع التلاوات) وتذكير الجمعة
+  await prefs.remove(downloadsKey);
+  ref.invalidate(downloadsProvider);
+  await ref.read(fridayReminderProvider.notifier).set(false);
+  await prefs.remove(fridayReminderKey);
 }

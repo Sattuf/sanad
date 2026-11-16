@@ -6,6 +6,7 @@ import '../../core/platform_services.dart';
 import '../../core/prayer_times.dart';
 import '../companion/companion_store.dart';
 import '../privacy/discreet.dart';
+import '../widget/home_widget_sync.dart';
 
 /*
   مواقيت الصلاة ومنبّهها — على الجهاز فقط: الإحداثيات تُقرّب لمنزلتين (نحو كيلومتر) وتُحفظ هنا ولا تُرسل لأي خادم،
@@ -17,9 +18,16 @@ const prayerSettingsKey = 'sanad.prayer.v1';
 /// أيام المنبّهات المجدولة مسبقاً؛ تكفي من لا يفتح التطبيق أسبوعين.
 const alarmDays = 14;
 const _alarmIdBase = 7000;
+const _adhkarIdBase = 7500;
+
+/// بعد كم دقيقة من دخول الوقت يُذكَّر بأذكار ما بعد الصلاة (وقت تقريبي لانقضاء الصلاة).
+const adhkarDelay = Duration(minutes: 20);
+
+/// أيام تذكير الأذكار المجدولة مسبقاً — أقل من المنبّهات لأن iOS يُبقي أقرب 64 إشعاراً فقط.
+const adhkarDays = 7;
 
 class PrayerSettings {
-  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}});
+  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}, this.afterAdhkar = false});
 
   factory PrayerSettings.fromJson(Map<String, dynamic> j) => PrayerSettings(
         lat: (j['lat'] as num?)?.toDouble(),
@@ -29,6 +37,7 @@ class PrayerSettings {
           for (final n in (j['alarms'] as List? ?? const []).cast<String>())
             if (Prayer.values.any((p) => p.name == n)) Prayer.values.byName(n),
         },
+        afterAdhkar: j['afterAdhkar'] == true,
       );
 
   final double? lat;
@@ -36,17 +45,26 @@ class PrayerSettings {
   final String methodId;
   final Set<Prayer> alarms;
 
+  /// تذكير هادئ بأذكار ما بعد الصلاة بعد كل صلاة من الخمس.
+  final bool afterAdhkar;
+
   bool get hasLocation => lat != null && lng != null;
   PrayerMethod get method => prayerMethodById(methodId);
 
-  PrayerSettings copyWith({double? lat, double? lng, String? methodId, Set<Prayer>? alarms}) =>
-      PrayerSettings(lat: lat ?? this.lat, lng: lng ?? this.lng, methodId: methodId ?? this.methodId, alarms: alarms ?? this.alarms);
+  PrayerSettings copyWith({double? lat, double? lng, String? methodId, Set<Prayer>? alarms, bool? afterAdhkar}) => PrayerSettings(
+        lat: lat ?? this.lat,
+        lng: lng ?? this.lng,
+        methodId: methodId ?? this.methodId,
+        alarms: alarms ?? this.alarms,
+        afterAdhkar: afterAdhkar ?? this.afterAdhkar,
+      );
 
   Map<String, dynamic> toJson() => {
         'lat': ?lat,
         'lng': ?lng,
         'method': methodId,
         'alarms': [for (final p in Prayer.values) if (alarms.contains(p)) p.name],
+        if (afterAdhkar) 'afterAdhkar': true,
       };
 }
 
@@ -81,6 +99,14 @@ class PrayerSettingsNotifier extends Notifier<PrayerSettings> {
     return true;
   }
 
+  /// يفعّل تذكير أذكار ما بعد الصلاة أو يلغيه. يعيد false إن رفض المستخدم إذن الإشعارات.
+  Future<bool> setAfterAdhkar(bool on) async {
+    if (on && !await ref.read(reminderSchedulerProvider).requestPermission()) return false;
+    await _save(state.copyWith(afterAdhkar: on));
+    await refresh();
+    return true;
+  }
+
   /// يعيد جدولة منبّهات الأيام القادمة — عند بدء التطبيق، وعند أي تغيير في الإعدادات.
   Future<void> refresh() async {
     final scheduler = ref.read(reminderSchedulerProvider);
@@ -98,8 +124,25 @@ class PrayerSettingsNotifier extends Notifier<PrayerSettings> {
         } else {
           await scheduler.cancel(id);
         }
+        // أذكار ما بعد الصلاة: تذكير هادئ، وعنوانه محايد في الوضع المتحفّظ
+        final adhkarId = _adhkarIdBase + day * Prayer.values.length + p.index;
+        final after = at?.add(adhkarDelay);
+        if (s.afterAdhkar && day < adhkarDays && after != null && after.isAfter(now.toUtc())) {
+          await scheduler.scheduleOnce(
+            adhkarId,
+            after,
+            title: discreet ? neutralReminderTitle : 'أذكار بعد صلاة ${prayerNames[p]}',
+            body: discreet ? null : 'أستغفر الله ثلاثاً، والتسبيح، وآية الكرسي.',
+            neutral: discreet,
+            route: '/ruqyah/after-prayer',
+          );
+        } else {
+          await scheduler.cancel(adhkarId);
+        }
       }
     }
+    // أداة الشاشة الرئيسية تتبع الموقع وطريقة الحساب
+    await syncHomeWidget(ref, s);
   }
 
   /// مسح البيانات المحلية: الموقع والمنبّهات.

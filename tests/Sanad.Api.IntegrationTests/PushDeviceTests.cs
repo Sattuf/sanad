@@ -61,38 +61,6 @@ public sealed class PushDeviceTests(PushFixture fx) : IClassFixture<PushFixture>
     }
 
     [Fact]
-    public async Task A_new_booking_reaches_the_providers_device_as_kind_and_link_only_never_text()
-    {
-        var p = await fx.Api.PublishedPractitionerAsync();
-        await DrainOutboxAsync(); // إشعار قبول التوثيق السابق، قبل تسجيل الجهاز
-        var device = Token();
-        (await Register(p.Session, device)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        await fx.Api.CreateBookingAsync(await fx.Api.RegisterBeneficiaryAsync(), p, 0, "ملاحظة سرية للمختص");
-        await DrainOutboxAsync();
-
-        var sent = fx.Fcm.Sent.Where(s => s.Token == device).Select(s => s.Data).ToList();
-        sent.Should().ContainSingle();
-        sent[0].Should().ContainKey("kind").WhoseValue.Should().Be("booking.submitted");
-        sent[0].Keys.Should().BeSubsetOf(["kind", "link"], "the app writes the visible text itself, so no title, body or note goes through FCM");
-        string.Join(" ", sent[0].Values).Should().NotContain("سرية");
-    }
-
-    [Fact]
-    public async Task A_token_rejected_by_fcm_is_deleted()
-    {
-        var p = await fx.Api.PublishedPractitionerAsync();
-        await Register(p.Session, Token("gone"));
-        await Register(p.Session, Token());
-        DevicesOf(p.Session.UserId).Should().Be(2);
-
-        await fx.Api.CreateBookingAsync(await fx.Api.RegisterBeneficiaryAsync(), p);
-        await DrainOutboxAsync();
-
-        DevicesOf(p.Session.UserId).Should().Be(1);
-    }
-
-    [Fact]
     public async Task The_same_device_moves_to_the_account_now_signed_in_and_is_removed_on_sign_out_and_deletion()
     {
         var first = await fx.Api.RegisterBeneficiaryAsync();

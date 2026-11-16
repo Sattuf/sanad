@@ -28,7 +28,20 @@
 				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
 			</array>
 		</dict>
+		<!-- رابط دعوة الختمة: sanad://open/khatma/join?code=… من صفحة الدعوة (site/join) -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>app.sanad.link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sanad</string>
+			</array>
+		</dict>
 	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<!-- HTTPS والتشفير المحلي بخوارزميات قياسية فقط (معفى) — لا يُسأل عنه في كل رفع إلى TestFlight -->
 	<!-- HTTPS إلزامي لكل الخوادم؛ الاستثناء الوحيد خادم التطوير على الجهاز نفسه (محاكي iOS واختبارات integration_test) -->
 	<key>NSAppTransportSecurity</key>

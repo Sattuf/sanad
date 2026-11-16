@@ -5,11 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../features/prayer/prayer_screen.dart';
 import '../features/account/account_screen.dart';
 import '../features/account/login_screen.dart';
-import '../features/care/booking_screens.dart';
-import '../features/care/chat_screens.dart';
-import '../features/care/directory_screens.dart';
-import '../features/care/sign_in_gate.dart';
+import '../features/khatma/khatma_screens.dart';
 import '../features/library/library_screens.dart';
+import '../features/plans/plan_screens.dart';
 import '../features/companion/awareness_screen.dart';
 import '../features/companion/programs_screen.dart';
 import '../features/companion/sakina_screen.dart';
@@ -29,9 +27,28 @@ import '../theme/palette.dart';
   المسارات نفسها في الويب (docs/flutter-app-plan.md §4)، فتعمل الروابط العميقة بالشكل نفسه.
   الرفيق بلا حساب كاملاً، والرقية والمكتبة، والدليل والحجز والمحادثة والتوصيات والإشعارات (الأسابيع 7–9).
 */
+/// صفحات «شيخ موثوق» (الدليل والحجز والمحادثة والتوصيات والبلاغات) حُذفت من سند (ADR-0027). الروابط القديمة إليها
+/// (إشعار قديم، رابط مشاركة) تفتح «اليوم» بدل صفحة خطأ.
+const _removedPrefixes = ['/directory', '/providers', '/organizations', '/book', '/bookings', '/conversations', '/recommendations', '/notifications', '/report'];
+
+/// رابط من خارج التطبيق (sanad://open/… من صفحة ويب أو تطبيق آخر) يحمل مخططاً ومضيفاً؛ التنقل الداخلي مسار فقط.
+/// أي صفحة ويب تستطيع فتح هذه الروابط، فلا يُقبل منها إلا دعوة الختمة (والرمز فيها يُنقّى قبل استعماله).
+/// غيرها يفتح «اليوم»: فلا يملأ رابطٌ خارجي نصاً في شاشة ورد أو عنوان ختمة، ولا يفتح شاشة تنتظر بيانات داخلية.
+const _externalPaths = {'/khatma/join'};
+
+@visibleForTesting
+String? guardRoute(Uri uri) {
+  final path = uri.path;
+  if ((uri.hasScheme || uri.host.isNotEmpty) && !_externalPaths.contains(path)) return '/today';
+  return _removedPrefixes.any((p) => path == p || path.startsWith('$p/')) ? '/today' : null;
+}
+
 final router = GoRouter(
   // تصميم v2: ثلاثة أبواب — اليوم، الرقية، استمع — والتطبيق يفتح على «اليوم»
   initialLocation: '/today',
+  // رابط لا يطابق مساراً (رابط قديم، أو عنوان رجوع من مزود دخول) يفتح «اليوم» بدل صفحة خطأ
+  onException: (_, _, router) => router.go('/today'),
+  redirect: (_, state) => guardRoute(state.uri),
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
@@ -85,37 +102,42 @@ final router = GoRouter(
     GoRoute(path: '/reminders', builder: (_, _) => const RemindersScreen()),
     GoRoute(path: '/prayer', builder: (_, _) => const PrayerScreen()),
     GoRoute(path: '/account', builder: (_, _) => Scaffold(appBar: AppBar(), body: const AccountScreen())),
-    // الدليل مخفيّ من الشريط الآن (directoryVisible)؛ مساراته باقية للروابط القديمة وتُفتح فوق الشاشة الحالية
-    GoRoute(path: '/directory', builder: (_, state) => DirectoryScreen(initialTrack: state.uri.queryParameters['track'] ?? '')),
-    GoRoute(path: '/providers/:id', builder: (_, state) => ProviderScreen(id: state.pathParameters['id']!)),
-    GoRoute(path: '/organizations/:id', builder: (_, state) => OrganizationScreen(id: state.pathParameters['id']!)),
+    // الختمة: القائمة، ثم الجديدة والانضمام (قبل :id حتى لا تُقرأ كمعرّف)
+    GoRoute(
+      path: '/khatma',
+      builder: (_, _) => const KhatmaListScreen(),
+      routes: [
+        GoRoute(path: 'new', builder: (_, state) => NewKhatmaScreen(title: state.uri.queryParameters['title'])),
+        GoRoute(path: 'join', builder: (_, state) => JoinKhatmaScreen(code: state.uri.queryParameters['code'])),
+        GoRoute(path: ':id', builder: (_, state) => KhatmaScreen(id: state.pathParameters['id']!)),
+      ],
+    ),
+    // خطط الشيوخ: القراءة قبل :id حتى لا تُقرأ كمعرّف
+    GoRoute(
+      path: '/sheikh-plans',
+      builder: (_, _) => const SheikhPlansScreen(),
+      routes: [
+        GoRoute(path: 'read', builder: (_, _) => const SheikhPlanReaderScreen()),
+        GoRoute(path: ':id', builder: (_, state) => SheikhPlanDetailScreen(id: state.pathParameters['id']!)),
+      ],
+    ),
     GoRoute(path: '/self-ruqyah', builder: (_, state) => SelfRuqyahScreen(initialMode: state.uri.queryParameters['mode'])),
     GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
     GoRoute(path: '/privacy-mode', builder: (_, _) => const PrivacyScreen()),
     GoRoute(
       path: '/login',
       builder: (_, _) => const LoginScreen(),
-      routes: [GoRoute(path: 'two-factor', builder: (_, state) => TwoFactorScreen(ticket: state.extra! as String))],
+      routes: [
+        GoRoute(
+          path: 'two-factor',
+          // التذكرة تأتي من شاشة الدخول فقط؛ بلا تذكرة (استعادة مسار، رابط) لا شاشة تُبنى
+          redirect: (_, state) => state.extra is String ? null : '/login',
+          builder: (_, state) => TwoFactorScreen(ticket: state.extra! as String),
+        ),
+      ],
     ),
     GoRoute(path: '/consent', builder: (_, _) => const ConsentScreen()),
     GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
-    // الحجز والمحادثة والتوصيات والإشعارات والبلاغ تطلب الدخول (الأسابيع 7–9)
-    GoRoute(
-      path: '/book/:providerId',
-      builder: (_, state) => SignInGate(child: BookScreen(providerId: state.pathParameters['providerId']!, offeringId: state.uri.queryParameters['offering'])),
-    ),
-    GoRoute(
-      path: '/bookings',
-      builder: (_, _) => const SignInGate(child: MyBookingsScreen()),
-      routes: [GoRoute(path: ':id', builder: (_, state) => SignInGate(child: BookingDetailScreen(id: state.pathParameters['id']!)))],
-    ),
-    GoRoute(path: '/conversations/:id', builder: (_, state) => SignInGate(child: ConversationScreen(id: state.pathParameters['id']!))),
-    GoRoute(path: '/recommendations', builder: (_, _) => const SignInGate(child: RecommendationsScreen())),
-    GoRoute(path: '/notifications', builder: (_, _) => const SignInGate(child: NotificationsScreen())),
-    GoRoute(
-      path: '/report',
-      builder: (_, state) => SignInGate(child: ReportScreen(targetType: state.uri.queryParameters['targetType'], targetId: state.uri.queryParameters['targetId'])),
-    ),
   ],
 );
 

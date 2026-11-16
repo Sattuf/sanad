@@ -32,11 +32,6 @@ class NotificationService: UNNotificationServiceExtension {
     if discreet { return ("ملاحظاتي", "لديك تحديث جديد") }
     let body: String
     switch kind {
-    case "booking.submitted": body = "طلب حجز جديد"
-    case "booking.status": body = "تحديث على حجزك"
-    case "message.new": body = "رسالة جديدة"
-    case "recommendation.new": body = "توصية جديدة من المختص"
-    case "verification.decided": body = "تحديث على طلب التوثيق"
     case "khatma.completed": body = "اكتملت الختمة"
     default: body = "لديك تحديث جديد"
     }

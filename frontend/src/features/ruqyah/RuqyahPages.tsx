@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
 import { Link, useParams } from "react-router-dom";
 import { NotFoundPage } from "../../app/NotFoundPage";
-import { linkVisible } from "../../app/layout/doors";
 import { awarenessGuides, findGuide, guidePath, methodGuides, type Guide } from "@sanad/shared/content/ruqyah";
 import { Scene } from "./Scene";
 
@@ -83,7 +82,7 @@ export function RuqyahGuidePage() {
                 </li>
               ))}
             </ul>
-            {s.cta && linkVisible(s.cta.to) && (
+            {s.cta && (
               <Link
                 to={s.cta.to}
                 className="mt-5 inline-block rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-contrast"
