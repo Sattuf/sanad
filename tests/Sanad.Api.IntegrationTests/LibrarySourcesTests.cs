@@ -38,7 +38,7 @@ public sealed class LibrarySourcesFixture : IDisposable
         public int SequenceFetches;
 
         public Task<CatalogAudio> FetchAyahSequenceAsync(string reciterFolder, IReadOnlyList<AyahPassage> passages, string title, string sourceUrl,
-            CancellationToken ct)
+            CancellationToken ct, string? reciterName = null)
         {
             Interlocked.Increment(ref SequenceFetches);
             return Task.FromResult(new CatalogAudio(new MemoryStream(Mp3(passages.Sum(p => p.ToAyah - p.FromAyah + 1))), 9, title,
@@ -203,9 +203,9 @@ public sealed class LibrarySourcesTests(LibrarySourcesFixture fixture) : IClassF
         var cm = _api.Client(await _api.ContentManagerAsync());
         await Ok(await cm.PostAsync("/api/v1/admin/library/starter-pack", null));
         var status = await WaitForPackAsync(cm);
-        // 3 قرّاء × (الرقية كاملة + البقرة كاملة) + بابان من حصن المسلم
-        status["total"]!.GetValue<int>().Should().Be(8);
-        status["imported"]!.GetValue<int>().Should().Be(8);
+        // الفهرس المزيّف بلا قرّاء everyayah: القرّاء الأساسيون الأربعة وحدهم (15 مقطع آيات) + بابان من حصن المسلم
+        status["total"]!.GetValue<int>().Should().Be(17);
+        status["imported"]!.GetValue<int>().Should().Be(17);
         status["failures"]!.AsArray().Should().BeEmpty();
 
         var beneficiary = _api.Client(await _api.RegisterBeneficiaryAsync());
@@ -214,11 +214,13 @@ public sealed class LibrarySourcesTests(LibrarySourcesFixture fixture) : IClassF
         titles.Should().Contain("الرقية الشرعية كاملة — مشاري راشد العفاسي");
         titles.Should().Contain("سورة البقرة كاملة — محمود خليل الحصري");
         titles.Should().Contain("أذكار النوم");
+        titles.Should().Contain("آية الكرسي — محمود خليل الحصري").And.Contain("المعوّذتان والإخلاص — مشاري راشد العفاسي")
+            .And.Contain("الرقية الشرعية كاملة — عبد الباسط عبد الصمد");
 
         // إعادة التشغيل لا تكرّر شيئاً
         await Ok(await cm.PostAsync("/api/v1/admin/library/starter-pack", null));
         var again = await WaitForPackAsync(cm);
         again["imported"]!.GetValue<int>().Should().Be(0);
-        again["skipped"]!.GetValue<int>().Should().Be(8);
+        again["skipped"]!.GetValue<int>().Should().Be(17);
     }
 }

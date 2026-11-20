@@ -49,10 +49,11 @@ public interface ILibraryCatalog
     Task<CatalogAudio> FetchAyatAsync(string ayahReciterId, int surah, int fromAyah, int toAyah, CancellationToken ct);
 
     /// <summary>
-    /// مقاطع آيات من سور مختلفة بقارئ من <see cref="RecitationReciters"/>، تُدمج بالترتيب في ملف واحد — لحزمة الرقية الأساسية
-    /// (الرقية كاملة، وسورة البقرة كاملة).
+    /// مقاطع آيات من سور مختلفة بقارئ من <see cref="RecitationReciters"/> أو من فهرس everyayah.com، تُدمج بالترتيب في ملف واحد —
+    /// لحزمة الرقية الأساسية. <paramref name="reciterName"/> اسم القارئ للإسناد؛ يُؤخذ من الفهرس إن غاب.
     /// </summary>
-    Task<CatalogAudio> FetchAyahSequenceAsync(string reciterFolder, IReadOnlyList<AyahPassage> passages, string title, string sourceUrl, CancellationToken ct);
+    Task<CatalogAudio> FetchAyahSequenceAsync(string reciterFolder, IReadOnlyList<AyahPassage> passages, string title, string sourceUrl, CancellationToken ct,
+        string? reciterName = null);
 
     /// <summary>آية واحدة من everyayah.com بقارئ من <see cref="RecitationReciters"/> — للاستماع في «الرقية والتحصين».</summary>
     Task<CatalogAudio> FetchAyahAsync(string reciterFolder, int surah, int ayah, CancellationToken ct);
