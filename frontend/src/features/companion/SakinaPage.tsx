@@ -146,7 +146,7 @@ export function SakinaPage() {
   useEffect(() => {
     const meta = document.createElement("meta");
     meta.name = "theme-color";
-    meta.content = "#0b141c";
+    meta.content = "#1b1713";
     document.head.appendChild(meta);
     return () => meta.remove();
   }, []);

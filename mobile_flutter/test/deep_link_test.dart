@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sanad/core/features.dart';
 import 'package:sanad/app/router.dart';
 
 import 'today_screen_test.dart' show pumpApp;
@@ -17,6 +18,16 @@ Future<void> openExternal(WidgetTester tester, String url) async {
 String location() => router.routerDelegate.currentConfiguration.uri.path;
 
 void main() {
+  // الختمة وخطط الشيوخ مخفيتان في الإصدار الأول؛ هذه الاختبارات تشغّل شاشاتهما فتُظهرهما
+  setUp(() {
+    showKhatma = true;
+    showSheikhPlans = true;
+  });
+  tearDown(() {
+    showKhatma = false;
+    showSheikhPlans = false;
+  });
+
   test('الروابط الخارجية: دعوة الختمة فقط، وما عداها «اليوم»؛ والتنقل الداخلي كما هو', () {
     expect(guardRoute(Uri.parse('sanad://open/khatma/join?code=ABCDEFGHJK')), isNull);
     for (final url in [

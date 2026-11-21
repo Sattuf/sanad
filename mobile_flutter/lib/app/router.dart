@@ -1,3 +1,5 @@
+import '../core/features.dart';
+import '../features/support/support_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,12 +45,19 @@ String? guardRoute(Uri uri) {
   return _removedPrefixes.any((p) => path == p || path.startsWith('$p/')) ? '/today' : null;
 }
 
+/// ميزات مخفية في هذا الإصدار (lib/core/features.dart): أي رابط إليها يفتح «اليوم».
+String? _hiddenFeature(String path) {
+  bool under(String p) => path == p || path.startsWith('$p/');
+  if ((!showKhatma && under('/khatma')) || (!showSheikhPlans && under('/sheikh-plans'))) return '/today';
+  return null;
+}
+
 final router = GoRouter(
   // تصميم v2: ثلاثة أبواب — اليوم، الرقية، استمع — والتطبيق يفتح على «اليوم»
   initialLocation: '/today',
   // رابط لا يطابق مساراً (رابط قديم، أو عنوان رجوع من مزود دخول) يفتح «اليوم» بدل صفحة خطأ
   onException: (_, _, router) => router.go('/today'),
-  redirect: (_, state) => guardRoute(state.uri),
+  redirect: (_, state) => guardRoute(state.uri) ?? _hiddenFeature(state.uri.path),
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
@@ -101,6 +110,7 @@ final router = GoRouter(
     GoRoute(path: '/plan', builder: (_, _) => const PlanDayScreen()),
     GoRoute(path: '/reminders', builder: (_, _) => const RemindersScreen()),
     GoRoute(path: '/prayer', builder: (_, _) => const PrayerScreen()),
+    GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
     GoRoute(path: '/account', builder: (_, _) => Scaffold(appBar: AppBar(), body: const AccountScreen())),
     // الختمة: القائمة، ثم الجديدة والانضمام (قبل :id حتى لا تُقرأ كمعرّف)
     GoRoute(

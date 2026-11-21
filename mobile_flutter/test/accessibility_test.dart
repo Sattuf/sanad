@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sanad/core/features.dart';
 
 import 'today_screen_test.dart' show FakeServer, pumpApp, signedInServer;
 
@@ -133,6 +134,16 @@ Future<List<String>> _evaluate(WidgetTester tester, String where) async {
 }
 
 void main() {
+  // الختمة وخطط الشيوخ مخفيتان في الإصدار الأول؛ هذه الاختبارات تشغّل شاشاتهما فتُظهرهما
+  setUp(() {
+    showKhatma = true;
+    showSheikhPlans = true;
+  });
+  tearDown(() {
+    showKhatma = false;
+    showSheikhPlans = false;
+  });
+
   for (final MapEntry(key: name, value: open) in screens.entries) {
     for (final dark in [false, true]) {
       testWidgets('إرشادات الوصول: $name${dark ? ' — ليلي' : ''}', (tester) async {

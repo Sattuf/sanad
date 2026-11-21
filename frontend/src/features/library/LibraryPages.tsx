@@ -120,7 +120,7 @@ export function LibraryPage() {
           </PaperList>
         )}
       </div>
-      <p className="mt-4.5 text-[12.5px] leading-[1.7] text-p-faint">تلاوات وأدعية بأصوات القرّاء من مصادر موثوقة، تُراجَع قبل نشرها.</p>
+      <p className="mt-4.5 text-[12.5px] leading-[1.7] text-p-faint">تلاوات وأدعية بأصوات القرّاء.</p>
       {me?.roles.includes("ContentManager") && (
         <Link to={`/staff/library?folder=${category || "QuranRecitation"}`} className="mt-3 inline-block text-sm font-semibold text-p-clay">+ إضافة مقطع</Link>
       )}

@@ -80,7 +80,7 @@ export function AwarenessPage() {
       </section>
 
       <p className="mt-8 text-center text-xs leading-6 text-muted">
-        محتوى توعوي عام مبني على نصوص معروفة ومصادرها — ليس فتوى في حالة بعينها. راجعه مختصون قبل النشر، ونرحّب بتصويباتكم عبر صفحة البلاغات.
+        محتوى توعوي عام مبني على نصوص معروفة ومصادرها — ليس فتوى في حالة بعينها. نرحّب بتصويباتكم عبر صفحة البلاغات.
       </p>
 
       <Link to="/awareness/quiz" className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-border bg-dawn px-5 py-4">

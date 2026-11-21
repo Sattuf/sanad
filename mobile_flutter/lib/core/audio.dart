@@ -15,10 +15,16 @@ import 'package:path_provider/path_provider.dart';
 
 /// عنوان الخادم: `flutter run --dart-define=SANAD_API_BASE=https://…` (نظير EXPO_PUBLIC_API_BASE_URL).
 const apiBase = String.fromEnvironment('SANAD_API_BASE', defaultValue: 'http://localhost:5080');
+
+/// وضع بلا خادم: `--dart-define=SANAD_SERVERLESS=true`. التلاوات تُجلب مباشرة من everyayah.com (مصدر معتمد، ADR-0015)،
+/// والمكتبة الصوتية قائمة داخلية ثابتة، ولا حسابات ولا مفضلة ولا مشاركة (كلها تحتاج الخادم).
+const serverless = bool.fromEnvironment('SANAD_SERVERLESS');
 /// القارئ الافتراضي — أول القرّاء في packages/shared/content/recitation.ts (السكينة والمرشد يقرآن به دائماً).
 const defaultReciter = 'Alafasy_128kbps';
 
-String ayahAudioUrl(int surah, int ayah, [String reciter = defaultReciter]) => '$apiBase/api/v1/public/recitation/$reciter/$surah/$ayah';
+String ayahAudioUrl(int surah, int ayah, [String reciter = defaultReciter]) => serverless
+    ? 'https://everyayah.com/data/$reciter/${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3'
+    : '$apiBase/api/v1/public/recitation/$reciter/$surah/$ayah';
 
 /// ما يظهر في إشعار التشغيل وشاشة القفل. في الوضع المتحفّظ عنوان محايد لا يكشف المحتوى.
 typedef NowPlaying = ({String title, String? subtitle});
@@ -75,6 +81,11 @@ class DeviceRecitationAudio implements RecitationAudio {
     _dir ??= Directory('${(await getApplicationSupportDirectory()).path}/recitation');
     // …/recitation/{reciter}/{surah}/{ayah} ← recitation/{reciter}/{surah}_{ayah}.mp3
     final s = Uri.parse(url).pathSegments;
+    if (s.last.endsWith('.mp3') && s.last.length == 10) {
+      // everyayah.com/data/{reciter}/{SSS}{AAA}.mp3 (وضع بلا خادم): الملف نفسه بالتسمية نفسها
+      final n = s.last;
+      return File('${_dir!.path}/${s[s.length - 2]}/${int.parse(n.substring(0, 3))}_${int.parse(n.substring(3, 6))}.mp3');
+    }
     return File('${_dir!.path}/${s[s.length - 3]}/${s[s.length - 2]}_${s.last}.mp3');
   }
 
