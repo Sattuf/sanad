@@ -133,7 +133,7 @@ jobs:
       - name: الأيقونات مولَّدة من brand/mark.svg
         run: node ../frontend/scripts/export-brand.mjs --check
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with: { flutter-version: "3.44.3", channel: stable, cache: true }
+        with: { flutter-version: "3.47.9", channel: stable, cache: true }
       - run: flutter pub get
       - run: flutter analyze
       # لقطات المراجعة تختلف بين الأنظمة فلا تُقارن هنا

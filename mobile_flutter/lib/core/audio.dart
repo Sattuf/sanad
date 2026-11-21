@@ -123,7 +123,7 @@ class DeviceRecitationAudio implements RecitationAudio {
       if (res.contentLength >= 0 && await part.length() != res.contentLength) {
         throw HttpException('ناقص: ${await part.length()} من ${res.contentLength}', uri: Uri.parse(url));
       }
-      return part.rename(file.path);
+      return await part.rename(file.path);
     } finally {
       client.close(force: true);
     }
