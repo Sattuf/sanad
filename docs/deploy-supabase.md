@@ -13,10 +13,10 @@ Supabase يقدّم **قاعدة PostgreSQL وتخزين الملفات** فقط
 ## الخطوات
 1. من لوحة Supabase: Project Settings ← Database ← **Reset database password**، ثم انسخ سلسلة **Session pooler**.
 2. Storage ← أنشئ حاوية خاصة `sanad-media`، ثم Settings ← S3 Connection ← أنشئ مفتاح وصول.
-3. Google Cloud: أنشئ عميل OAuth من نوع Web (للتحقق في الخادم) وعميل Android بالبصمة SHA-1، ثم ضع المعرّفات في `Auth__Google__ClientId` و`Auth__Google__NativeClientIds__0`.
+3. Google Cloud: أنشئ عميل OAuth من نوع Web (للتحقق في الخادم) وعميل Android بالبصمة SHA-1، ثم ضع معرّف عميل الويب في `Auth__Google__NativeClientIds__0` (جمهور رمز الهوية للتطبيق). لا تضع `Auth__Google__ClientId` إلا إن فعّلت جوجل للويب، لأنه يشترط سرّ العميل.
 4. انسخ `deploy/sanad-api.env.example` كأسرار في المنصة واملأ القيم.
 5. انشر الحاوية، وتحقق من `GET /health/ready` ثم `GET /api/v1/auth/providers` (يجب أن يظهر `emailSignUp:false` و`phoneSignIn:false`).
-6. ابنِ التطبيق بعنوان الخادم: `--dart-define=SANAD_API_BASE=https://<عنوان-الخادم>` وبمعرّف عميل جوجل نفسه.
+6. ابنِ التطبيق بعنوان الخادم: `--dart-define=SANAD_API_BASE=https://<عنوان-الخادم>` و`--dart-define=GOOGLE_SERVER_CLIENT_ID=<معرّف عميل الويب نفسه>`.
 
 ## ملاحظات
 - الخطط المجانية قد تُنيم الخادم عند الخمول فيبطؤ أول طلب بعد توقف.
