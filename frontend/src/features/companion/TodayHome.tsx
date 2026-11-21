@@ -44,11 +44,11 @@ export function TodayHome() {
         <Link
           to="/sakina"
           className="flex min-h-40 flex-col justify-end rounded-[28px] p-5 transition-transform hover:-translate-y-0.5"
-          style={{ background: "linear-gradient(135deg, #15283A, #0B141C)" }}
+          style={{ background: "linear-gradient(135deg, #2B2318, #1B1713)" }}
         >
-          <WavesIcon className="mb-auto self-end text-[#7CC7BF]" />
-          <span className="display text-2xl text-[#EEF4F3]">سكينة</span>
-          <span className="text-sm text-[#7CC7BF]">ضيق، فزع، أرق</span>
+          <WavesIcon className="mb-auto self-end text-[#F2C675]" />
+          <span className="display text-2xl text-[#F8EFDD]">سكينة</span>
+          <span className="text-sm text-[#F2C675]">ضيق، فزع، أرق</span>
         </Link>
         <Link to="/self-ruqyah" className="flex min-h-40 flex-col justify-end rounded-[28px] bg-p-sage p-5 transition-transform hover:-translate-y-0.5">
           <SessionIcon className="mb-auto self-end text-p-sage-ink" />

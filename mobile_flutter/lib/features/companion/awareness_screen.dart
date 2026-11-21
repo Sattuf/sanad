@@ -155,7 +155,7 @@ class _AwarenessScreenState extends ConsumerState<AwarenessScreen> {
           GuideGrid(guides: content.ruqyah.guidesOf('awareness'), action: 'اقرأ ←'),
           const SizedBox(height: 20),
           Text(
-            'محتوى توعوي عام مبني على نصوص معروفة ومصادرها — ليس فتوى في حالة بعينها. راجعه مختصون قبل النشر، ونرحّب بتصويباتكم عبر صفحة البلاغات.',
+            'محتوى توعوي عام مبني على نصوص معروفة ومصادرها — ليس فتوى في حالة بعينها. نرحّب بتصويباتكم عبر صفحة البلاغات.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, height: 2, color: t.muted),
           ),

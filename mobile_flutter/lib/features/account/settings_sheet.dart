@@ -10,6 +10,7 @@ import '../../theme/palette.dart';
 import '../../theme/theme.dart';
 import '../assistant/assistant_sheet.dart';
 import '../privacy/discreet.dart';
+import '../support/support_billing.dart';
 import 'auth.dart';
 import 'login_screen.dart' show legalUrl;
 
@@ -273,6 +274,8 @@ class _SettingsSheet extends ConsumerWidget {
                   sub: 'ما يُحفظ على جهازك وكيف تمسحه',
                   onTap: () => open('/privacy-mode'),
                 ),
+                if (ref.watch(supportAvailableProvider).value ?? false)
+                  _Row(key: const ValueKey('settings-support'), icon: Icons.favorite_rounded, title: 'ادعم سند', sub: 'اختياري، بأي مبلغ تحب', onTap: () => open('/support')),
                 if (signedIn)
                   if (!serverless) _Row(icon: Icons.manage_accounts_rounded, title: 'حسابي وبياناتي', sub: 'الاسم، الموافقات، التصدير والحذف', onTap: () => open('/account')),
                 _Row(
@@ -296,7 +299,7 @@ class _SettingsSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'سند مجانية بالكامل، لا اشتراكات ولا خدمات مدفوعة.',
+            'سند مجانية بالكامل: لا اشتراكات ولا ميزات مدفوعة، والدعم اختياري.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: p.faint),
           ),

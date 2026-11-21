@@ -1,3 +1,4 @@
+import '../../core/features.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,7 +46,14 @@ class Season {
 }
 
 /// موسم اليوم إن وُجد — الأخصّ أولاً: عرفة، ثم العشر، ثم رمضان، ثم الجمعة.
+/// والختمة مخفية في هذا الإصدار (lib/core/features.dart): فإجراء الموسم الذي ينتهي إليها يصير استماعاً إلى القرآن.
 Season? seasonFor(DateTime now) {
+  final s = _seasonFor(now);
+  if (s == null || showKhatma || !s.route.startsWith('/khatma')) return s;
+  return Season(kind: s.kind, label: s.label, title: s.title, text: s.text, source: s.source, action: 'استمع إلى القرآن', route: '/library');
+}
+
+Season? _seasonFor(DateTime now) {
   final h = hijriOf(now);
   if (h.month == 12 && h.day == 9) {
     return const Season(

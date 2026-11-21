@@ -1,3 +1,4 @@
+import '../../core/features.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -89,6 +90,7 @@ class _RuqyahHomeScreenState extends ConsumerState<RuqyahHomeScreen> {
           const SectionLabel('كل الأوراد'),
           PaperList(children: [for (final c in r.collections) _CollectionRow(collection: c)]),
           const SizedBox(height: 26),
+          if (showSheikhPlans) ...[
           const SectionLabel('خطط الشيوخ'),
           DoorTile(
             key: const ValueKey('sheikh-plans-door'),
@@ -103,6 +105,8 @@ class _RuqyahHomeScreenState extends ConsumerState<RuqyahHomeScreen> {
             radius: 24,
           ),
           const SizedBox(height: 26),
+          ],
+          if (showKhatma) ...[
           const SectionLabel('الختمة'),
           DoorTile(
             key: const ValueKey('khatma-door'),
@@ -117,6 +121,7 @@ class _RuqyahHomeScreenState extends ConsumerState<RuqyahHomeScreen> {
             radius: 24,
           ),
           const SizedBox(height: 26),
+          ],
           const SectionLabel('تعلّم وخطّط'),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

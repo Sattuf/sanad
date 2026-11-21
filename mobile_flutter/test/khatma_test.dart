@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sanad/core/features.dart';
 import 'package:sanad/features/khatma/khatma_models.dart';
 
 import 'today_screen_test.dart' show FakeDevice, FakeServer, jsonBody, pumpApp, signedInServer;
@@ -65,6 +66,16 @@ Future<void> _tall(WidgetTester tester) async {
 }
 
 void main() {
+  // الختمة وخطط الشيوخ مخفيتان في الإصدار الأول؛ هذه الاختبارات تشغّل شاشاتهما فتُظهرهما
+  setUp(() {
+    showKhatma = true;
+    showSheikhPlans = true;
+  });
+  tearDown(() {
+    showKhatma = false;
+    showSheikhPlans = false;
+  });
+
   group('رمز الدعوة', () {
     test('يُستخرج من الرمز وحده أو من رسالة دعوة كاملة، بأي حالة أحرف', () {
       expect(extractInviteCode('abcde23456'), 'ABCDE23456');

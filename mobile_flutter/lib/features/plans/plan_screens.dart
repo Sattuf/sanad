@@ -74,7 +74,7 @@ class _SheikhPlansScreenState extends ConsumerState<SheikhPlansScreen> {
       title: 'خطط الشيوخ',
       onRefresh: () async => ref.refresh(publicPlansProvider.future),
       children: [
-        const DisplayTitle('خطط الشيوخ', sub: 'خطط رقية وتحصين يعدّها شيوخ معروفون، بإذنهم المكتوب، ومراجَعة قبل النشر.'),
+        const DisplayTitle('خطط الشيوخ', sub: 'خطط رقية وتحصين يعدّها شيوخ معروفون، بإذنهم المكتوب.'),
         const SizedBox(height: 18),
         if (enrolled != null && !enrolled.isFinished) ...[
           PaperList(children: [

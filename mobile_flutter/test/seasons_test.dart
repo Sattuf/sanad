@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sanad/core/features.dart';
 import 'package:sanad/features/seasons/seasons.dart';
 
 import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal;
@@ -9,6 +10,16 @@ import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal;
 */
 
 void main() {
+  // الختمة وخطط الشيوخ مخفيتان في الإصدار الأول؛ هذه الاختبارات تشغّل شاشاتهما فتُظهرهما
+  setUp(() {
+    showKhatma = true;
+    showSheikhPlans = true;
+  });
+  tearDown(() {
+    showKhatma = false;
+    showSheikhPlans = false;
+  });
+
   group('التاريخ الهجري', () {
     test('أم القرى: تواريخ معروفة', () {
       // ١ رمضان ١٤٤٧ = ١٨ فبراير ٢٠٢٦، ويوم عرفة ١٤٤٧ = ٢٦ مايو ٢٠٢٦

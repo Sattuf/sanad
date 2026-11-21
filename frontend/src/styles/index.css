@@ -57,18 +57,18 @@
   --focus: #2f7ec7;
   --dawn: linear-gradient(160deg, #eaf4f2 0%, #e4effa 55%, #f8f1e3 100%);
   /* شاشة السكينة ليلية دائماً — القيم نفسها في الوضعين */
-  --sakina-bg-top: #15283a;
-  --sakina-bg: #0b141c;
-  --sakina-bg-deep: #070d12;
-  --sakina-text: #dfe9ec;
-  --sakina-ink: #eef4f3;
-  --sakina-dhikr: #e6f1ef;
-  --sakina-accent: #9fc9c3;
-  --sakina-soft: #cfe6e2;
-  --sakina-muted: #8aa3ad;
-  --sakina-faint: #6f8994;
-  --sakina-glow: #7cc7bf;
-  --sakina-warn: #f2c675;
+  --sakina-bg-top: #2b2318;
+  --sakina-bg: #1b1713;
+  --sakina-bg-deep: #120f0c;
+  --sakina-text: #f0e6d2;
+  --sakina-ink: #f8efdd;
+  --sakina-dhikr: #f8ecd0;
+  --sakina-accent: #f2c675;
+  --sakina-soft: #ead8b0;
+  --sakina-muted: #b9ab90;
+  --sakina-faint: #9a8e77;
+  --sakina-glow: #f2c675;
+  --sakina-warn: #e8a07a;
   /* بطاقات المشاركة صور ثابتة: ألوانها نفسها في الوضعين */
   --card-dawn-1: #e6f3f0;
   --card-dawn-2: #e3eef9;
@@ -188,18 +188,18 @@
     --focus: #7ab8f5;
     --dawn: linear-gradient(160deg, #142330 0%, #16283a 55%, #1d2a2a 100%);
     /* شاشة السكينة ليلية دائماً — القيم نفسها في الوضعين */
-    --sakina-bg-top: #15283a;
-    --sakina-bg: #0b141c;
-    --sakina-bg-deep: #070d12;
-    --sakina-text: #dfe9ec;
-    --sakina-ink: #eef4f3;
-    --sakina-dhikr: #e6f1ef;
-    --sakina-accent: #9fc9c3;
-    --sakina-soft: #cfe6e2;
-    --sakina-muted: #8aa3ad;
-    --sakina-faint: #6f8994;
-    --sakina-glow: #7cc7bf;
-    --sakina-warn: #f2c675;
+    --sakina-bg-top: #2b2318;
+    --sakina-bg: #1b1713;
+    --sakina-bg-deep: #120f0c;
+    --sakina-text: #f0e6d2;
+    --sakina-ink: #f8efdd;
+    --sakina-dhikr: #f8ecd0;
+    --sakina-accent: #f2c675;
+    --sakina-soft: #ead8b0;
+    --sakina-muted: #b9ab90;
+    --sakina-faint: #9a8e77;
+    --sakina-glow: #f2c675;
+    --sakina-warn: #e8a07a;
     /* بطاقات المشاركة صور ثابتة: ألوانها نفسها في الوضعين */
     --card-dawn-1: #e6f3f0;
     --card-dawn-2: #e3eef9;
@@ -319,18 +319,18 @@
   --focus: #7ab8f5;
   --dawn: linear-gradient(160deg, #142330 0%, #16283a 55%, #1d2a2a 100%);
   /* شاشة السكينة ليلية دائماً — القيم نفسها في الوضعين */
-  --sakina-bg-top: #15283a;
-  --sakina-bg: #0b141c;
-  --sakina-bg-deep: #070d12;
-  --sakina-text: #dfe9ec;
-  --sakina-ink: #eef4f3;
-  --sakina-dhikr: #e6f1ef;
-  --sakina-accent: #9fc9c3;
-  --sakina-soft: #cfe6e2;
-  --sakina-muted: #8aa3ad;
-  --sakina-faint: #6f8994;
-  --sakina-glow: #7cc7bf;
-  --sakina-warn: #f2c675;
+  --sakina-bg-top: #2b2318;
+  --sakina-bg: #1b1713;
+  --sakina-bg-deep: #120f0c;
+  --sakina-text: #f0e6d2;
+  --sakina-ink: #f8efdd;
+  --sakina-dhikr: #f8ecd0;
+  --sakina-accent: #f2c675;
+  --sakina-soft: #ead8b0;
+  --sakina-muted: #b9ab90;
+  --sakina-faint: #9a8e77;
+  --sakina-glow: #f2c675;
+  --sakina-warn: #e8a07a;
   /* بطاقات المشاركة صور ثابتة: ألوانها نفسها في الوضعين */
   --card-dawn-1: #e6f3f0;
   --card-dawn-2: #e3eef9;

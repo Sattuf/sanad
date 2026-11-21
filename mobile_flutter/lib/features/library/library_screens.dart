@@ -449,7 +449,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            Text('تلاوات وأدعية بأصوات القرّاء من مصادر موثوقة، تُراجَع قبل نشرها.', style: TextStyle(fontSize: 12.5, height: 1.7, color: p.faint)),
+            Text('تلاوات وأدعية بأصوات القرّاء.', style: TextStyle(fontSize: 12.5, height: 1.7, color: p.faint)),
           ],
         ),
       ),
