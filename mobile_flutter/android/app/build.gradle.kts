@@ -76,8 +76,9 @@ gradle.taskGraph.whenReady {
             problems += "storeFile في android/key.properties لا يشير إلى ملف مفتاح موجود."
         }
         val apiBase = dartDefines["SANAD_API_BASE"].orEmpty()
-        if (!apiBase.startsWith("https://")) {
-            problems += "SANAD_API_BASE يجب أن يكون عنوان https للخادم (--dart-define=SANAD_API_BASE=https://…)؛ القيمة الحالية: «$apiBase»."
+        // الإصدار بلا خادم (SANAD_SERVERLESS=true) لا يتصل بخادم سند أصلاً، فلا يلزمه عنوان
+        if (dartDefines["SANAD_SERVERLESS"] != "true" && !apiBase.startsWith("https://")) {
+            problems += "SANAD_API_BASE يجب أن يكون عنوان https للخادم (--dart-define=SANAD_API_BASE=https://…) أو SANAD_SERVERLESS=true؛ القيمة الحالية: «$apiBase»."
         }
         if (problems.isNotEmpty()) {
             throw GradleException(
