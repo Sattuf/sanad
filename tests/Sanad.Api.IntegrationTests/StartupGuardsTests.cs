@@ -73,8 +73,10 @@ public sealed class StartupGuardsTests
     {
         var closed = new Dictionary<string, string?>
         {
-            ["Deployment:SingleInstance"] = "true", ["Captcha:Enabled"] = "false",
-            ["Auth:EmailSignUp:Enabled"] = "false", ["Auth:PhoneSignIn:Enabled"] = "false",
+            ["Deployment:SingleInstance"] = "true",
+            ["Captcha:Enabled"] = "false",
+            ["Auth:EmailSignUp:Enabled"] = "false",
+            ["Auth:PhoneSignIn:Enabled"] = "false",
         };
         Validate(closed).Should().NotThrow();
         Validate(new(closed) { ["Auth:PhoneSignIn:Enabled"] = "true" }).Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("CAPTCHA");

@@ -26,7 +26,11 @@ public sealed class GoogleOnlySignUpTests(GoogleOnlyFixture fixture) : IClassFix
         var anon = _api.Client();
         (await anon.PostAsync("/api/v1/auth/register/email", Body(new
         {
-            email = $"{Guid.NewGuid():N}@sanad.test", password = "Strong-Pass-123", displayName = "x", acceptTerms = true, acceptPrivacyPolicy = true,
+            email = $"{Guid.NewGuid():N}@sanad.test",
+            password = "Strong-Pass-123",
+            displayName = "x",
+            acceptTerms = true,
+            acceptPrivacyPolicy = true,
         }))).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await anon.PostAsync("/api/v1/auth/phone/request-otp", Body(new { phoneNumber = "+966500000000" }))).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await anon.PostAsync("/api/v1/auth/phone/verify-otp", Body(new { phoneNumber = "+966500000000", code = "123456" }))).StatusCode.Should().Be(HttpStatusCode.NotFound);
