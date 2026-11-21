@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+src/Sanad.Api/storage*/
+.git/
+.github/
+frontend/
+mobile_flutter/
+site/
+ruqyah-app/
+docs/
+tests/
+.env*

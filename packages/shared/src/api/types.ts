@@ -35,6 +35,9 @@ export interface AuthProviders {
   apple: boolean;
   /** معرّف عميل الويب العام — لزر جوجل بضغطة واحدة */
   googleClientId: string | null;
+  /** يُقفل في الإنتاج: الحسابات الجديدة بجوجل (وأبل على iOS) فقط */
+  emailSignUp: boolean;
+  phoneSignIn: boolean;
 }
 export interface MobileMinVersion { ios: string; android: string; iosStoreUrl: string | null; androidStoreUrl: string | null }
 

@@ -27,7 +27,18 @@ public static class AuthEndpoints
     public sealed record GoogleNativeRequest(string IdToken);
     public sealed record AppleRequest(string IdentityToken, string Nonce, string? DisplayName);
     /// <param name="GoogleClientId">معرّف عميل الويب العام (ليس سراً) — يحتاجه الويب لزر جوجل بضغطة واحدة (Google Identity Services).</param>
-    public sealed record AuthProvidersDto(bool Google, bool CaptchaEnabled, string? CaptchaSiteKey, bool GoogleNative, bool Apple, string? GoogleClientId);
+    public sealed record AuthProvidersDto(bool Google, bool CaptchaEnabled, string? CaptchaSiteKey, bool GoogleNative, bool Apple, string? GoogleClientId, bool EmailSignUp, bool PhoneSignIn);
+
+    /// <summary>
+    /// التسجيل الذاتي بالبريد وبالهاتف يُقفلان بإعداد (Auth:EmailSignUp:Enabled / Auth:PhoneSignIn:Enabled)، وقيمتهما الافتراضية «مفتوح» للتطوير والاختبارات؛
+    /// نشر الإنتاج يضبطهما false فيبقى الدخول بجوجل (وأبل على iOS) وحده. دخول الموظفين بالبريد وكلمة المرور ورمز التحقق الثنائي لا يتأثر.
+    /// 404 لا 403: النقطة كأنها غير موجودة.
+    /// </summary>
+    private static RouteHandlerBuilder RequireEnabled(this RouteHandlerBuilder route, string configKey) =>
+        route.AddEndpointFilter(async (ctx, next) =>
+            ctx.HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetValue(configKey, true)
+                ? await next(ctx)
+                : Results.NotFound());
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -37,11 +48,12 @@ public static class AuthEndpoints
             !string.IsNullOrWhiteSpace(config["Auth:Google:ClientId"]),
             config.GetValue("Captcha:Enabled", true), config["Captcha:SiteKey"],
             external.IsEnabled(ExternalLoginProvider.Google), external.IsEnabled(ExternalLoginProvider.Apple),
-            string.IsNullOrWhiteSpace(config["Auth:Google:ClientId"]) ? null : config["Auth:Google:ClientId"])));
+            string.IsNullOrWhiteSpace(config["Auth:Google:ClientId"]) ? null : config["Auth:Google:ClientId"],
+            config.GetValue("Auth:EmailSignUp:Enabled", true), config.GetValue("Auth:PhoneSignIn:Enabled", true))));
 
         // ── البريد ──
         g.MapPost("/register/email", async (RegisterWithEmailCommand cmd, ISender sender) => Results.Ok(await sender.Send(cmd)))
-            .RequireCaptcha().RequireRateLimiting("auth");
+            .RequireCaptcha().RequireRateLimiting("auth").RequireEnabled("Auth:EmailSignUp:Enabled");
         g.MapPost("/login/email", async (LoginRequest req, ISender sender) =>
             Results.Ok(await sender.Send(new LoginWithEmailCommand(req.Email, req.Password)))).RequireRateLimiting("auth");
 
@@ -60,9 +72,9 @@ public static class AuthEndpoints
         {
             await sender.Send(new RequestPhoneOtpCommand(req.PhoneNumber));
             return Results.Accepted();
-        }).RequireCaptcha().RequireRateLimiting("otp");
+        }).RequireCaptcha().RequireRateLimiting("otp").RequireEnabled("Auth:PhoneSignIn:Enabled");
         g.MapPost("/phone/verify-otp", async (PhoneVerifyRequest req, ISender sender) =>
-            Results.Ok(await sender.Send(new VerifyPhoneOtpCommand(req.PhoneNumber, req.Code, req.Email)))).RequireRateLimiting("otp-verify");
+            Results.Ok(await sender.Send(new VerifyPhoneOtpCommand(req.PhoneNumber, req.Code, req.Email)))).RequireRateLimiting("otp-verify").RequireEnabled("Auth:PhoneSignIn:Enabled");
 
         // ── الرموز ──
         g.MapPost("/refresh", async (RefreshRequest req, ISender sender) =>
