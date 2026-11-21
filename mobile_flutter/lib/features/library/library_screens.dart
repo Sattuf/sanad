@@ -18,6 +18,7 @@ import '../account/settings_sheet.dart';
 import '../../ui/share_card.dart' show siteHost;
 import '../companion/companion_store.dart';
 import '../privacy/discreet.dart';
+import 'static_library.dart';
 
 /*
   المكتبة الصوتية والمفضلة — نظير frontend/src/features/library/LibraryPages.tsx بالنصوص نفسها.
@@ -38,6 +39,8 @@ class AudioTrack {
     this.description,
     this.audioUrl,
     this.youTubeVideoId,
+    this.ayahs,
+    this.reciter,
   });
 
   factory AudioTrack.fromJson(Map<String, dynamic> j) => AudioTrack(
@@ -62,6 +65,14 @@ class AudioTrack {
   final String mediaKind;
   final String? youTubeVideoId;
 
+  /// مقطع مبني من آيات (الوضع بلا خادم): يُشغَّل آية فآية من everyayah.com ويُحفظ على الجهاز.
+  final List<({int surah, int ayah})>? ayahs;
+  final String? reciter;
+
+  bool get isSequence => ayahs != null;
+  List<String> get sequenceUrls => [for (final a in ayahs ?? const []) ayahAudioUrl(a.surah, a.ayah, reciter ?? defaultReciter)];
+  bool get playable => isSequence || streamUrl != null;
+
   bool get isYouTube => mediaKind == 'YouTube' && youTubeVideoId != null;
 
   /// المسار من الخادم نسبي (/api/v1/library/…/audio) — mediaUrl في الويب.
@@ -78,6 +89,7 @@ String formatDuration(num seconds) {
 typedef LibraryQuery = ({String category, String q});
 
 final libraryTracksProvider = FutureProvider.family<List<AudioTrack>, LibraryQuery>((ref, query) async {
+  if (serverless) return staticLibraryTracks(category: query.category, q: query.q);
   final qs = {if (query.category.isNotEmpty) 'category': query.category, if (query.q.isNotEmpty) 'q': query.q};
   final path = Uri(path: '/api/v1/library', queryParameters: qs.isEmpty ? null : qs).toString();
   final list = await ref.read(apiProvider).get<List<dynamic>>(path);
@@ -129,6 +141,10 @@ class LibraryPlayer extends Notifier<LibraryPlayback> {
     _audio.claim(_preempted);
     state = (trackId: track.id, status: TrackStatus.loading);
     final info = ref.read(discreetProvider) ? neutralNowPlaying : (title: track.title, subtitle: track.sourceLabel);
+    if (track.isSequence) {
+      await _playSequence(track, run, info);
+      return;
+    }
     // المقطع المنزَّل يُشغَّل من الجهاز (بلا شبكة)، وغيره يُبث
     final offline = ref.read(downloadsProvider).contains(track.id) && await _audio.isCached(track.streamUrl!);
     if (run != _run) return;
@@ -136,6 +152,28 @@ class LibraryPlayer extends Notifier<LibraryPlayback> {
     if (run == _run) state = (trackId: track.id, status: TrackStatus.playing);
     try {
       await done;
+    } catch (_) {
+      if (run == _run) state = (trackId: track.id, status: TrackStatus.error);
+      return;
+    }
+    if (run == _run) {
+      state = (trackId: null, status: TrackStatus.idle);
+      unawaited(_audio.stop());
+    }
+  }
+
+  /// مقطع من آيات: كل آية تُجلب وتُحفظ ثم تُشغَّل، والتالية تُجلب أثناء الحالية فلا فجوة والشاشة مقفلة.
+  Future<void> _playSequence(AudioTrack track, int run, NowPlaying info) async {
+    final urls = track.sequenceUrls;
+    try {
+      for (var i = 0; i < urls.length; i++) {
+        if (run != _run) return;
+        await _audio.cache(urls[i]);
+        if (run != _run) return;
+        if (i + 1 < urls.length) unawaited(_audio.cache(urls[i + 1]).then((_) {}, onError: (_) {}));
+        if (state.status == TrackStatus.loading) state = (trackId: track.id, status: TrackStatus.playing);
+        await _audio.playToEnd(urls[i], info: info);
+      }
     } catch (_) {
       if (run == _run) state = (trackId: track.id, status: TrackStatus.error);
       return;
@@ -382,7 +420,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     selected: c == category,
                     onTap: () => setState(() => category = c),
                   ),
-                PillChip(key: const ValueKey('category-favorites'), label: 'المفضلة', selected: category == _favoritesChip, onTap: _pickFavorites),
+                if (!serverless) PillChip(key: const ValueKey('category-favorites'), label: 'المفضلة', selected: category == _favoritesChip, onTap: _pickFavorites),
               ],
             ),
             const SizedBox(height: 18),
@@ -464,7 +502,7 @@ class _TrackRow extends ConsumerWidget {
                 customBorder: const CircleBorder(),
                 onTap: track.isYouTube
                     ? () => ref.read(outboundProvider).openUrl(Uri.https('www.youtube.com', '/watch', {'v': track.youTubeVideoId!}))
-                    : track.streamUrl == null
+                    : !track.playable
                     ? null
                     : () => ref.read(libraryPlayerProvider.notifier).toggle(track),
                 child: SizedBox.square(
@@ -496,12 +534,14 @@ class _TrackRow extends ConsumerWidget {
               ),
             ),
           ),
-          Text(
-            formatDuration(track.durationSeconds),
-            textDirection: TextDirection.ltr,
-            style: TextStyle(fontSize: 12, color: p.faint),
-          ),
+          if (track.durationSeconds > 0)
+            Text(
+              formatDuration(track.durationSeconds),
+              textDirection: TextDirection.ltr,
+              style: TextStyle(fontSize: 12, color: p.faint),
+            ),
           if (!track.isYouTube && track.streamUrl != null) _DownloadButton(track: track),
+          if (!serverless)
           Semantics(
             toggled: isFavorite,
             child: IconButton(
@@ -860,6 +900,7 @@ class _TrackCardState extends ConsumerState<TrackCard> {
                     ],
                   ),
                 ),
+                if (!serverless)
                 Semantics(
                   toggled: fav,
                   child: IconButton(
@@ -878,7 +919,9 @@ class _TrackCardState extends ConsumerState<TrackCard> {
             const SizedBox(height: 12),
             if (track.isYouTube) _YouTubeLink(track: track) else if (track.streamUrl != null) _TrackPlayer(track: track),
             const SizedBox(height: 12),
-            if (link != null)
+            if (serverless)
+              const SizedBox.shrink()
+            else if (link != null)
               Row(
                 children: [
                   Expanded(

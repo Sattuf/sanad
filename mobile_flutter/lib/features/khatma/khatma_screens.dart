@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/audio.dart' show serverless;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -85,10 +86,11 @@ class KhatmaListScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('الختمة تحتاج حساباً', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.ink)),
+                    Text(serverless ? 'الختمة الجماعية قادمة' : 'الختمة تحتاج حساباً', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.ink)),
                     const SizedBox(height: 8),
-                    Text('ليرى أعضاؤك أجزاءك وتراها على كل أجهزتك. بقية سند تعمل بلا حساب.', style: TextStyle(height: 1.7, color: p.muted)),
+                    Text(serverless ? 'ستتوفر الختمة الجماعية في تحديث قادم. بقية سند تعمل بلا حساب.' : 'ليرى أعضاؤك أجزاءك وتراها على كل أجهزتك. بقية سند تعمل بلا حساب.', style: TextStyle(height: 1.7, color: p.muted)),
                     const SizedBox(height: 16),
+                    if (!serverless)
                     GoldButton(
                       key: const ValueKey('khatma-sign-in'),
                       label: 'ادخل بحسابك',

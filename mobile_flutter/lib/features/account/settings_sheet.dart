@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/audio.dart' show serverless;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,6 +23,7 @@ enum SignInReason { favorite, sync, khatma }
 
 /// ورقة الدخول. تُرجع true إن اكتمل الدخول (وقد تفتح الموافقات أو التحقق بخطوتين بعدها).
 Future<bool> showSignInSheet(BuildContext context, {SignInReason reason = SignInReason.sync}) async {
+  if (serverless) return false; // الوضع بلا خادم: لا حسابات
   final ok = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -226,14 +228,17 @@ class _SettingsSheet extends ConsumerWidget {
                     ],
                   ),
                 ),
-                signedIn
-                    ? OutlinedButton(
+                if (serverless)
+                  const SizedBox.shrink()
+                else if (signedIn)
+                  OutlinedButton(
                         key: const ValueKey('logout'),
                         onPressed: () => ref.read(authProvider).signOut(),
                         style: OutlinedButton.styleFrom(minimumSize: const Size(44, 38), padding: const EdgeInsets.symmetric(horizontal: 14)),
                         child: const Text('خروج', style: TextStyle(fontSize: 13)),
                       )
-                    : FilledButton(
+                else
+                  FilledButton(
                         key: const ValueKey('sync'),
                         onPressed: () => showSignInSheet(context),
                         style: FilledButton.styleFrom(
@@ -269,7 +274,7 @@ class _SettingsSheet extends ConsumerWidget {
                   onTap: () => open('/privacy-mode'),
                 ),
                 if (signedIn)
-                  _Row(icon: Icons.manage_accounts_rounded, title: 'حسابي وبياناتي', sub: 'الاسم، الموافقات، التصدير والحذف', onTap: () => open('/account')),
+                  if (!serverless) _Row(icon: Icons.manage_accounts_rounded, title: 'حسابي وبياناتي', sub: 'الاسم، الموافقات، التصدير والحذف', onTap: () => open('/account')),
                 _Row(
                   key: const ValueKey('settings-assistant'),
                   icon: Icons.chat_bubble_outline_rounded,
