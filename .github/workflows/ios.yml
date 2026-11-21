@@ -37,6 +37,13 @@ jobs:
       run: { working-directory: mobile_flutter }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Firebase Apple SDK 13 (firebase_messaging 17) يتطلب أدوات Swift 6.2، أي Xcode 26؛ الافتراضي على المشغّل 16.4 يفشل في حلّ الحزم
+      - name: Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          test -n "$xcode" || { echo "::error::Xcode 26 غير مثبّت على هذا المشغّل"; ls -d /Applications/Xcode* ; exit 1; }
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with: { flutter-version: "3.44.3", channel: stable, cache: true }
       - run: flutter --version && xcodebuild -version
@@ -69,6 +76,13 @@ jobs:
       API: http://127.0.0.1:5080
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Firebase Apple SDK 13 (firebase_messaging 17) يتطلب أدوات Swift 6.2، أي Xcode 26؛ الافتراضي على المشغّل 16.4 يفشل في حلّ الحزم
+      - name: Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          test -n "$xcode" || { echo "::error::Xcode 26 غير مثبّت على هذا المشغّل"; ls -d /Applications/Xcode* ; exit 1; }
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { dotnet-version: "10.0.x" }
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -140,6 +154,13 @@ jobs:
       ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Firebase Apple SDK 13 (firebase_messaging 17) يتطلب أدوات Swift 6.2، أي Xcode 26؛ الافتراضي على المشغّل 16.4 يفشل في حلّ الحزم
+      - name: Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          test -n "$xcode" || { echo "::error::Xcode 26 غير مثبّت على هذا المشغّل"; ls -d /Applications/Xcode* ; exit 1; }
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with: { flutter-version: "3.44.3", channel: stable, cache: true }
       - name: مفتاح App Store Connect

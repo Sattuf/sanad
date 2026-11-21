@@ -128,13 +128,22 @@ class FirebasePushTokens implements PushTokens {
     return s.authorizationStatus == AuthorizationStatus.authorized || s.authorizationStatus == AuthorizationStatus.provisional;
   }
 
+  /*
+    getToken وonTokenRefresh وdeleteToken مُهمَلة في firebase_messaging 17 لصالح register() وonRegistered وunregister()،
+    لكن البديل يعيد «معرّف تثبيت Firebase» (FID) للإرسال المباشر، لا رمز FCM الذي يرسل إليه الخادم الآن
+    (FcmSender يبني Message.Token بالرمز عبر Firebase Admin). الانتقال إليه بلا تغيير الخادم يجعل كل إشعار يفشل بصمت،
+    والدوال القديمة ما زالت تعمل في 17. فنُبقيها صراحةً هنا وحدها حتى يُعتمد الإرسال بالـ FID على الخادم ويُختبر بمفاتيح حقيقية.
+  */
   @override
+  // ignore: deprecated_member_use
   Future<String?> token() => _fm.getToken();
 
   @override
+  // ignore: deprecated_member_use
   Stream<String> get onRefresh => _fm.onTokenRefresh;
 
   @override
+  // ignore: deprecated_member_use
   Future<void> delete() => _fm.deleteToken();
 }
 
