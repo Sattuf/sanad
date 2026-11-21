@@ -1,4 +1,4 @@
-namespace Sanad.Api;
+﻿namespace Sanad.Api;
 
 /// <summary>
 /// فحوصات إقلاع صارمة: خارج التطوير والاختبار لا يُسمح بتشغيل النظام بإعدادات غير آمنة.
@@ -21,9 +21,15 @@ public static class StartupGuards
 
         if (production)
         {
-            if (!config.GetValue("Captcha:Enabled", true)) problems.Add("لا يُسمح بتعطيل CAPTCHA خارج التطوير.");
-            if (config.GetValue("Captcha:Enabled", true) && string.IsNullOrWhiteSpace(config["Captcha:SecretKey"]))
-                problems.Add("Captcha:SecretKey غير مُعدّ.");
+            // CAPTCHA يحمي نقطتين فقط: التسجيل بالبريد وطلب رمز الهاتف. إن أُقفلتا معاً (الدخول بجوجل وحده) فلا ما يحميه ولا حاجة لمفتاحه؛
+            // وإن بقيت إحداهما مفتوحة وجب تفعيله بمفتاحه كما كان.
+            var captchaGuards = config.GetValue("Auth:EmailSignUp:Enabled", true) || config.GetValue("Auth:PhoneSignIn:Enabled", true);
+            if (captchaGuards)
+            {
+                if (!config.GetValue("Captcha:Enabled", true)) problems.Add("لا يُسمح بتعطيل CAPTCHA خارج التطوير ما دام التسجيل بالبريد أو الهاتف مفتوحاً.");
+                if (config.GetValue("Captcha:Enabled", true) && string.IsNullOrWhiteSpace(config["Captcha:SecretKey"]))
+                    problems.Add("Captcha:SecretKey غير مُعدّ.");
+            }
             if (string.Equals(config["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase))
                 problems.Add("SQLite للتطوير/الاختبار فقط — استخدم PostgreSQL في الإنتاج (ADR-0002).");
             if (config.GetValue("Otp:DevelopmentLogCodes", false)) problems.Add("Otp:DevelopmentLogCodes مسموح في التطوير فقط.");

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -66,6 +66,18 @@ public sealed class StartupGuardsTests
             ["Storage:S3:AccessKey"] = "only-access",
             ["Storage:S3:PublicBaseUrl"] = "http://insecure",
         }).Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("Bucket").And.Contain("SecretKey").And.Contain("https");
+    }
+
+    [Fact]
+    public void Captcha_is_not_needed_once_email_and_phone_sign_up_are_closed_but_is_while_either_is_open()
+    {
+        var closed = new Dictionary<string, string?>
+        {
+            ["Deployment:SingleInstance"] = "true", ["Captcha:Enabled"] = "false",
+            ["Auth:EmailSignUp:Enabled"] = "false", ["Auth:PhoneSignIn:Enabled"] = "false",
+        };
+        Validate(closed).Should().NotThrow();
+        Validate(new(closed) { ["Auth:PhoneSignIn:Enabled"] = "true" }).Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("CAPTCHA");
     }
 
     [Fact]
