@@ -76,14 +76,20 @@ public sealed class TrustedLibraryCatalog(IHttpClientFactory httpFactory, IOptio
     private const int MaxAyatPerSequence = 300;
 
     public async Task<CatalogAudio> FetchAyahSequenceAsync(string reciterFolder, IReadOnlyList<AyahPassage> passages, string title, string sourceUrl,
-        CancellationToken ct)
+        CancellationToken ct, string? reciterName = null)
     {
-        if (!RecitationReciters.IsKnown(reciterFolder)) throw new RequestValidationException("reciter", "القارئ غير متاح.");
+        // قرّاء التطبيقين الثابتون بلا اتصال بالفهرس؛ غيرهم يجب أن يكون في فهرس everyayah.com الذي جلبه الخادم
+        var name = RecitationReciters.All.FirstOrDefault(r => r.Id == reciterFolder)?.Name;
+        if (name is null)
+        {
+            var s = await SnapshotAsync(ct);
+            name = s.AyahReciters.FirstOrDefault(r => r.Id == reciterFolder)?.Name
+                ?? throw new RequestValidationException("reciter", "القارئ غير متاح.");
+        }
         if (passages.Count == 0 || passages.Any(p => p.Surah is < 1 or > 114 || p.FromAyah < 1 || p.ToAyah < p.FromAyah || p.ToAyah > QuranAyahCounts.Of(p.Surah))
             || passages.Sum(p => p.ToAyah - p.FromAyah + 1) > MaxAyatPerSequence)
             throw new RequestValidationException("passages", "مقاطع الآيات غير صحيحة.");
-        var name = RecitationReciters.All.First(r => r.Id == reciterFolder).Name;
-        return await MergeAyatAsync(reciterFolder, passages, title, $"{name} — everyayah.com", sourceUrl, ct);
+        return await MergeAyatAsync(reciterFolder, passages, title, $"{reciterName ?? name} — everyayah.com", sourceUrl, ct);
     }
 
     /// <summary>ينزّل الآيات واحدة واحدة ويدمجها بالترتيب في ملف واحد؛ يرفض اختلاف الصيغ.</summary>
