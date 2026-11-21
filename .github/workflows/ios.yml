@@ -45,7 +45,7 @@ jobs:
           sudo xcode-select -s "$xcode"
           xcodebuild -version
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with: { flutter-version: "3.44.3", channel: stable, cache: true }
+        with: { flutter-version: "3.47.9", channel: stable, cache: true }
       - run: flutter --version && xcodebuild -version
       - run: flutter pub get
       - name: نسخة المحاكي
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { dotnet-version: "10.0.x" }
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with: { flutter-version: "3.44.3", channel: stable, cache: true }
+        with: { flutter-version: "3.47.9", channel: stable, cache: true }
       - name: Random keys for this run
         run: |
           {
@@ -162,7 +162,7 @@ jobs:
           sudo xcode-select -s "$xcode"
           xcodebuild -version
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with: { flutter-version: "3.44.3", channel: stable, cache: true }
+        with: { flutter-version: "3.47.9", channel: stable, cache: true }
       - name: مفتاح App Store Connect
         env: { KEY_P8: "${{ secrets.APPSTORE_KEY_P8 }}" }
         run: |

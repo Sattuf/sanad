@@ -2,7 +2,7 @@
 
 > القرار ومبرراته: [ADR-0023](adr/0023-mobile-app-flutter.md) (يحلّ محل ADR-0018). مرجع المنتج والتصميم: الويب و[ADR-0022](adr/0022-local-first-daily-companion.md).
 > المدة المقدّرة: **13 أسبوعاً حتى الإطلاق العام**، بفريق: مطوّرا Flutter، مطوّر خادم (جزئي)، مصمم (جزئي)، مختبِر (من الأسبوع 6).
-> البيئة جاهزة على جهاز التطوير: Flutter 3.44.3 / Dart 3.12.2.
+> البيئة جاهزة على جهاز التطوير: Flutter 3.47.9 / Dart 3.13.7.
 > النطاق شرعي فقط منذ [ADR-0024](adr/0024-sharia-only-scope.md): حُذف قسم الصحة والإحالة التلقائية عند الخطر من الخطة والتطبيق.
 
 ## 1. المبدأ: «الويب نفسه، بإحساس تطبيق أصلي»
@@ -34,7 +34,7 @@
 
 | الطبقة | الاختيار | مقابله في الويب |
 |---|---|---|
-| الإطار | Flutter 3.44 stable، Dart 3.12، null-safety صارم، `flutter_lints` + `very_good_analysis` | React 18 + TS strict |
+| الإطار | Flutter 3.47 stable، Dart 3.13، null-safety صارم، `flutter_lints` + `very_good_analysis` | React 18 + TS strict |
 | التنقل | `go_router` (روابط عميقة بنفس مسارات الويب: `/today`، `/programs/:id`، `/sakina`…) | react-router |
 | الحالة | `flutter_riverpod` (+ `riverpod_generator`) | Zustand + TanStack Query |
 | الشبكة | `dio` مع معترض: تجديد الرمز مرة واحدة، `ApiError` ودّي | `@sanad/shared/api/core` |
