@@ -24,6 +24,10 @@ import 'vectors_test.dart' show loadContent;
 
 /// يبني التطبيق كاملاً بالمسارات الحقيقية. [location] مسار البداية (الموجّه عام، فنحدده في كل اختبار)،
 /// و[audio] صوت وهمي بدل just_audio، و[reduceMotion] يوقف نبض دائرة السكينة حتى يستقر الرسم.
+/// حجم الشاشة المرسومة؛ لقطات المتجر (Play تشترط ألا تتجاوز النسبة 2:1) تُبنى بـ --dart-define=SHOT_W=1080 --dart-define=SHOT_H=2160.
+const _shotWidth = int.fromEnvironment('SHOT_W', defaultValue: 1170);
+const _shotHeight = int.fromEnvironment('SHOT_H', defaultValue: 2532);
+
 Future<SharedPreferences> pumpApp(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
@@ -43,7 +47,7 @@ Future<SharedPreferences> pumpApp(
   // سؤال البداية مُجاب افتراضياً؛ اختباره نفسه يمرّر onboarded: false
   SharedPreferences.setMockInitialValues({if (onboarded) 'sanad.onboarding.v1': 'skip', ...prefs});
   final p = await SharedPreferences.getInstance();
-  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.physicalSize = const Size(_shotWidth * 1.0, _shotHeight * 1.0);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   if (reduceMotion) {

@@ -24,8 +24,10 @@ Future<void> loadFonts() async {
       loader.addFont(Future.value(ByteData.sublistView(File('assets/fonts/$f.ttf').readAsBytesSync())));
     }
     if (e.key == 'MaterialIcons') {
-      final icons = File('${Platform.environment['FLUTTER_ROOT'] ?? r'C:\flutter'}/bin/cache/artifacts/material_fonts/materialicons-regular.otf');
-      if (icons.existsSync()) loader.addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
+      final dir = '${Platform.environment['FLUTTER_ROOT'] ?? r'C:\flutter'}/bin/cache/artifacts/material_fonts';
+      // الاسم بحروف صغيرة على ويندوز (غير حساس لحالة الأحرف) وبحرفين كبيرين على لينكس
+      final icons = [File('$dir/MaterialIcons-Regular.otf'), File('$dir/materialicons-regular.otf')].where((f) => f.existsSync()).firstOrNull;
+      if (icons != null) loader.addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
     }
     await loader.load();
   }
