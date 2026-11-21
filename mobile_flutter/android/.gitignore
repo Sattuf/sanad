@@ -1,5 +1,7 @@
 gradle-wrapper.jar
 /.gradle
+# تقارير Gradle عند فشل البناء (build/reports/problems)
+/build/
 /captures/
 /gradlew
 /gradlew.bat
