@@ -75,7 +75,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: mobile_flutter
-          script: flutter test integration_test --dart-define=SANAD_API_BASE=http://10.0.2.2:5080 --reporter expanded
+          # --no-dds: مع Flutter 3.47 تفشل الخدمة «Failed to start Dart Development Service» قبل أول اختبار على المحاكي؛ المشغّل لا يحتاجها
+          script: flutter test integration_test --no-dds --dart-define=SANAD_API_BASE=http://10.0.2.2:5080 --reporter expanded
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
