@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/palette.dart';
@@ -9,9 +8,21 @@ import '../../ui/v2.dart';
 import 'support_billing.dart';
 
 /*
-  «ادعم سند»: بطاقتان جاهزتان (5 و10 دولار أو ما يعادلهما بعملة بلدك) أو مبلغ تحدده أنت من 1 إلى 1000 دولار.
+  «ادعم سند»: ثلاث بطاقات فقط (5 و10 و50 دولاراً أو ما يعادلها بعملة بلدك).
   السعر المعروض يأتي من Google Play بعملة بلد المستخدم. الدعم اختياري ولا يفتح ولا يحجب شيئاً.
+  يجوز الدعم مرة أخرى بعد مرور يوم على آخر دعم؛ وفي أثناء الشراء يُقفل الزر فلا تُدفع ضغطتان مرتين.
 */
+
+/// «بعد ساعتين»، «بعد 5 ساعات»...
+String supportWaitText(Duration left) {
+  final minutes = left.inMinutes;
+  if (minutes < 60) return 'بعد أقل من ساعة';
+  final h = (minutes / 60).ceil();
+  if (h == 1) return 'بعد ساعة';
+  if (h == 2) return 'بعد ساعتين';
+  if (h <= 10) return 'بعد $h ساعات';
+  return 'بعد $h ساعة';
+}
 
 class SupportScreen extends ConsumerStatefulWidget {
   const SupportScreen({super.key});
@@ -20,24 +31,27 @@ class SupportScreen extends ConsumerStatefulWidget {
   ConsumerState<SupportScreen> createState() => _SupportScreenState();
 }
 
-enum _Phase { choosing, buying, thanks }
+enum _Phase { choosing, buying, thanks, waiting }
 
 class _SupportScreenState extends ConsumerState<SupportScreen> {
-  final _custom = TextEditingController();
   final _offers = <int, SupportOffer?>{};
   StreamSubscription<SupportOutcome>? _sub;
-  Timer? _debounce;
   int? selected;
   String? message;
   bool? available;
   _Phase phase = _Phase.choosing;
 
+  Duration? waitLeft;
+
   SupportBilling get _billing => ref.read(supportBillingProvider);
+  SupportLimit get _limit => ref.read(supportLimitProvider);
 
   @override
   void initState() {
     super.initState();
-    _sub = _billing.outcomes.listen(_onOutcome);
+    _sub = _billing.outcomes.listen((o) => unawaited(_onOutcome(o)));
+    waitLeft = _limit.waitLeft;
+    if (waitLeft != null) phase = _Phase.waiting;
     unawaited(_load());
   }
 
@@ -58,7 +72,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     setState(() => _offers[dollars] = offer);
   }
 
-  void _onOutcome(SupportOutcome o) {
+  Future<void> _onOutcome(SupportOutcome o) async {
+    if (o == SupportOutcome.thanks) await _limit.record();
     if (!mounted) return;
     setState(() {
       switch (o) {
@@ -75,25 +90,8 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     });
   }
 
-  void _typed(String text) {
-    _debounce?.cancel();
-    final n = int.tryParse(text);
-    if (n == null || !validSupportAmount(n)) {
-      setState(() {
-        selected = null;
-        message = text.isEmpty ? null : 'اكتب مبلغاً من $minSupportDollars إلى $maxSupportDollars دولار.';
-      });
-      return;
-    }
-    setState(() {
-      selected = n;
-      message = null;
-    });
-    _debounce = Timer(const Duration(milliseconds: 350), () => _fetch(n));
-  }
-
   void _pick(int dollars) {
-    _custom.clear();
+    if (phase != _Phase.choosing) return;
     setState(() {
       selected = dollars;
       message = null;
@@ -101,8 +99,18 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   }
 
   Future<void> _buy() async {
+    // الضغطة الثانية تصل والحالة «جارٍ الشراء» فتُتجاهل؛ وحدّ اليوم يُعاد فحصه هنا أيضاً.
+    if (phase != _Phase.choosing) return;
     final offer = selected == null ? null : _offers[selected!];
     if (offer == null) return;
+    final left = _limit.waitLeft;
+    if (left != null) {
+      setState(() {
+        waitLeft = left;
+        phase = _Phase.waiting;
+      });
+      return;
+    }
     setState(() {
       phase = _Phase.buying;
       message = null;
@@ -112,9 +120,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     unawaited(_sub?.cancel());
-    _custom.dispose();
     super.dispose();
   }
 
@@ -137,6 +143,18 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               decoration: BoxDecoration(color: p.sage, borderRadius: BorderRadius.circular(24)),
               child: Text('جزاك الله خيراً، وتقبّل منك.', style: TextStyle(fontSize: 18, height: 1.8, fontWeight: FontWeight.w700, color: p.ink)),
             ),
+            const SizedBox(height: 12),
+            Text('يمكنك الدعم مرة أخرى بعد يوم إن شئت.', style: TextStyle(fontSize: 14, height: 1.8, color: p.muted)),
+          ] else if (phase == _Phase.waiting) ...[
+            Container(
+              key: const ValueKey('support-wait'),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: p.sage, borderRadius: BorderRadius.circular(24)),
+              child: Text(
+                'شكر الله لك دعمك. يُتاح الدعم مرة كل يوم، فيمكنك الدعم مرة أخرى ${supportWaitText(waitLeft ?? supportCooldown)}.',
+                style: TextStyle(fontSize: 16, height: 1.8, fontWeight: FontWeight.w600, color: p.ink),
+              ),
+            ),
           ] else if (available == null) ...[
             const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
           ] else if (available == false) ...[
@@ -146,24 +164,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               children: [
                 for (final d in supportPresets) ...[
                   Expanded(child: _PresetCard(dollars: d, offer: _offers[d], loaded: _offers.containsKey(d), selected: selected == d, onTap: () => _pick(d))),
-                  if (d != supportPresets.last) const SizedBox(width: 12),
+                  if (d != supportPresets.last) const SizedBox(width: 10),
                 ],
               ],
-            ),
-            const SizedBox(height: 18),
-            TextField(
-              key: const ValueKey('support-custom'),
-              controller: _custom,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-              textDirection: TextDirection.ltr,
-              onChanged: _typed,
-              decoration: InputDecoration(
-                labelText: 'مبلغ آخر بالدولار ($minSupportDollars – $maxSupportDollars)',
-                helperText: 'يظهر لك المبلغ بعملة بلدك قبل التأكيد.',
-                suffixText: r'$',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
-              ),
             ),
             const SizedBox(height: 18),
             if (missing)
@@ -174,7 +177,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               opacity: offer != null && phase == _Phase.choosing ? 1 : 0.5,
               child: GoldButton(
                 key: const ValueKey('support-buy'),
-                label: offer == null ? 'اختر مبلغاً' : 'ادعم بمبلغ ${offer.price}',
+                label: phase == _Phase.buying ? 'جارٍ الدعم…' : (offer == null ? 'اختر مبلغاً' : 'ادعم بمبلغ ${offer.price}'),
                 icon: Icons.favorite_rounded,
                 expand: true,
                 onPressed: offer != null && phase == _Phase.choosing ? _buy : () {},
@@ -183,7 +186,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           ],
           const SizedBox(height: 20),
           Text(
-            'تتم العملية عبر Google Play ولا نحفظ عنك شيئاً ولا يُطلب منك حساب في سند.',
+            'تتم العملية عبر Google Play، ولا يصلنا عنك شيء ولا يُطلب منك حساب في سند. ويُحفظ وقت آخر دعم على جهازك فقط.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, height: 1.8, color: p.faint),
           ),
@@ -216,9 +219,9 @@ class _PresetCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 6),
             alignment: Alignment.center,
-            child: Text(price, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: selected ? p.onGold : p.ink)),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(price, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: selected ? p.onGold : p.ink))),
           ),
         ),
       ),

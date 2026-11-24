@@ -3,22 +3,24 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../companion/companion_store.dart' show prefsProvider;
 
 /*
   دعم سند الاختياري عبر Google Play Billing. لا يفتح شيئاً ولا يُنقص شيئاً من التطبيق، ولا يمر بخادم سند ولا يُخزَّن عنه شيء.
-  كل مبلغ بالدولار الصحيح من 1 إلى 1000 منتج مستهلَك معرّفه support_<المبلغ> (docs/play/support-products.csv)،
-  وتعرض Google سعره بعملة بلد المستخدم وتحوّله بنفسها. المبلغ الحرّ يعني منتجاً آخر لا ضرب كمية.
+  ثلاثة مبالغ فقط: 5 و10 و50 دولاراً، كلٌّ منها منتج مستهلَك معرّفه support_<المبلغ> (docs/play/support-products.csv)،
+  وتعرض Google سعره بعملة بلد المستخدم وتحوّله بنفسها.
+  يجوز الدعم أكثر من مرة، بشرط مرور يوم كامل على آخر دعم ([supportCooldown]). يُحفظ وقت آخر دعم على الجهاز وحده.
 */
 
-const minSupportDollars = 1;
-const maxSupportDollars = 1000;
+/// المبالغ الثلاثة بالدولار، وهي وحدها المعروضة.
+const supportPresets = [5, 10, 50];
 
-/// المبلغان الجاهزان بالبطاقتين.
-const supportPresets = [5, 10];
+/// أقل مدة بين دعمين من الجهاز نفسه.
+const supportCooldown = Duration(days: 1);
 
 String supportProductId(int dollars) => 'support_$dollars';
-
-bool validSupportAmount(int dollars) => dollars >= minSupportDollars && dollars <= maxSupportDollars;
 
 /// عرض سعر جاهز للشراء: price نص جاهز بعملة المستخدم من المتجر.
 class SupportOffer {
@@ -29,6 +31,37 @@ class SupportOffer {
 }
 
 enum SupportOutcome { thanks, canceled, failed }
+
+/// الساعة، لتُستبدل في الاختبارات.
+final supportClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
+/// يحفظ وقت آخر دعم ناجح، ويقول متى يُتاح الدعم التالي.
+class SupportLimit {
+  SupportLimit(this._prefs, this._now);
+  final SharedPreferences _prefs;
+  final DateTime Function() _now;
+
+  static const key = 'sanad.support.last_at';
+
+  DateTime? get lastAt {
+    final ms = _prefs.getInt(key);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  /// كم بقي حتى يُتاح الدعم مرة أخرى؛ null إن كان متاحاً الآن.
+  Duration? get waitLeft {
+    final last = lastAt;
+    if (last == null) return null;
+    final left = last.add(supportCooldown).difference(_now());
+    return left > Duration.zero ? left : null;
+  }
+
+  bool get canSupport => waitLeft == null;
+
+  Future<void> record() => _prefs.setInt(key, _now().millisecondsSinceEpoch);
+}
+
+final supportLimitProvider = Provider<SupportLimit>((ref) => SupportLimit(ref.read(prefsProvider), ref.read(supportClockProvider)));
 
 abstract class SupportBilling {
   /// المتجر متاح على هذا الجهاز (أندرويد وPlay موجود).
@@ -46,12 +79,21 @@ abstract class SupportBilling {
 }
 
 class PlaySupportBilling implements SupportBilling {
-  PlaySupportBilling() {
-    _sub = InAppPurchase.instance.purchaseStream.listen(_onPurchases, onError: (Object _) => _out.add(SupportOutcome.failed));
+  PlaySupportBilling({this.onSupported}) {
+    _sub = InAppPurchase.instance.purchaseStream.listen(_onPurchases, onError: (Object _) => _finish(SupportOutcome.failed));
   }
 
+  /// يُستدعى مرة لكل شراء ناجح (ولو كانت شاشة الدعم مغلقة حينها)، ليُحفظ وقت آخر دعم.
+  final Future<void> Function()? onSupported;
+
   final _out = StreamController<SupportOutcome>.broadcast();
+  final _seen = <String>{};
   StreamSubscription<List<PurchaseDetails>>? _sub;
+
+  /// عملية شراء جارية: يُتجاهل أي طلب شراء آخر حتى تنتهي، فلا يُدفع مرتين بضغطتين متتاليتين.
+  /// وإن لم يصل ردّ من Play خلال عشر دقائق تُعدّ منتهية، كي لا يبقى الباب مغلقاً.
+  DateTime? _busySince;
+  bool get _busy => _busySince != null && DateTime.now().difference(_busySince!) < const Duration(minutes: 10);
 
   @override
   Stream<SupportOutcome> get outcomes => _out.stream;
@@ -61,7 +103,7 @@ class PlaySupportBilling implements SupportBilling {
 
   @override
   Future<SupportOffer?> offer(int dollars) async {
-    if (!validSupportAmount(dollars)) return null;
+    if (!supportPresets.contains(dollars)) return null;
     try {
       final res = await InAppPurchase.instance.queryProductDetails({supportProductId(dollars)});
       if (res.error != null || res.productDetails.isEmpty) return null;
@@ -74,16 +116,24 @@ class PlaySupportBilling implements SupportBilling {
 
   @override
   Future<void> buy(SupportOffer offer) async {
+    if (_busy) return;
     final details = offer.raw;
     if (details is! ProductDetails) {
       _out.add(SupportOutcome.failed);
       return;
     }
+    _busySince = DateTime.now();
     try {
-      await InAppPurchase.instance.buyConsumable(purchaseParam: PurchaseParam(productDetails: details));
+      final started = await InAppPurchase.instance.buyConsumable(purchaseParam: PurchaseParam(productDetails: details));
+      if (!started) _finish(SupportOutcome.failed);
     } on Object {
-      _out.add(SupportOutcome.failed);
+      _finish(SupportOutcome.failed);
     }
+  }
+
+  void _finish(SupportOutcome o) {
+    _busySince = null;
+    _out.add(o);
   }
 
   Future<void> _onPurchases(List<PurchaseDetails> purchases) async {
@@ -91,12 +141,19 @@ class PlaySupportBilling implements SupportBilling {
       switch (p.status) {
         case PurchaseStatus.pending:
           break;
-        case PurchaseStatus.purchased || PurchaseStatus.restored:
-          _out.add(SupportOutcome.thanks);
+        case PurchaseStatus.purchased:
+          // قد يصل الشراء نفسه أكثر من مرة (عند إعادة فتح التطبيق مثلاً)؛ يُحسب مرة واحدة.
+          final id = p.purchaseID ?? p.verificationData.serverVerificationData;
+          if (_seen.add(id)) {
+            await onSupported?.call();
+            _finish(SupportOutcome.thanks);
+          }
+        case PurchaseStatus.restored:
+          break;
         case PurchaseStatus.canceled:
-          _out.add(SupportOutcome.canceled);
+          _finish(SupportOutcome.canceled);
         case PurchaseStatus.error:
-          _out.add(SupportOutcome.failed);
+          _finish(SupportOutcome.failed);
       }
       if (p.pendingCompletePurchase) await InAppPurchase.instance.completePurchase(p);
     }
@@ -124,7 +181,7 @@ class NoSupportBilling implements SupportBilling {
 }
 
 final supportBillingProvider = Provider<SupportBilling>((ref) {
-  final SupportBilling billing = Platform.isAndroid ? PlaySupportBilling() : NoSupportBilling();
+  final SupportBilling billing = Platform.isAndroid ? PlaySupportBilling(onSupported: () => ref.read(supportLimitProvider).record()) : NoSupportBilling();
   ref.onDispose(billing.dispose);
   return billing;
 });
