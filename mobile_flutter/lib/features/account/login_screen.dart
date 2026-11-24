@@ -19,7 +19,7 @@ import 'auth.dart';
 */
 
 /// الخصوصية والشروط منشورتان على GitHub Pages (site/ في المستودع)، فتعملان قبل نشر الموقع الكامل وبعده.
-const legalBase = String.fromEnvironment('SANAD_LEGAL_BASE', defaultValue: 'https://sattuf.github.io/sanad');
+const legalBase = String.fromEnvironment('SANAD_LEGAL_BASE', defaultValue: 'https://sattuf.github.io');
 Uri legalUrl(String path) => Uri.parse('$legalBase$path/');
 
 

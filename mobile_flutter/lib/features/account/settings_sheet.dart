@@ -275,7 +275,7 @@ class _SettingsSheet extends ConsumerWidget {
                   onTap: () => open('/privacy-mode'),
                 ),
                 if (ref.watch(supportAvailableProvider).value ?? false)
-                  _Row(key: const ValueKey('settings-support'), icon: Icons.favorite_rounded, title: 'ادعم سند', sub: 'اختياري، بأي مبلغ تحب', onTap: () => open('/support')),
+                  _Row(key: const ValueKey('settings-support'), icon: Icons.favorite_rounded, title: 'ادعم سند', sub: 'اختياري: 5 أو 10 أو 50 دولاراً', onTap: () => open('/support')),
                 if (signedIn)
                   if (!serverless) _Row(icon: Icons.manage_accounts_rounded, title: 'حسابي وبياناتي', sub: 'الاسم، الموافقات، التصدير والحذف', onTap: () => open('/account')),
                 _Row(
