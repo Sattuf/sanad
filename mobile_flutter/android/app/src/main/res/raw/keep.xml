@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- موارد يطلبها Dart بالاسم (أيقونة إشعار الوضع المتحفّظ، وأصوات التكبير و«حان وقت الصلاة» والرنّة) — لا تُحذف في نسخ الإصدار المضغوطة -->
+<!-- موارد يطلبها Dart بالاسم (أيقونة إشعار الوضع المتحفّظ، وصوتا تنبيه الصلاة والطنّة) — لا تُحذف في نسخ الإصدار المضغوطة -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_notes,@mipmap/ic_launcher_notes,@raw/takbir,@raw/prayer_voice,@raw/chime" />
+    tools:keep="@drawable/ic_stat_notes,@mipmap/ic_launcher_notes,@raw/prayer_voice,@raw/ting" />

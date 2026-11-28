@@ -196,7 +196,7 @@ class _PrayerRow extends StatelessWidget {
   }
 }
 
-/// صوت التنبيه: التكبير، أو «حان الآن وقت الصلاة»، أو منبّه الجهاز — مع «استمع» لتجربة الصوت قبل اختياره.
+/// صوت التنبيه: التسجيل الصوتي أو منبّه الجهاز — مع «استمع» لتجربة التسجيل قبل اختياره.
 class _SoundPicker extends ConsumerStatefulWidget {
   const _SoundPicker();
 
@@ -208,10 +208,10 @@ class _SoundPickerState extends ConsumerState<_SoundPicker> {
   late final RecitationAudio _audio = ref.read(recitationAudioProvider);
   bool previewing = false;
 
-  static const _labels = {PrayerSound.takbir: 'التكبير', PrayerSound.voice: 'حان وقت الصلاة', PrayerSound.alarm: 'منبّه الجهاز'};
+  static const _labels = {PrayerSound.voice: 'تنبيه صوتي', PrayerSound.alarm: 'منبّه الجهاز'};
 
   /// اسم الملف في res/raw
-  static const _files = {PrayerSound.takbir: 'takbir', PrayerSound.voice: 'prayer_voice'};
+  static const _files = {PrayerSound.voice: 'prayer_voice'};
 
   @override
   void dispose() {

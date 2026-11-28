@@ -27,7 +27,7 @@ const adhkarDelay = Duration(minutes: 20);
 const adhkarDays = 7;
 
 class PrayerSettings {
-  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}, this.afterAdhkar = false, this.sound = PrayerSound.takbir});
+  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}, this.afterAdhkar = false, this.sound = PrayerSound.voice});
 
   factory PrayerSettings.fromJson(Map<String, dynamic> j) => PrayerSettings(
         lat: (j['lat'] as num?)?.toDouble(),
@@ -38,8 +38,8 @@ class PrayerSettings {
             if (Prayer.values.any((p) => p.name == n)) Prayer.values.byName(n),
         },
         afterAdhkar: j['afterAdhkar'] == true,
-        // «adhan» من نسخة تجريبية سابقة أو قيمة غير معروفة: التكبير
-        sound: PrayerSound.values.where((v) => v.name == j['sound']).firstOrNull ?? PrayerSound.takbir,
+        // «adhan» أو «takbir» من نسخ تجريبية سابقة، أو قيمة غير معروفة: التسجيل الصوتي
+        sound: PrayerSound.values.where((v) => v.name == j['sound']).firstOrNull ?? PrayerSound.voice,
       );
 
   final double? lat;
@@ -50,7 +50,7 @@ class PrayerSettings {
   /// تذكير هادئ بأذكار ما بعد الصلاة بعد كل صلاة من الخمس.
   final bool afterAdhkar;
 
-  /// صوت التنبيه: التكبير (الافتراضي)، أو «حان الآن وقت الصلاة»، أو صوت منبّه الجهاز.
+  /// صوت التنبيه: التسجيل الصوتي (الافتراضي)، أو صوت منبّه الجهاز.
   final PrayerSound sound;
 
   bool get hasLocation => lat != null && lng != null;
@@ -71,7 +71,7 @@ class PrayerSettings {
         'method': methodId,
         'alarms': [for (final p in Prayer.values) if (alarms.contains(p)) p.name],
         if (afterAdhkar) 'afterAdhkar': true,
-        if (sound != PrayerSound.takbir) 'sound': sound.name,
+        if (sound != PrayerSound.voice) 'sound': sound.name,
       };
 }
 
