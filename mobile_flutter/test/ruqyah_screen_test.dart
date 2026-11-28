@@ -6,6 +6,7 @@ import 'package:sanad/app/router.dart';
 import 'package:sanad/content/arabic.dart';
 import 'package:sanad/content/models.dart' show GuideMode;
 import 'package:sanad/core/audio.dart';
+import 'package:sanad/features/companion/self_ruqyah_screen.dart' show sessionSteps, SessionLength;
 
 import 'today_screen_test.dart' show FakeDevice, FakeAudio, FakeServer, pumpApp, reveal;
 import 'vectors_test.dart' show loadContent;
@@ -41,13 +42,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('start-session')));
     await tester.pumpAndSettle();
     // المرشد يبدأ بالخطوة الأولى مباشرة، بلا سؤال الوضع مرة أخرى
-    expect(find.text(content.guideSteps[GuideMode.family]!.first.title), findsOneWidget);
+    expect(find.text(sessionSteps(content.guideSteps[GuideMode.family]!, SessionLength.full).first.title), findsOneWidget);
   });
 
-  testWidgets('تعلّم وخطّط: الخطط والميزان داخل الباب، وأدلة التوعية تُفتح في الميزان', (tester) async {
+  testWidgets('تعلّم الرقية: المنهج أولاً ثم الضوابط، والخطط والميزان داخل الباب', (tester) async {
     await pumpApp(tester, location: '/ruqyah');
-    await reveal(tester, find.text('الخطط'));
-    await tester.tap(find.text('الخطط'));
+    await reveal(tester, find.byKey(const ValueKey('guide-conditions')));
+    await reveal(tester, find.byKey(const ValueKey('guide-treatment')));
+    expect(tester.getTopLeft(find.byKey(const ValueKey('guide-treatment'))).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('guide-conditions'))).dy));
+    await reveal(tester, find.byKey(const ValueKey('awareness-door')));
+    await reveal(tester, find.byKey(const ValueKey('programs-door')));
+    await tester.tap(find.byKey(const ValueKey('programs-door')));
     await tester.pumpAndSettle();
     expect(find.text('خطة واحدة، مهام صغيرة كل يوم'), findsOneWidget);
 

@@ -17,6 +17,7 @@ import '../prayer/prayer_store.dart';
 import '../ruqyah/progress.dart';
 import '../seasons/seasons.dart';
 import 'companion_store.dart';
+import 'daily_guide.dart';
 
 /*
   باب «اليوم» (تصميم v2): بطاقة واحدة للبداية — ورد الوقت وتقدّم خطتك معاً — ثم «حين تحتاج».
@@ -118,6 +119,8 @@ class TodayScreen extends ConsumerWidget {
               ),
             ],
           ),
+          // في الأسفل: دليل يتبدّل كل يوم، يجده المستخدم كلما فتح التطبيق
+          const DailyGuideCard(),
         ],
       ),
     );

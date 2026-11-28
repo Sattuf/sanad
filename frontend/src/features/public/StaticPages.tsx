@@ -1,6 +1,6 @@
 import { Card, PageHeader } from "../../components/ui";
 
-const LEGAL_BASE = "https://sattuf.github.io/sanad";
+const LEGAL_BASE = "https://sattuf.github.io";
 
 function LegalPage({ title, summary, path }: { title: string; summary: string[]; path: string }) {
   return (

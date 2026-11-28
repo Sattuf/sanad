@@ -4,7 +4,7 @@ import 'package:sanad/features/library/static_library.dart';
 void main() {
   test('القائمة الداخلية: معرّفات فريدة وكل مقطع قائمة آيات', () {
     expect(staticLibrary.map((t) => t.id).toSet().length, staticLibrary.length);
-    expect(staticLibrary.length, 4 + 2 + 2 + 1 + 2 + 2 + 1);
+    expect(staticLibrary.length, 4 + 2 + 2 + 1 + 2 + 2 + 1 + 2);
     for (final t in staticLibrary) {
       expect(t.isSequence, isTrue);
       expect(t.playable, isTrue);
@@ -21,6 +21,7 @@ void main() {
     expect(count('المعوّذتان والإخلاص'), 4 + 5 + 6);
     expect(count('سورة الملك'), 30);
     expect(count('سورة الفاتحة'), 7);
+    expect(count('سورة الكهف كاملة'), 110);
   });
 
   test('الرقية الكاملة بقرّائها الأربعة، وأول آية الفاتحة 1 وآخرها الناس 6', () {
@@ -35,5 +36,7 @@ void main() {
     expect(staticLibraryTracks(category: 'Dua', q: ''), isEmpty);
     expect(staticLibraryTracks(category: '', q: 'الكرسي').map((t) => t.title).toSet(), {'آية الكرسي'});
     expect(staticLibraryTracks(category: 'QuranRecitation', q: 'الحصري'), isNotEmpty);
+    // تذكير الجمعة يفتح /library?q=الكهف
+    expect(staticLibraryTracks(category: '', q: 'الكهف').map((t) => t.title).toSet(), {'سورة الكهف كاملة'});
   });
 }

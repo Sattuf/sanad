@@ -76,9 +76,10 @@ class JournalNotifier extends Notifier<JournalState> {
 
   Future<void> _opened(Uint8List raw) async {
     var file = _load();
-    var data = JournalData.fromJson(await _crypto.read(file, raw) as Map<String, dynamic>);
-    if (state.pending.isNotEmpty) {
-      data = JournalData(checkIns: data.checkIns, sessions: [...data.sessions, ...state.pending]);
+    final read = JournalData.fromJson(await _crypto.read(file, raw) as Map<String, dynamic>);
+    var data = read.withNotesAsEntries();
+    if (state.pending.isNotEmpty) data = data.copyWith(sessions: [...data.sessions, ...state.pending]);
+    if (state.pending.isNotEmpty || !identical(data, read)) {
       file = await _crypto.write(file, raw, data.toJson());
       await _save(file);
     }
@@ -136,7 +137,7 @@ class JournalNotifier extends Notifier<JournalState> {
       note: note,
       updatedAt: DateTime.now().toUtc().toIso8601String(),
     );
-    await _persist(JournalData(checkIns: {...data.checkIns, day: c}, sessions: data.sessions));
+    await _persist(JournalData(checkIns: {...data.checkIns, day: c}, sessions: data.sessions, entries: data.entries));
   }
 
   Future<void> addSession(SessionRating s) async {
@@ -145,7 +146,32 @@ class JournalNotifier extends Notifier<JournalState> {
       state = state.copyWith(pending: [...state.pending, s]);
       return;
     }
-    await _persist(JournalData(checkIns: data.checkIns, sessions: [...data.sessions, s]));
+    await _persist(data.copyWith(sessions: [...data.sessions, s]));
+  }
+
+  /// يحفظ خاطرة جديدة أو يعدّل موجودة (بمعرّفها). النص الفارغ لا يُحفظ.
+  Future<JournalEntry?> saveEntry({String? id, String? title, required String text}) async {
+    final data = state.data;
+    final body = text.trim();
+    if (data == null || body.isEmpty) return null;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final head = title?.trim();
+    final old = id == null ? null : data.entries.where((e) => e.id == id).firstOrNull;
+    final entry = JournalEntry(
+      id: old?.id ?? 'e-${DateTime.now().microsecondsSinceEpoch}',
+      title: (head?.isEmpty ?? true) ? null : head,
+      text: body,
+      createdAt: old?.createdAt ?? now,
+      updatedAt: now,
+    );
+    await _persist(data.copyWith(entries: [for (final e in data.entries) if (e.id != entry.id) e, entry]));
+    return entry;
+  }
+
+  Future<void> deleteEntry(String id) async {
+    final data = state.data;
+    if (data == null) return;
+    await _persist(data.copyWith(entries: [for (final e in data.entries) if (e.id != id) e]));
   }
 
   Future<void> enableBio() async {

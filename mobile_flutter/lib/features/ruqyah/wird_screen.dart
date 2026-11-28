@@ -12,6 +12,7 @@ import '../../theme/palette.dart';
 import '../../theme/theme.dart';
 import '../companion/companion_store.dart';
 import '../companion/programs_screen.dart' show NotFound;
+import '../library/library_screens.dart' show downloadsProvider;
 import 'progress.dart';
 import 'recitation.dart';
 
@@ -107,10 +108,11 @@ class _WirdScreenState extends ConsumerState<WirdScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(widget.kicker ?? 'ورد', style: TextStyle(fontSize: 12, color: p.muted)),
-                            Text(c.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                            Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                           ],
                         ),
                       ),
+                      if (entries.any((e) => e.item.isQuran)) _WirdDownload(collectionId: c.id, entries: entries),
                       if (!finished)
                         Text(
                           '${arNum(i + 1)} / ${arNum(entries.length)}',
@@ -199,6 +201,52 @@ class _WirdScreenState extends ConsumerState<WirdScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// تنزيل آيات الورد كلها بالقارئ المختار، فتعمل الرقية بلا إنترنت (ويحميها من انقطاع الشبكة أثناء الاستماع).
+class _WirdDownload extends ConsumerWidget {
+  const _WirdDownload({required this.collectionId, required this.entries});
+  final String collectionId;
+  final List<Entry> entries;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.p;
+    final reciter = ref.watch(recitationProvider.select((s) => s.reciter));
+    final id = 'wird:$collectionId:$reciter';
+    final downloaded = ref.watch(downloadsProvider).contains(id);
+    final downloads = ref.read(downloadsProvider.notifier);
+    final pct = downloads.progress[id];
+    List<String> urls() => ref.read(recitationProvider.notifier).urlsFor([
+      for (final (k, e) in entries.indexed)
+        if (e.item.isQuran && e.item.ref != null) (itemIndex: k, ref: e.item.ref!),
+    ]);
+
+    Future<void> tap() async {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (downloaded) {
+        await downloads.removeUrls(id, urls());
+        messenger?.showSnackBar(const SnackBar(content: Text('أُزيل التنزيل من جهازك')));
+        return;
+      }
+      final ok = await downloads.downloadUrls(id, urls());
+      messenger?.showSnackBar(
+        SnackBar(content: Text(ok ? 'نُزّلت آيات الورد — تعمل الآن بلا إنترنت' : 'تعذّر إكمال التنزيل — تحقّق من اتصالك، وما نُزّل يبقى')),
+      );
+    }
+
+    return IconButton(
+      key: const ValueKey('wird-download'),
+      onPressed: pct != null ? null : tap,
+      tooltip: pct != null ? 'جارٍ التنزيل ${arNum((pct * 100).round())}٪' : (downloaded ? 'إزالة التنزيل' : 'تنزيل للاستماع بلا إنترنت'),
+      icon: pct != null
+          ? SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.4, value: pct == 0 ? null : pct, color: p.clay),
+            )
+          : Icon(downloaded ? Icons.download_done_rounded : Icons.download_rounded, color: downloaded ? p.clay : p.muted),
     );
   }
 }

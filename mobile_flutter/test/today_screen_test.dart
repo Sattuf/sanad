@@ -235,7 +235,7 @@ void main() {
     await reveal(tester, find.byKey(const ValueKey('door-session')));
     await tester.tap(find.byKey(const ValueKey('door-session')));
     await tester.pumpAndSettle();
-    expect(find.text('المرشد التفاعلي'), findsOneWidget);
+    expect(find.text('جلسة رقية'), findsOneWidget);
   });
 
   testWidgets('أول فتح: «ماذا تريد الآن؟» يقود لبابه ويُحفظ، و«أتصفّح أولاً» يعرض البداية المعتادة', (tester) async {
@@ -355,9 +355,12 @@ class FakeReminders implements ReminderScheduler {
 
   final alarms = <int, DateTime>{};
 
+  final sounds = <int, PrayerSound>{};
+
   @override
-  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer'}) async {
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.voice}) async {
     alarms[id] = at;
+    sounds[id] = sound;
     titles[id] = title;
     routes[id] = route;
   }
