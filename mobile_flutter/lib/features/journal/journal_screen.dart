@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +10,6 @@ import '../../content/journal.dart';
 import '../../core/platform_services.dart';
 import '../../core/vault.dart';
 import '../../theme/theme.dart';
-import '../../theme/tokens.g.dart';
 import '../../ui/components.dart';
 import '../companion/companion_store.dart';
 import 'journal_store.dart';
@@ -19,7 +17,7 @@ import 'journal_store.dart';
 /*
   «مذكّرتي» — نظير JournalPage في frontend/src/features/companion/JournalPage.tsx، بالنصوص نفسها.
   مشفّرة على الجهاز ولا تصل لأي خادم. الشاشة محمية من اللقطات (أندرويد) ومغطّاة عند ترك التطبيق (iOS).
-  نعرض الاتجاه والتزامن مع أيام الالتزام بلغة محايدة؛ لا «تحسّنت بسبب الرقية» ولا تشخيص.
+  للتدوين والخواطر فقط: كتابات بعنوان اختياري، مرتّبة بالشهر، مع بحث. لا مقاييس ولا رسوم.
 */
 
 const _weekdays = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
@@ -30,8 +28,6 @@ String shortDayLabel(String day) {
   final d = DateTime(p[0], p[1], p[2]);
   return '${_weekdays[d.weekday - 1]} ${arNum(d.day)}';
 }
-
-String _one(double x) => arNum(x.toStringAsFixed(1));
 
 class JournalScreen extends ConsumerStatefulWidget {
   const JournalScreen({super.key});
@@ -86,7 +82,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> with WidgetsBindi
               children: [
                 const PageHeader(
                   title: 'مذكّرتي',
-                  subtitle: 'دقيقة كل يوم تسجّل فيها حالتك. بعد أسبوعين ترى بعينك كيف تتغيّر أيامك مع التزامك. مشفّرة على جهازك فقط — لا نراها نحن ولا أحد غيرك.',
+                  subtitle: 'خواطرك وكتاباتك في مكان واحد. مشفّرة على جهازك فقط — لا نراها نحن ولا أحد غيرك.',
                 ),
                 if (j.unlocked) _JournalBody(data: j.data!) else const _LockScreen(),
               ],
@@ -253,6 +249,18 @@ InputDecoration _inputDecoration(BuildContext context, {String? hint}) {
   );
 }
 
+const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+/// «الخميس ١٥ أكتوبر» بالتوقيت المحلي.
+String entryDateLabel(String iso) {
+  final d = DateTime.parse(iso).toLocal();
+  return '${_weekdays[d.weekday - 1]} ${arNum(d.day)} ${_months[d.month - 1]}';
+}
+
+/// «أكتوبر ٢٠٢٦» — عنوان مجموعة الشهر.
+String _monthLabel(DateTime d) => '${_months[d.month - 1]} ${arNum(d.year)}';
+
+/// القائمة أو صفحة الكتابة، داخل المذكّرة نفسها (فيشملها القفل التلقائي والتغطية).
 class _JournalBody extends ConsumerStatefulWidget {
   const _JournalBody({required this.data});
   final JournalData data;
@@ -262,503 +270,220 @@ class _JournalBody extends ConsumerStatefulWidget {
 }
 
 class _JournalBodyState extends ConsumerState<_JournalBody> {
-  late String day = ref.read(todayProvider);
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _CheckInForm(key: ValueKey(day), day: day, existing: widget.data.checkIns[day], onPickDay: (d) => setState(() => day = d)),
-          const SizedBox(height: 24),
-          _Trends(data: widget.data),
-          if (widget.data.sessions.isNotEmpty) ...[const SizedBox(height: 24), _Sessions(data: widget.data)],
-          const SizedBox(height: 24),
-          _JournalSettings(data: widget.data),
-        ],
-      );
-}
-
-class _ScalePicker extends StatelessWidget {
-  const _ScalePicker({required this.metric, required this.value, required this.onChanged});
-  final JournalMetric metric;
-  final int value;
-  final ValueChanged<int> onChanged;
+  /// null: القائمة. وإلا: صفحة الكتابة (خاطرة جديدة إن كان المعرّف فارغاً).
+  ({JournalEntry? entry})? editing;
+  String query = '';
 
   @override
   Widget build(BuildContext context) {
+    if (editing != null) {
+      return _EntryEditor(key: ValueKey(editing!.entry?.id ?? 'new'), entry: editing!.entry, onDone: () => setState(() => editing = null));
+    }
     final t = context.t;
+    final sorted = [...widget.data.entries]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final q = query.trim();
+    final shown = q.isEmpty ? sorted : [for (final e in sorted) if ('${e.title ?? ''} ${e.text}'.contains(q)) e];
+    final groups = <String, List<JournalEntry>>{};
+    for (final e in shown) {
+      (groups[_monthLabel(DateTime.parse(e.createdAt).toLocal())] ??= []).add(e);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(metric.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            for (var v = 0; v <= 4; v++) ...[
-              if (v > 0) const SizedBox(width: 6),
-              Expanded(
-                child: Semantics(
-                  selected: value == v,
-                  button: true,
-                  label: '${metric.label}: ${arNum(v + 1)} من ٥',
-                  excludeSemantics: true,
-                  child: Material(
-                    // تدرّج خفيف نحو الأعلى، كـ color-mix في الويب
-                    color: value == v ? t.primary : Color.lerp(t.surface, t.primary, v * 0.06),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.xl), side: BorderSide(color: value == v ? t.primary : t.border)),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(Radii.xl),
-                      onTap: () => onChanged(v),
-                      child: SizedBox(
-                        height: 44,
-                        child: Center(
-                          child: Text(arNum(v + 1), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: value == v ? t.primaryContrast : t.text)),
-                        ),
-                      ),
-                    ),
-                  ),
+        FilledButton.icon(
+          key: const ValueKey('new-entry'),
+          onPressed: () => setState(() => editing = (entry: null)),
+          icon: const Icon(Icons.edit_rounded, size: 20),
+          label: const Text('اكتب خاطرة جديدة'),
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+        ),
+        if (sorted.length > 3) ...[
+          const SizedBox(height: 16),
+          TextField(
+            key: const ValueKey('entry-search'),
+            onChanged: (v) => setState(() => query = v),
+            decoration: _inputDecoration(context, hint: 'ابحث في كتاباتك').copyWith(prefixIcon: Icon(Icons.search_rounded, color: t.muted)),
+          ),
+        ],
+        const SizedBox(height: 20),
+        if (sorted.isEmpty)
+          SanadCard(
+            child: Column(
+              children: [
+                const Text('✍️', style: TextStyle(fontSize: 30)),
+                const SizedBox(height: 10),
+                const Text('صفحتك الأولى تنتظرك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Text(
+                  'اكتب ما في قلبك: دعاءً، أو شكراً، أو خاطرة مرّت بك. تبقى هنا لك وحدك.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(height: 1.8, color: t.muted),
                 ),
+              ],
+            ),
+          )
+        else if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text('لا كتابات بهذه الكلمة.', textAlign: TextAlign.center, style: TextStyle(color: t.muted)),
+          )
+        else
+          for (final g in groups.entries) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10, top: 4),
+              child: Semantics(header: true, child: Text(g.key, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.muted))),
+            ),
+            for (final e in g.value)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _EntryCard(entry: e, onTap: () => setState(() => editing = (entry: e))),
               ),
-            ],
+            const SizedBox(height: 8),
           ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(metric.low, style: TextStyle(fontSize: 12, color: t.muted)),
-            Text(metric.high, style: TextStyle(fontSize: 12, color: t.muted)),
-          ],
-        ),
+        const SizedBox(height: 16),
+        _JournalSettings(data: widget.data),
       ],
     );
   }
 }
 
-class _CheckInForm extends ConsumerStatefulWidget {
-  const _CheckInForm({super.key, required this.day, required this.existing, required this.onPickDay});
-  final String day;
-  final CheckIn? existing;
-  final ValueChanged<String> onPickDay;
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({required this.entry, required this.onTap});
+  final JournalEntry entry;
+  final VoidCallback onTap;
 
   @override
-  ConsumerState<_CheckInForm> createState() => _CheckInFormState();
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Material(
+      color: t.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.x2l), side: BorderSide(color: t.border)),
+      child: InkWell(
+        key: ValueKey('entry-${entry.id}'),
+        borderRadius: BorderRadius.circular(Radii.x2l),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(entryDateLabel(entry.createdAt), style: TextStyle(fontSize: 12, color: t.muted)),
+              if (entry.title != null) ...[
+                const SizedBox(height: 4),
+                Text(entry.title!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.5)),
+              ],
+              const SizedBox(height: 6),
+              Text(entry.text, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.8, color: t.text)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _CheckInFormState extends ConsumerState<_CheckInForm> {
-  late final Map<String, int> v = {
-    for (final k in const ['calm', 'sleep', 'energy', 'mood']) k: widget.existing?[k] ?? 2,
-  };
-  late final _note = TextEditingController(text: widget.existing?.note ?? '');
-  bool saved = false;
-  Timer? _savedTimer;
+/// صفحة الكتابة: عنوان اختياري ونص طويل، حفظ وحذف.
+class _EntryEditor extends ConsumerStatefulWidget {
+  const _EntryEditor({super.key, required this.entry, required this.onDone});
+  final JournalEntry? entry;
+  final VoidCallback onDone;
+
+  @override
+  ConsumerState<_EntryEditor> createState() => _EntryEditorState();
+}
+
+class _EntryEditorState extends ConsumerState<_EntryEditor> {
+  late final _title = TextEditingController(text: widget.entry?.title ?? '');
+  late final _text = TextEditingController(text: widget.entry?.text ?? '');
+  bool confirmDelete = false;
 
   @override
   void dispose() {
-    _savedTimer?.cancel();
-    _note.dispose();
+    _title.dispose();
+    _text.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final note = _note.text.trim();
-    await ref.read(journalProvider.notifier).saveCheckIn(day: widget.day, values: v, note: note.isEmpty ? null : note);
+  Future<void> _save() async {
+    if (_text.text.trim().isEmpty) return;
+    await ref.read(journalProvider.notifier).saveEntry(id: widget.entry?.id, title: _title.text, text: _text.text);
     if (!mounted) return;
-    setState(() => saved = true);
-    _savedTimer?.cancel();
-    _savedTimer = Timer(const Duration(milliseconds: 2500), () {
-      if (mounted) setState(() => saved = false);
-    });
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('حُفظت مشفّرة على جهازك ✓')));
+    widget.onDone();
+  }
+
+  Future<void> _delete() async {
+    await ref.read(journalProvider.notifier).deleteEntry(widget.entry!.id);
+    if (mounted) widget.onDone();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final content = ref.watch(contentProvider);
-    final today = ref.watch(todayProvider);
-    final day = widget.day;
-    final navStyle = TextButton.styleFrom(foregroundColor: t.muted, minimumSize: const Size(40, 36), padding: const EdgeInsets.symmetric(horizontal: 8));
-    return SanadCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(day == today ? 'كيف حالك اليوم؟' : 'حالتك يوم ${shortDayLabel(day)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              ),
-              Semantics(
-                label: 'اليوم السابق',
-                excludeSemantics: true,
-                child: TextButton(onPressed: () => widget.onPickDay(addDays(day, -1)), style: navStyle, child: const Text('→')),
-              ),
-              if (day != today)
-                TextButton(
-                  onPressed: () => widget.onPickDay(today),
-                  style: navStyle.copyWith(foregroundColor: WidgetStatePropertyAll(t.primary)),
-                  child: const Text('اليوم', style: TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              if (day.compareTo(today) < 0)
-                Semantics(
-                  label: 'اليوم التالي',
-                  excludeSemantics: true,
-                  child: TextButton(onPressed: () => widget.onPickDay(addDays(day, 1)), style: navStyle, child: const Text('←')),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          for (final m in content.journalMetrics) ...[
-            _ScalePicker(metric: m, value: v[m.key]!, onChanged: (x) => setState(() => v[m.key] = x)),
-            const SizedBox(height: 20),
-          ],
-          const Text('ملاحظة لنفسك (اختياري)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          TextField(
-            key: const ValueKey('note'),
-            controller: _note,
-            minLines: 3,
-            maxLines: 6,
-            maxLength: 1000,
-            decoration: _inputDecoration(context, hint: 'ما الذي أثقلك أو أسعدك اليوم؟').copyWith(counterText: ''),
-          ),
-          Text('لا يقرؤها أحد غيرك.', style: TextStyle(fontSize: 12, color: t.muted)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              FilledButton(onPressed: _submit, child: Text(widget.existing != null ? 'تحديث' : 'حفظ')),
-              const SizedBox(width: 12),
-              if (saved) Semantics(liveRegion: true, child: Text('حُفظ مشفّراً ✓', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.success))),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Trends extends ConsumerWidget {
-  const _Trends({required this.data});
-  final JournalData data;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.t;
-    final content = ref.watch(contentProvider);
-    final activeDays = ref.watch(companionProvider).activeDays;
-    final tr = journalTrends(data.checkIns, activeDays, ref.watch(todayProvider), trendDays: content.trendDays);
-
-    if (tr.count < content.trendMinEntries) {
-      return SanadCard(
-        child: Column(
+    final plain = InputDecoration(border: InputBorder.none, isDense: true, hintStyle: TextStyle(color: t.muted));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            ProgressRing(
-              value: tr.count / content.trendDays,
-              size: 72,
-              stroke: 7,
-              child: Text('${arNum(tr.count)}/١٤', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-            ),
-            const SizedBox(height: 12),
-            const Text('رسمك البياني يتشكّل', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text('سجّل ٣ أيام على الأقل لترى الاتجاه، و١٤ يوماً لترى الصورة كاملة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: t.muted)),
+            TextButton(onPressed: widget.onDone, child: const Text('→ كتاباتي')),
+            const Spacer(),
+            Text(entryDateLabel(widget.entry?.createdAt ?? DateTime.now().toUtc().toIso8601String()), style: TextStyle(fontSize: 13, color: t.muted)),
           ],
         ),
-      );
-    }
-
-    final highlight = [for (final d in tr.days) activeDays.contains(d)];
-    Widget note(Widget child) => Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(Radii.xl)),
-          child: DefaultTextStyle.merge(style: const TextStyle(fontSize: 14, height: 1.75), child: child),
-        );
-    Widget insight(String label, Shift s) {
-      final diff = s.now - s.before;
-      if (diff.abs() < content.stableDelta) return note(Text('$label: مستقر خلال الأسبوعين.'));
-      return note(Text(
-        '$label في الأسبوع الأخير ${diff > 0 ? 'أعلى' : 'أقل'} من الأسبوع الذي قبله (${_one(s.before + 1)} ← ${_one(s.now + 1)} من ٥).'
-        '${diff < 0 ? ' لا بأس — الأيام تتقلّب، والمهم الاستمرار.' : ''}',
-      ));
-    }
-
-    return SanadCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('آخر ١٤ يوماً', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text.rich(
-            TextSpan(children: [
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  margin: const EdgeInsetsDirectional.only(end: 4),
-                  decoration: BoxDecoration(color: t.lampGlow.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
-                ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(Radii.x3l), border: Border.all(color: t.border)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('entry-title'),
+                controller: _title,
+                maxLength: 80,
+                textInputAction: TextInputAction.next,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                decoration: plain.copyWith(hintText: 'العنوان (اختياري)', counterText: ''),
               ),
-              const TextSpan(text: 'الأعمدة المظلّلة أيام أنجزت فيها شيئاً من برنامجك.'),
-            ]),
-            style: TextStyle(fontSize: 14, color: t.muted),
+              Divider(color: t.border, height: 24),
+              TextField(
+                key: const ValueKey('entry-text'),
+                controller: _text,
+                autofocus: widget.entry == null,
+                minLines: 10,
+                maxLines: null,
+                maxLength: 10000,
+                keyboardType: TextInputType.multiline,
+                style: const TextStyle(fontSize: 16, height: 2),
+                decoration: plain.copyWith(hintText: 'اكتب هنا ما في قلبك…', counterText: ''),
+                onChanged: (_) => setState(() {}),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          for (final m in content.journalMetrics) ...[
-            MiniChart(title: m.label, days: tr.days, values: [for (final d in tr.days) data.checkIns[d]?[m.key]], highlight: highlight),
-            const SizedBox(height: 16),
-          ],
-          if (tr.calm != null) insight('الهدوء', tr.calm!),
-          if (tr.sleep != null) insight('النوم', tr.sleep!),
-          if (tr.committedCalm != null)
-            note(Text.rich(TextSpan(children: [
-              const TextSpan(text: 'في أيام التزامك كان متوسط هدوئك '),
-              TextSpan(text: _one(tr.committedCalm!.committed + 1), style: const TextStyle(fontWeight: FontWeight.w700)),
-              const TextSpan(text: ' من ٥، مقابل '),
-              TextSpan(text: _one(tr.committedCalm!.other + 1), style: const TextStyle(fontWeight: FontWeight.w700)),
-              const TextSpan(text: ' في غيرها.'),
-            ]))),
-          Text('هذه ملاحظات عن أيامك أنت — والتزامن بين أمرين لا يعني بالضرورة أن أحدهما سبب الآخر.', style: TextStyle(fontSize: 12, color: t.muted)),
-          Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text('عرض كجدول', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.primary)),
-              children: [_TrendTable(days: tr.days, data: data, activeDays: activeDays, metrics: content.journalMetrics)],
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const ValueKey('save-entry'),
+          onPressed: _text.text.trim().isEmpty ? null : _save,
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+          child: const Text('حفظ'),
+        ),
+        if (widget.entry != null) ...[
+          const SizedBox(height: 8),
+          if (!confirmDelete)
+            TextButton(onPressed: () => setState(() => confirmDelete = true), style: TextButton.styleFrom(foregroundColor: t.danger), child: const Text('حذف هذه الخاطرة'))
+          else
+            TextButton(
+              key: const ValueKey('confirm-delete-entry'),
+              onPressed: _delete,
+              style: TextButton.styleFrom(foregroundColor: t.danger),
+              child: const Text('تأكيد الحذف — لا يمكن التراجع'),
             ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _TrendTable extends StatelessWidget {
-  const _TrendTable({required this.days, required this.data, required this.activeDays, required this.metrics});
-  final List<String> days;
-  final JournalData data;
-  final Set<String> activeDays;
-  final List<JournalMetric> metrics;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final head = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.muted);
-    const cell = TextStyle(fontSize: 13);
-    Widget c(String s, [TextStyle style = cell, TextAlign align = TextAlign.center]) =>
-        Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(s, style: style, textAlign: align));
-    return Table(
-      columnWidths: const {0: FlexColumnWidth(1.6)},
-      border: TableBorder(horizontalInside: BorderSide(color: t.border)),
-      children: [
-        TableRow(children: [c('اليوم', head, TextAlign.start), for (final m in metrics) c(m.label, head), c('التزام', head)]),
-        for (final d in days)
-          TableRow(children: [
-            c(shortDayLabel(d), cell, TextAlign.start),
-            for (final m in metrics) c(data.checkIns[d] == null ? '—' : arNum(data.checkIns[d]![m.key] + 1)),
-            c(activeDays.contains(d) ? '✓' : ''),
-          ]),
+        const SizedBox(height: 8),
+        Text('لا يقرؤها أحد غيرك.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.muted)),
       ],
-    );
-  }
-}
-
-/// مخطط خطي صغير لمقياس واحد — نظير MiniChart في الويب: لون واحد، بلا محاور، الأحدث يساراً،
-/// وأعمدة مظلّلة لأيام الالتزام. اللمس يعرض قيمة اليوم.
-class MiniChart extends StatefulWidget {
-  const MiniChart({super.key, required this.title, required this.days, required this.values, required this.highlight});
-  final String title;
-  final List<String> days;
-  final List<int?> values;
-  final List<bool> highlight;
-
-  @override
-  State<MiniChart> createState() => _MiniChartState();
-}
-
-class _MiniChartState extends State<MiniChart> {
-  int? hover;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final h = hover;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.x2l), border: Border.all(color: t.border)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-              if (h != null)
-                Text(
-                  '${shortDayLabel(widget.days[h])}: ${widget.values[h] == null ? 'لم يُسجَّل' : '${arNum(widget.values[h]! + 1)} من ٥'}',
-                  style: TextStyle(fontSize: 12, color: t.muted),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Semantics(
-            label: '${widget.title} خلال ١٤ يوماً',
-            image: true,
-            child: AspectRatio(
-              aspectRatio: 300 / 120,
-              child: LayoutBuilder(
-                builder: (context, box) => GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (d) => setState(() => hover = _ChartPainter.indexAt(d.localPosition.dx, box.maxWidth, widget.days.length)),
-                  onHorizontalDragUpdate: (d) => setState(() => hover = _ChartPainter.indexAt(d.localPosition.dx, box.maxWidth, widget.days.length)),
-                  child: CustomPaint(
-                    painter: _ChartPainter(values: widget.values, highlight: widget.highlight, hover: hover, t: t),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          ExcludeSemantics(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('قبل أسبوعين', style: TextStyle(fontSize: 11, color: t.muted)),
-                Text('اليوم', style: TextStyle(fontSize: 11, color: t.muted)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ChartPainter extends CustomPainter {
-  _ChartPainter({required this.values, required this.highlight, required this.hover, required this.t});
-  final List<int?> values;
-  final List<bool> highlight;
-  final int? hover;
-  final SanadTokens t;
-
-  // نفس هندسة الويب في مربع 300×120، مكبّرة إلى العرض الفعلي
-  static const _w = 300.0, _h = 120.0, _padT = 10.0, _padB = 6.0, _padX = 8.0;
-
-  static double _step(int n) => (_w - _padX * 2) / (n - 1);
-
-  /// الأحدث يساراً (RTL): اليوم i من الأقدم ← x من اليمين.
-  static double _x(int i, int n) => _w - _padX - i * _step(n);
-  static double _y(num v) => _padT + (1 - v / 4) * (_h - _padT - _padB);
-
-  static int indexAt(double dx, double width, int n) => ((_w - _padX - dx * _w / width) / _step(n)).round().clamp(0, n - 1);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / _w, size.height / _h);
-    final n = values.length;
-    final step = _step(n);
-    final grid = Paint()
-      ..color = t.border
-      ..strokeWidth = 1;
-    for (final v in const [0, 2, 4]) {
-      canvas.drawLine(Offset(_padX, _y(v)), Offset(_w - _padX, _y(v)), grid);
-    }
-    final band = Paint()..color = t.lampGlow.withValues(alpha: 0.3);
-    for (var i = 0; i < n; i++) {
-      if (highlight[i]) {
-        canvas.drawRRect(RRect.fromLTRBR(_x(i, n) - step / 2 + 1, _padT, _x(i, n) + step / 2 - 1, _h - _padB, const Radius.circular(4)), band);
-      }
-    }
-    if (hover != null) {
-      final dash = Paint()
-        ..color = t.muted
-        ..strokeWidth = 1;
-      for (var y = _padT; y < _h - _padB; y += 6) {
-        canvas.drawLine(Offset(_x(hover!, n), y), Offset(_x(hover!, n), math.min(y + 3, _h - _padB)), dash);
-      }
-    }
-    final line = Paint()
-      ..color = t.primary
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    Path? seg;
-    void flush() {
-      if (seg != null) canvas.drawPath(seg!, line);
-      seg = null;
-    }
-
-    for (var i = 0; i < n; i++) {
-      final v = values[i];
-      if (v == null) {
-        flush();
-      } else if (seg == null) {
-        seg = Path()..moveTo(_x(i, n), _y(v));
-      } else {
-        seg!.lineTo(_x(i, n), _y(v));
-      }
-    }
-    flush();
-    final dot = Paint()..color = t.primary;
-    final ring = Paint()
-      ..color = t.surface
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    for (var i = 0; i < n; i++) {
-      final v = values[i];
-      if (v == null) continue;
-      final r = hover == i ? 5.0 : 4.0;
-      canvas
-        ..drawCircle(Offset(_x(i, n), _y(v)), r, dot)
-        ..drawCircle(Offset(_x(i, n), _y(v)), r, ring);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ChartPainter old) => old.values != values || old.highlight != highlight || old.hover != hover || old.t != t;
-}
-
-class _Sessions extends StatelessWidget {
-  const _Sessions({required this.data});
-  final JournalData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final last = data.sessions.length > 10 ? data.sessions.sublist(data.sessions.length - 10) : data.sessions;
-    final delta = sessionsDelta(data.sessions);
-    return SanadCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('جلساتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(text: 'سجّلت ${arNum(data.sessions.length)} جلسة رقية أو سكينة.'),
-              if (delta.isFinite && delta > 0) ...[
-                const TextSpan(text: ' في المتوسط شعرت بهدوء أكبر بعدها بـ '),
-                TextSpan(text: _one(delta), style: const TextStyle(fontWeight: FontWeight.w700)),
-                const TextSpan(text: ' درجة (من ١٠).'),
-              ],
-            ]),
-            style: TextStyle(fontSize: 14, color: t.muted),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in last)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(Radii.full)),
-                  child: Text('${s.kind == 'ruqyah' ? 'رقية' : 'سكينة'}: ${arNum(s.before)} ← ${arNum(s.after)}', style: const TextStyle(fontSize: 12)),
-                ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

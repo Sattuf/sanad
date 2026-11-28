@@ -181,7 +181,7 @@ class _PlanDayScreenState extends ConsumerState<PlanDayScreen> {
           color: t.successBg,
           ink: t.success,
           title: 'أتممت وِرد اليوم — تقبّل الله منك.',
-          text: 'نلقاك غداً بإذن الله. سجّل حالتك في المذكّرة إن أحببت.',
+          text: 'نلقاك غداً بإذن الله. اكتب خاطرتك في المذكّرة إن أحببت.',
         ),
       if (pp.ratio == 1)
         Container(
@@ -512,7 +512,7 @@ class _QuickActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
     final actions = [
-      (to: '/journal', title: 'كيف حالك اليوم؟', sub: 'سجّل حالتك في دقيقة', bg: t.sky),
+      (to: '/journal', title: 'مذكّرتي', sub: 'اكتب خاطرتك', bg: t.sky),
       (to: '/self-ruqyah', title: discreetLabel(ref, 'ارقِ نفسك', 'جلسة'), sub: 'مرشد خطوة بخطوة', bg: t.sage),
       (to: '/awareness', title: 'هل هذا صحيح؟', sub: 'ميزان الوعي', bg: t.sand),
     ];

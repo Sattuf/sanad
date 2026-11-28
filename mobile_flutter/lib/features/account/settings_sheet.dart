@@ -270,7 +270,7 @@ class _SettingsSheet extends ConsumerWidget {
             decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(24)),
             child: Column(
               children: [
-                _Row(icon: Icons.edit_note_rounded, title: 'مذكّرتي', sub: 'متابعة حالك، مشفّرة على جهازك', onTap: () => open('/journal')),
+                _Row(icon: Icons.edit_note_rounded, title: 'مذكّرتي', sub: 'خواطرك وكتاباتك، مشفّرة على جهازك', onTap: () => open('/journal')),
                 _Row(icon: Icons.notifications_rounded, title: 'التذكيرات', sub: 'أوقات الورد وتذكير الخطة', onTap: () => open('/reminders')),
                 _Row(
                   icon: Icons.visibility_off_rounded,
