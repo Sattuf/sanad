@@ -235,7 +235,7 @@ void main() {
     await reveal(tester, find.byKey(const ValueKey('door-session')));
     await tester.tap(find.byKey(const ValueKey('door-session')));
     await tester.pumpAndSettle();
-    expect(find.text('المرشد التفاعلي'), findsOneWidget);
+    expect(find.text('جلسة رقية'), findsOneWidget);
   });
 
   testWidgets('أول فتح: «ماذا تريد الآن؟» يقود لبابه ويُحفظ، و«أتصفّح أولاً» يعرض البداية المعتادة', (tester) async {

@@ -14,6 +14,17 @@ import '../support/support_billing.dart';
 import 'auth.dart';
 import 'login_screen.dart' show legalUrl;
 
+/// حساب سند على إنستغرام.
+const instagramHandle = 'SANADMKH';
+final instagramUrl = Uri.https('www.instagram.com', '/sanadmkh/');
+
+/// صفحة التطبيق العامة على Google Play (تعمل للجميع بعد النشر؛ أثناء الاختبار المغلق للمختبِرين المسجَّلين فقط).
+const playStoreUrl = 'https://play.google.com/store/apps/details?id=app.sanad';
+
+/// رسالة «شارك تطبيق سند».
+const shareAppMessage = 'تطبيق «سند» رفيقك اليومي للرقية الشرعية والتحصين: آيات وأدعية مأثورة بتلاوة مسموعة، مجاناً بلا إعلانات.\n'
+    'حمّله من Google Play:\n$playStoreUrl';
+
 /*
   الإعدادات والدخول (تصميم v2): لا صفحة دخول في الطريق.
   «حسابي» صار زراً أعلى «اليوم» يفتح هذه الورقة، والدخول بلمسة جوجل في ورقة تظهر عند الحاجة فقط:
@@ -287,6 +298,20 @@ class _SettingsSheet extends ConsumerWidget {
                     Navigator.of(context).pop();
                     showAssistant(router.routerDelegate.navigatorKey.currentContext ?? context);
                   },
+                ),
+                _Row(
+                  key: const ValueKey('settings-share-app'),
+                  icon: Icons.share_rounded,
+                  title: 'شارك تطبيق سند',
+                  sub: 'ادعُ من تحب إلى الرقية والتحصين',
+                  onTap: () => ref.read(outboundProvider).shareText(shareAppMessage),
+                ),
+                _Row(
+                  key: const ValueKey('settings-instagram'),
+                  icon: Icons.camera_alt_rounded,
+                  title: 'تابعنا على إنستغرام',
+                  sub: '@$instagramHandle',
+                  onTap: () => ref.read(outboundProvider).openUrl(instagramUrl),
                 ),
                 _Row(
                   icon: Icons.shield_rounded,

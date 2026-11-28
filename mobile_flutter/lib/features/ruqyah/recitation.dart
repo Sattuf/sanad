@@ -78,6 +78,25 @@ class RecitationController extends Notifier<RecitationState> {
     return null;
   }
 
+  /// روابط الآيات القادمة بعد الموضع الحالي (للتجهيز المسبق).
+  Iterable<String> _upcoming(int position, int ayah) sync* {
+    var at = _next(position, ayah);
+    for (var n = 0; at != null && n < prefetchAhead; n++) {
+      yield _url(at.position, at.ayah);
+      at = _next(at.position, at.ayah);
+    }
+  }
+
+  /// كل روابط آيات الطابور بالقارئ الحالي — للتنزيل بلا إنترنت.
+  List<String> urlsFor(List<QueueEntry> queue, {String? reciter}) {
+    final quran = ref.read(contentProvider).quran;
+    return [
+      for (final e in queue)
+        if (quran[e.ref] case final p?)
+          for (var a = 0; a < p.ayat.length; a++) ayahAudioUrl(p.surah, p.from + a, reciter ?? state.reciter),
+    ];
+  }
+
   Future<void> _start(int position, int ayah) async {
     final run = ++_run;
     _audio.claim(_preempted);
@@ -90,8 +109,7 @@ class RecitationController extends Notifier<RecitationState> {
         await _audio.cache(url);
         if (run != _run) return;
         state = state.copyWith(status: RecitationStatus.playing);
-        final next = _next(at.position, at.ayah);
-        if (next != null) unawaited(_audio.cache(_url(next.position, next.ayah)).then((_) {}, onError: (_) {}));
+        prefetch(_audio, _upcoming(at.position, at.ayah));
         await _audio.playToEnd(url, info: _info(at.position));
       } catch (_) {
         if (run == _run) state = state.copyWith(status: RecitationStatus.error);
