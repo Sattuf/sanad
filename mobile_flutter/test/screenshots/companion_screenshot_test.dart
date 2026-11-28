@@ -57,7 +57,8 @@ void main() {
     await reveal(tester, find.byKey(const ValueKey('mode-self')));
     await tester.tap(find.byKey(const ValueKey('mode-self')));
     await tester.pumpAndSettle();
-    await next(tester);
+    await tester.tap(find.byKey(const ValueKey('start-guide')));
+    await tester.pumpAndSettle();
     await snap('self_ruqyah_hand.png');
   });
 
@@ -66,7 +67,8 @@ void main() {
     await reveal(tester, find.byKey(const ValueKey('mode-self')));
     await tester.tap(find.byKey(const ValueKey('mode-self')));
     await tester.pumpAndSettle();
-    await next(tester);
+    await tester.tap(find.byKey(const ValueKey('start-guide')));
+    await tester.pumpAndSettle();
     await next(tester);
     await snap('self_ruqyah_fatiha.png');
   });

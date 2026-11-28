@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sanad/content/arabic.dart';
 import 'package:sanad/content/models.dart';
 import 'package:sanad/core/audio.dart';
-import 'package:sanad/features/journal/journal_store.dart';
+import 'package:sanad/features/companion/self_ruqyah_screen.dart';
 
 import 'today_screen_test.dart' show FakeAudio, pumpApp, reveal;
 import 'vectors_test.dart' show loadContent;
@@ -24,29 +22,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('اختيار من سترقي، ثم الخطوات كلها من المحتوى المشترك حتى الختام', (tester) async {
+  Future<void> start(WidgetTester tester) async {
+    await reveal(tester, find.byKey(const ValueKey('start-guide')));
+    await tester.tap(find.byKey(const ValueKey('start-guide')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('سؤالان فقط (لمن؟ وكم وقتك؟) ثم الخطوات كلها من المحتوى المشترك حتى الختام', (tester) async {
     await pumpApp(tester, location: '/self-ruqyah');
-    expect(find.text('ارقِ نفسك وأهلك بنفسك'), findsOneWidget);
+    expect(find.text('جلسة رقية'), findsOneWidget);
     for (final m in content.guideModes) {
       await reveal(tester, find.text(m.title));
     }
+    expect(find.text('قبل أن تبدأ — ما مستوى هدوئك الآن؟ (اختياري)'), findsNothing); // لا مقياس أرقام
 
     await chooseMode(tester, GuideMode.self);
-    final steps = content.guideSteps[GuideMode.self]!;
-    expect(find.text('الخطوة ١ من ${arNum(steps.length)}'), findsOneWidget);
-    for (final tip in content.intentionTips) {
-      await reveal(tester, find.text(tip));
-    }
-
-    await next(tester);
-    expect(find.text(steps[1].title), findsOneWidget);
+    await start(tester);
+    final steps = sessionSteps(content.guideSteps[GuideMode.self]!, SessionLength.full);
+    expect(steps.any((s) => s.custom == 'intention'), isFalse);
+    expect(find.textContaining('الخطوة ١ من'), findsNothing);
+    expect(find.text(steps[0].title), findsOneWidget);
     for (final p in content.handPhrases) {
       await reveal(tester, find.text(p.text));
-      await reveal(tester, find.text('٠ / ${arNum(p.repeat)}'));
     }
     await reveal(tester, find.text('المصدر: ${content.item(content.handItemId).source}'));
 
-    for (var i = 2; i < steps.length; i++) {
+    for (var i = 1; i < steps.length; i++) {
       await next(tester);
       expect(find.text(steps[i].title), findsOneWidget, reason: steps[i].id);
       for (final id in steps[i].items) {
@@ -58,62 +59,54 @@ void main() {
     await tester.tap(find.text('أتممت الجلسة'));
     await tester.pumpAndSettle();
     expect(find.text('تقبّل الله منك'), findsOneWidget);
-    expect(find.text('وما مستوى هدوئك الآن؟'), findsNothing); // لم يُسجَّل هدوء قبل الجلسة
+  });
+
+  testWidgets('الجلسة القصيرة: الفاتحة وآية الكرسي والمعوّذات ثم النفث', (tester) async {
+    await pumpApp(tester, location: '/self-ruqyah');
+    await reveal(tester, find.byKey(const ValueKey('length-short')));
+    await tester.tap(find.byKey(const ValueKey('length-short')));
+    await tester.pumpAndSettle();
+    await start(tester);
+    final steps = sessionSteps(content.guideSteps[GuideMode.self]!, SessionLength.short);
+    expect(steps.map((s) => s.id), ['fatiha', 'kursi', 'muawwidhat', 'nafth']);
+    expect(find.text(steps.first.title), findsOneWidget);
+    for (var i = 1; i < steps.length; i++) {
+      await next(tester);
+    }
+    await tester.tap(find.text('أتممت الجلسة'));
+    await tester.pumpAndSettle();
+    expect(find.text('تقبّل الله منك'), findsOneWidget);
   });
 
   testWidgets('رقية أحد الأهل: عناوين الخطوات بحسب الوضع', (tester) async {
     await pumpApp(tester, location: '/self-ruqyah');
     await chooseMode(tester, GuideMode.family);
-    final steps = content.guideSteps[GuideMode.family]!;
-    await next(tester);
-    expect(find.text(steps[1].title), findsOneWidget);
-    expect(steps[1].title, isNot(content.guideSteps[GuideMode.self]![1].title));
+    await start(tester);
+    final steps = sessionSteps(content.guideSteps[GuideMode.family]!, SessionLength.full);
+    expect(find.text(steps[0].title), findsOneWidget);
+    expect(steps[0].title, isNot(sessionSteps(content.guideSteps[GuideMode.self]!, SessionLength.full)[0].title));
     final dua = steps.indexWhere((s) => s.id == 'dua');
-    for (var i = 2; i <= dua; i++) {
+    for (var i = 1; i <= dua; i++) {
       await next(tester);
     }
     expect(find.text(steps[dua].title), findsOneWidget);
     await reveal(tester, find.text(content.item('ruqyah-jibril').text!));
   });
 
-  testWidgets('رجوع من الخطوة الأولى يعيد لاختيار الوضع', (tester) async {
+  testWidgets('رجوع من الخطوة الأولى يعيد لشاشة البدء', (tester) async {
     await pumpApp(tester, location: '/self-ruqyah');
     await chooseMode(tester, GuideMode.child);
+    await start(tester);
     await tester.tap(find.text('→ رجوع'));
     await tester.pumpAndSettle();
-    expect(find.text('ارقِ نفسك وأهلك بنفسك'), findsOneWidget);
-  });
-
-  testWidgets('الهدوء قبل وبعد يُحفظ للمذكّرة في الذاكرة فقط (لا يُكتب دون تشفير)', (tester) async {
-    final prefs = await pumpApp(tester, location: '/self-ruqyah');
-    await reveal(tester, find.text('٣'));
-    await tester.tap(find.text('٣'));
-    await tester.pumpAndSettle();
-    await chooseMode(tester, GuideMode.self);
-    for (var i = 1; i < content.guideSteps[GuideMode.self]!.length; i++) {
-      await next(tester);
-    }
-    await tester.tap(find.text('أتممت الجلسة'));
-    await tester.pumpAndSettle();
-    await reveal(tester, find.text('٧'));
-    await tester.tap(find.text('٧'));
-    await tester.pumpAndSettle();
-    await reveal(tester, find.text('احفظ في مذكّرتي'));
-    await tester.tap(find.text('احفظ في مذكّرتي'));
-    await tester.pumpAndSettle();
-    await reveal(tester, find.text('سيُحفظ في مذكّرتك عند فتحها في هذه الجلسة.'));
-
-    final queued = ProviderScope.containerOf(tester.element(find.byType(Scaffold).last)).read(journalProvider).pending;
-    expect(queued.single.kind, 'ruqyah');
-    expect((queued.single.before, queued.single.after), (3, 7));
-    expect(prefs.getKeys().where((k) => k.contains('journal')), isEmpty);
+    expect(find.text('جلسة رقية'), findsOneWidget);
   });
 
   testWidgets('الفاتحة: «استمع للتلاوة» يشغّل الآيات من خادم سند ويتابعها، و«إيقاف» يوقفها', (tester) async {
     final audio = FakeAudio();
     await pumpApp(tester, location: '/self-ruqyah', audio: audio);
     await chooseMode(tester, GuideMode.self);
-    await next(tester);
+    await start(tester);
     await next(tester); // الفاتحة
 
     await reveal(tester, find.text('استمع للتلاوة'));
@@ -136,7 +129,7 @@ void main() {
   testWidgets('تعذّر الجلب: رسالة ودّية ولا تعلق', (tester) async {
     await pumpApp(tester, location: '/self-ruqyah', audio: FakeAudio(fail: true));
     await chooseMode(tester, GuideMode.self);
-    await next(tester);
+    await start(tester);
     await next(tester);
     await reveal(tester, find.text('استمع للتلاوة'));
     await tester.tap(find.text('استمع للتلاوة'));

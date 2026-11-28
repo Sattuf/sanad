@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../content/arabic.dart';
 import '../../core/format.dart';
 import '../../core/geo.dart';
+import '../../core/audio.dart';
+import '../../core/platform_services.dart';
 import '../../core/prayer_times.dart';
 import '../../theme/theme.dart';
+import '../../ui/v2.dart';
 import '../companion/companion_store.dart';
 import 'prayer_store.dart';
 
@@ -98,9 +101,11 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
               ),
             const SizedBox(height: 12),
             Text(
-              'فعّل المنبّه لأي صلاة: يرنّ بصوت المنبّه عند دخول وقتها، حتى والتطبيق مغلق وبلا إنترنت.',
+              'فعّل التنبيه لأي صلاة: يصلك عند دخول وقتها بالصوت الذي تختاره، حتى والتطبيق مغلق وبلا إنترنت.',
               style: TextStyle(fontSize: 13, color: t.muted, height: 1.8),
             ),
+            const SizedBox(height: 12),
+            const _SoundPicker(),
             const SizedBox(height: 16),
             Material(
               color: t.surface,
@@ -187,6 +192,85 @@ class _PrayerRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// صوت التنبيه: التسجيل الصوتي، أو «حان الآن وقت الصلاة»، أو منبّه الجهاز — مع «استمع» لتجربة الصوت قبل اختياره.
+class _SoundPicker extends ConsumerStatefulWidget {
+  const _SoundPicker();
+
+  @override
+  ConsumerState<_SoundPicker> createState() => _SoundPickerState();
+}
+
+class _SoundPickerState extends ConsumerState<_SoundPicker> {
+  late final RecitationAudio _audio = ref.read(recitationAudioProvider);
+  bool previewing = false;
+
+  static const _labels = {PrayerSound.voice: 'تنبيه صوتي', PrayerSound.announce: 'حان وقت الصلاة', PrayerSound.alarm: 'منبّه الجهاز'};
+
+  /// اسم الملف في res/raw
+  static const _files = {PrayerSound.voice: 'prayer_voice', PrayerSound.announce: 'prayer_announce'};
+
+  @override
+  void dispose() {
+    if (previewing) _audio.stop();
+    super.dispose();
+  }
+
+  Future<void> _preview(PrayerSound sound) async {
+    if (previewing) {
+      setState(() => previewing = false);
+      await _audio.stop();
+      return;
+    }
+    setState(() => previewing = true);
+    _audio.claim(() {
+      if (mounted) setState(() => previewing = false);
+    });
+    try {
+      // الملف نفسه الذي يرنّ به الإشعار (res/raw في التطبيق)، فلا نسخة ثانية منه
+      await _audio.playToEnd('android.resource://app.sanad/raw/${_files[sound]}', stream: true, info: (title: _labels[sound]!, subtitle: 'سند'));
+    } catch (_) {
+      // تعذّر التشغيل (غير أندرويد مثلاً): لا شيء
+    }
+    if (mounted) setState(() => previewing = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final sound = ref.watch(prayerSettingsProvider.select((s) => s.sound));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('صوت التنبيه', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.text)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final v in PrayerSound.values)
+              PillChip(
+                key: ValueKey('prayer-sound-${v.name}'),
+                label: _labels[v]!,
+                selected: v == sound,
+                onTap: () async {
+                  if (previewing) await _preview(sound); // يوقف التجربة الجارية
+                  await ref.read(prayerSettingsProvider.notifier).setSound(v);
+                },
+              ),
+          ],
+        ),
+        if (sound != PrayerSound.alarm)
+          TextButton.icon(
+            key: const ValueKey('prayer-sound-preview'),
+            onPressed: () => _preview(sound),
+            icon: Icon(previewing ? Icons.stop_rounded : Icons.play_arrow_rounded),
+            label: Text(previewing ? 'إيقاف' : 'استمع'),
+          ),
+      ],
     );
   }
 }
