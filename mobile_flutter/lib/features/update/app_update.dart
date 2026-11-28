@@ -33,7 +33,7 @@ import '../journal/journal_store.dart';
 */
 
 /// إصدار التطبيق (versionName) — يطابق `version` في pubspec.yaml بلا رقم البناء، وتحرسه test/app_update_test.dart.
-const appVersion = '1.0.0';
+const appVersion = '1.1.0';
 
 final appVersionProvider = Provider<String>((ref) => appVersion);
 
