@@ -71,11 +71,14 @@ void main() {
     await typeInto(tester, pin('pin'), '2468');
     await typeInto(tester, pin('pin2'), '2468');
     await tapVisible(tester, find.text('إنشاء المذكّرة'));
-    await waitFor(tester, find.text('كيف حالك اليوم؟'));
+    await waitFor(tester, find.text('اكتب خاطرة جديدة'));
 
-    await typeInto(tester, find.byKey(const ValueKey('note')), 'يوم هادئ والحمد لله');
-    await tapVisible(tester, find.text('حفظ'));
-    await waitFor(tester, find.text('حُفظ مشفّراً ✓'));
+    // المذكّرة للكتابة: خاطرة بعنوان، تُحفظ مشفّرة وتظهر في القائمة
+    await tapVisible(tester, find.byKey(const ValueKey('new-entry')));
+    await typeInto(tester, find.byKey(const ValueKey('entry-title')), 'شكر');
+    await typeInto(tester, find.byKey(const ValueKey('entry-text')), 'يوم هادئ والحمد لله');
+    await tapVisible(tester, find.byKey(const ValueKey('save-entry')));
+    await waitFor(tester, find.text('يوم هادئ والحمد لله'));
     expect((await SharedPreferences.getInstance()).getString(vaultKey), isNot(contains('هادئ')));
 
     await tapVisible(tester, find.text('🔒 قفل'));
@@ -85,11 +88,10 @@ void main() {
     await waitFor(tester, find.text('الرمز غير صحيح.'));
     await typeInto(tester, pin('pin'), '2468');
     await tapVisible(tester, find.text('فتح'));
-    // الملاحظة المحفوظة أسفل شاشة الهاتف: القائمة لا تبني ما خارجها حتى يُمرَّر إليه
     await waitFor(tester, find.text('🔒 قفل')); // زر القفل لا يظهر إلا والمذكّرة مفتوحة
-    await tester.scrollUntilVisible(find.text('يوم هادئ والحمد لله'), 250,
-        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first, maxScrolls: 60);
-    expect(find.text('يوم هادئ والحمد لله'), findsOneWidget);
+    // الخاطرة باقية بعد الفتح (أعلى القائمة، تحت زر الكتابة)
+    await waitFor(tester, find.text('يوم هادئ والحمد لله'), scroll: true);
+    expect(find.text('شكر'), findsOneWidget);
   });
 
   testWidgets('4) الوضع المتحفّظ: تسميات محايدة وزر خروج سريع، ويُحفظ ثم يُعاد', (tester) async {
