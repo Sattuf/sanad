@@ -13,7 +13,7 @@ import 'progress.dart';
 
 /*
   باب «الرقية» (تصميم v2): سؤال واحد «من سترقي اليوم؟» ثم ابدأ، وتحته كل الأوراد في قائمة واحدة،
-  ثم «تعلّم وخطّط» (ميزان الوعي والخطط) والأدلة المختصرة.
+  ثم «تعلّم الرقية» قائمة واحدة بالأهم أولاً (المنهج، الضوابط، الوقاية، ميزان الوعي)، ثم «خطة يومية».
 */
 
 class RuqyahHomeScreen extends ConsumerStatefulWidget {
@@ -32,8 +32,10 @@ class _RuqyahHomeScreenState extends ConsumerState<RuqyahHomeScreen> {
     final content = ref.watch(contentProvider);
     final r = content.ruqyah;
     final mode = content.guideModes.firstWhere((m) => m.id == who);
-    final days = [for (final pr in content.programs) pr.days]..sort();
-    final guides = [...r.guidesOf('method'), ...r.guidesOf('health')];
+    // الأهم أولاً: منهج الرقية، ثم ضوابطها، ثم الوقاية، ثم الباقي بترتيب المحتوى
+    const order = ['treatment', 'conditions', 'prevention'];
+    int rank(String id) => order.contains(id) ? order.indexOf(id) : order.length;
+    final guides = [...r.guidesOf('method'), ...r.guidesOf('health')]..sort((a, b) => rank(a.id).compareTo(rank(b.id)));
 
     return SafeArea(
       bottom: false,
@@ -122,63 +124,34 @@ class _RuqyahHomeScreenState extends ConsumerState<RuqyahHomeScreen> {
           ),
           const SizedBox(height: 26),
           ],
-          const SectionLabel('تعلّم وخطّط'),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // تعلّم: قائمة واحدة مرتّبة بالأهم — كيف ترقي، ثم ضوابطها، ثم الوقاية، ثم الميزان
+          const SectionLabel('تعلّم الرقية'),
+          PaperList(
+            radius: 24,
             children: [
-              Expanded(
-                child: DoorTile(
-                  icon: Icons.balance_rounded,
-                  title: 'ميزان الوعي',
-                  sub: 'هل هذا صحيح شرعاً؟',
-                  onTap: () => context.go('/awareness'),
-                  bg: p.peach,
-                  fg: p.ink,
-                  accent: p.peachInk,
-                  minHeight: 0,
-                  radius: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DoorTile(
-                  icon: Icons.calendar_month_rounded,
-                  title: 'الخطط',
-                  sub: days.isEmpty ? '' : '${arNum(days.first)} إلى ${arNum(days.last)} يوماً',
-                  onTap: () => context.go('/programs'),
-                  bg: p.sand,
-                  fg: p.ink,
-                  accent: p.muted,
-                  minHeight: 0,
-                  radius: 24,
-                ),
+              for (final g in guides) _LearnRow(key: ValueKey('guide-${g.id}'), title: g.title, sub: g.subtitle, onTap: () => context.push(g.path)),
+              _LearnRow(
+                key: const ValueKey('awareness-door'),
+                title: 'ميزان الوعي',
+                sub: 'هل هذا صحيح شرعاً؟ السحر، الطاقة، الأبراج',
+                onTap: () => context.go('/awareness'),
               ),
             ],
           ),
-          if (guides.isNotEmpty) ...[
-            const SizedBox(height: 26),
-            const SectionLabel('أدلة مختصرة'),
-            PaperList(
-              radius: 24,
-              children: [
-                for (final g in guides)
-                  ListTile(
-                    key: ValueKey('guide-${g.id}'),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    minTileHeight: 60,
-                    title: Text(g.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                    subtitle: Text(
-                      g.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: p.muted),
-                    ),
-                    trailing: Icon(Icons.chevron_left_rounded, color: p.faint),
-                    onTap: () => context.push(g.path),
-                  ),
-              ],
-            ),
-          ],
+          const SizedBox(height: 26),
+          const SectionLabel('خطة يومية'),
+          DoorTile(
+            key: const ValueKey('programs-door'),
+            icon: Icons.calendar_month_rounded,
+            title: 'التزم بورد كل يوم',
+            sub: 'خطة قصيرة بمهام يسيرة، تختار مدتها بنفسك',
+            onTap: () => context.go('/programs'),
+            bg: p.sand,
+            fg: p.ink,
+            accent: p.muted,
+            minHeight: 0,
+            radius: 24,
+          ),
           const SizedBox(height: 22),
           Text(
             'الرقية عبادة ودعاء، والشفاء بيد الله وحده.',
@@ -236,6 +209,32 @@ class _CollectionRow extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// سطر في «تعلّم الرقية»: عنوان واضح وسطر يشرح فائدته.
+class _LearnRow extends StatelessWidget {
+  const _LearnRow({super.key, required this.title, required this.sub, required this.onTap});
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      minTileHeight: 60,
+      title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+      subtitle: Text(
+        sub,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 12.5, color: p.muted),
+      ),
+      trailing: Icon(Icons.chevron_left_rounded, color: p.faint),
+      onTap: onTap,
     );
   }
 }

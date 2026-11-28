@@ -60,20 +60,69 @@ class SessionRating {
   Map<String, dynamic> toJson() => {'at': at, 'kind': kind, 'before': before, 'after': after};
 }
 
+/// خاطرة أو تدوينة: عنوان اختياري ونص، بتاريخ كتابتها وآخر تعديل.
+class JournalEntry {
+  const JournalEntry({required this.id, required this.text, required this.createdAt, required this.updatedAt, this.title});
+
+  factory JournalEntry.fromJson(Map<String, dynamic> j) => JournalEntry(
+        id: j['id'] as String,
+        title: j['title'] as String?,
+        text: j['text'] as String,
+        createdAt: j['createdAt'] as String,
+        updatedAt: j['updatedAt'] as String,
+      );
+
+  final String id;
+  final String? title;
+  final String text;
+
+  /// ISO 8601 بتوقيت UTC
+  final String createdAt;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        if (title != null) 'title': title,
+        'text': text,
+        'createdAt': createdAt,
+        'updatedAt': updatedAt,
+      };
+}
+
 class JournalData {
-  const JournalData({this.checkIns = const {}, this.sessions = const []});
+  const JournalData({this.checkIns = const {}, this.sessions = const [], this.entries = const []});
 
   factory JournalData.fromJson(Map<String, dynamic> j) => JournalData(
         checkIns: ((j['checkIns'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, CheckIn.fromJson(v as Map<String, dynamic>))),
         sessions: ((j['sessions'] as List?) ?? const []).map((s) => SessionRating.fromJson(s as Map<String, dynamic>)).toList(),
+        entries: ((j['entries'] as List?) ?? const []).map((e) => JournalEntry.fromJson(e as Map<String, dynamic>)).toList(),
       );
 
+  /// تسجيلات الحالة والجلسات من الإصدارات السابقة: تبقى محفوظة كما هي ولا تُعرض.
   final Map<String, CheckIn> checkIns;
   final List<SessionRating> sessions;
+
+  /// الخواطر والتدوينات — ما تعرضه «مذكّرتي» الآن.
+  final List<JournalEntry> entries;
+
+  JournalData copyWith({List<JournalEntry>? entries, List<SessionRating>? sessions}) =>
+      JournalData(checkIns: checkIns, sessions: sessions ?? this.sessions, entries: entries ?? this.entries);
+
+  /// ملاحظات تسجيلات الحالة القديمة تصير خواطر بتاريخ يومها (مرة واحدة)، فلا يضيع ما كُتب.
+  JournalData withNotesAsEntries() {
+    final have = {for (final e in entries) e.id};
+    final moved = [
+      for (final c in checkIns.values)
+        if ((c.note?.trim() ?? '').isNotEmpty && !have.contains('checkin-${c.day}'))
+          JournalEntry(id: 'checkin-${c.day}', text: c.note!.trim(), createdAt: '${c.day}T12:00:00.000Z', updatedAt: c.updatedAt),
+    ];
+    return moved.isEmpty ? this : copyWith(entries: [...entries, ...moved]);
+  }
 
   Map<String, dynamic> toJson() => {
         'checkIns': {for (final e in checkIns.entries) e.key: e.value.toJson()},
         'sessions': [for (final s in sessions) s.toJson()],
+        if (entries.isNotEmpty) 'entries': [for (final e in entries) e.toJson()],
       };
 }
 

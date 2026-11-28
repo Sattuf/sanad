@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/palette.dart';
 import '../../ui/v2.dart';
 import 'support_billing.dart';
+import 'support_reminder.dart';
 
 /*
   «ادعم سند»: ثلاث بطاقات فقط (5 و10 و50 دولاراً أو ما يعادلها بعملة بلدك).
@@ -73,7 +74,11 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   }
 
   Future<void> _onOutcome(SupportOutcome o) async {
-    if (o == SupportOutcome.thanks) await _limit.record();
+    if (o == SupportOutcome.thanks) {
+      await _limit.record();
+      // بعد الدعم يسكت التذكير ثلاثين يوماً
+      unawaited(ref.read(supportReminderProvider.notifier).refresh());
+    }
     if (!mounted) return;
     setState(() {
       switch (o) {
@@ -181,6 +186,21 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 icon: Icons.favorite_rounded,
                 expand: true,
                 onPressed: offer != null && phase == _Phase.choosing ? _buy : () {},
+              ),
+            ),
+          ],
+          if (available == true) ...[
+            const SizedBox(height: 20),
+            Material(
+              color: p.card,
+              borderRadius: BorderRadius.circular(20),
+              child: SwitchListTile(
+                key: const ValueKey('support-reminder'),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                title: Text('ذكّرني بالدعم كل ٣ أيام', style: TextStyle(fontSize: 14.5, color: p.ink)),
+                subtitle: Text('إشعار لطيف يفتح هذه الصفحة، ويسكت شهراً بعد كل دعم.', style: TextStyle(fontSize: 12.5, color: p.muted)),
+                value: ref.watch(supportReminderProvider),
+                onChanged: (v) => ref.read(supportReminderProvider.notifier).set(v),
               ),
             ),
           ],

@@ -2,7 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:io';
+
+import 'package:sanad/core/platform_services.dart';
 import 'package:sanad/core/prayer_times.dart';
+import 'package:sanad/features/prayer/prayer_store.dart';
 
 import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal, toTop;
 
@@ -77,6 +81,62 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('alarm-maghrib')));
       await tester.pumpAndSettle();
       expect(device.reminders.alarms, isEmpty);
+    });
+  });
+
+  group('صوت التنبيه', () {
+    const greenwich = {'sanad.prayer.v1': '{"lat":51.48,"lng":0.0,"method":"mwl","alarms":["maghrib"]}'};
+
+    testWidgets('التنبيه الصوتي افتراضياً، و«حان وقت الصلاة» أو منبّه الجهاز يُحفظ ويُعاد به جدول التنبيهات', (tester) async {
+      final device = FakeDevice();
+      final prefs = await pumpApp(tester, device: device, prefs: greenwich, location: '/prayer');
+      await tester.tap(find.byKey(const ValueKey('alarm-maghrib')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('alarm-maghrib')));
+      await tester.pumpAndSettle();
+      expect(device.reminders.sounds.values.toSet(), {PrayerSound.voice});
+      expect(find.byKey(const ValueKey('prayer-sound-preview')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prayer-sound-takbir')), findsNothing); // لا تكبير ولا أذان مسجّل
+
+      await tester.tap(find.byKey(const ValueKey('prayer-sound-announce')));
+      await tester.pumpAndSettle();
+      expect(device.reminders.sounds.values.toSet(), {PrayerSound.announce});
+      expect(prefs.getString('sanad.prayer.v1'), contains('"sound":"announce"'));
+      expect(find.byKey(const ValueKey('prayer-sound-preview')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('prayer-sound-alarm')));
+      await tester.pumpAndSettle();
+      expect(device.reminders.sounds.values.toSet(), {PrayerSound.alarm});
+      expect(prefs.getString('sanad.prayer.v1'), contains('"sound":"alarm"'));
+      expect(find.byKey(const ValueKey('prayer-sound-preview')), findsNothing); // لا ملف لمنبّه الجهاز
+
+      await tester.tap(find.byKey(const ValueKey('prayer-sound-voice')));
+      await tester.pumpAndSettle();
+      expect(device.reminders.sounds.values.toSet(), {PrayerSound.voice});
+      expect(prefs.getString('sanad.prayer.v1'), isNot(contains('"sound"')));
+    });
+
+    test('«الأذان» أو «التكبير» المحفوظ من نسخ تجريبية سابقة يصير التنبيه الصوتي', () {
+      expect(PrayerSettings.fromJson({'sound': 'adhan'}).sound, PrayerSound.voice);
+      expect(PrayerSettings.fromJson({'sound': 'takbir'}).sound, PrayerSound.voice);
+      expect(PrayerSettings.fromJson({'sound': 'alarm'}).sound, PrayerSound.alarm);
+      expect(PrayerSettings.fromJson({'sound': 'announce'}).sound, PrayerSound.announce);
+    });
+
+    test('ملفات الأصوات في التطبيق (بلا أذان ولا تكبير)، ومحمية من حذف الموارد في نسخة الإصدار', () {
+      const raw = 'android/app/src/main/res/raw';
+      final keep = File('$raw/keep.xml').readAsStringSync();
+      for (final gone in ['adhan', 'takbir', 'chime']) {
+        expect(File('$raw/$gone.ogg').existsSync(), isFalse, reason: gone); // لا أذان ولا تكبير ولا نغمة
+      }
+      for (final name in ['prayer_voice', 'prayer_announce', 'ting']) {
+        expect(File('$raw/$name.ogg').existsSync(), isTrue, reason: name);
+        expect(keep, contains('@raw/$name'));
+      }
+      // كلاهما قصير
+      expect(File('$raw/ting.ogg').lengthSync(), lessThan(30 * 1024));
+      expect(File('$raw/prayer_voice.ogg').lengthSync(), lessThan(200 * 1024));
+      expect(File('$raw/prayer_announce.ogg').lengthSync(), lessThan(100 * 1024));
     });
   });
 

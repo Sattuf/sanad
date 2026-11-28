@@ -1,0 +1,109 @@
+name: Android release
+
+# يبني حزمة Google Play الموقّعة (app-release.aab) للإصدار بلا خادم، ويرفعها ملفاً للتنزيل من صفحة التشغيل.
+# يُشغَّل يدوياً (Actions ← Android release ← Run workflow)، أو بدفع وسم v* مطابق لإصدار pubspec.yaml (مثل v1.1.0).
+#
+# يحتاج أربعة أسرار في Settings ← Secrets and variables ← Actions (لا تُكتب في الكود أبداً):
+#   ANDROID_UPLOAD_KEYSTORE_BASE64   ملف sanad-upload.jks بترميز base64 (سطر واحد)
+#   ANDROID_UPLOAD_KEYSTORE_PASSWORD كلمة مخزن المفاتيح (storePassword)
+#   ANDROID_UPLOAD_KEY_ALIAS         اسم المفتاح (keyAlias، عادة upload)
+#   ANDROID_UPLOAD_KEY_PASSWORD      كلمة المفتاح (keyPassword)
+# التفاصيل: docs/android-release-ci.md
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run: { working-directory: mobile_flutter }
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: الأسرار الأربعة موجودة
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_B64" ] || missing="$missing ANDROID_UPLOAD_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_UPLOAD_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_UPLOAD_KEY_ALIAS"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_UPLOAD_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::أسرار ناقصة:$missing — أضفها في Settings ← Secrets and variables ← Actions (docs/android-release-ci.md)"
+            exit 1
+          fi
+
+      - name: الإصدار
+        id: version
+        run: |
+          v=$(sed -n 's/^version: *//p' pubspec.yaml)
+          echo "pubspec: $v"
+          echo "name=${v%%+*}" >> "$GITHUB_OUTPUT"
+          echo "code=${v##*+}" >> "$GITHUB_OUTPUT"
+          app=$(sed -n "s/^const appVersion = '\(.*\)';/\1/p" lib/features/update/app_update.dart)
+          [ "$app" = "${v%%+*}" ] || { echo "::error::appVersion ($app) لا يطابق pubspec.yaml (${v%%+*})"; exit 1; }
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${v%%+*}" ]; then
+            echo "::error::الوسم ${GITHUB_REF_NAME} لا يطابق إصدار pubspec.yaml (v${v%%+*})"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with: { flutter-version: "3.47.9", channel: stable, cache: true }
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --exclude-tags screenshot
+
+      - name: مفتاح الرفع (خارج المستودع، يُحذف في آخر خطوة)
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          # قيم ملف properties: الشرطة المائلة تُضاعَف حتى لا تُقرأ كهروب
+          esc() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
+          {
+            echo "storePassword=$(esc "$KEYSTORE_PASSWORD")"
+            echo "keyPassword=$(esc "$KEY_PASSWORD")"
+            echo "keyAlias=$(esc "$KEY_ALIAS")"
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+          } > android/key.properties
+          keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null \
+            || { echo "::error::تعذّر فتح المفتاح: تحقّق من الملف المرمّز وكلمة المخزن واسم المفتاح"; exit 1; }
+
+      - name: بناء حزمة Google Play
+        run: flutter build appbundle --release --dart-define=SANAD_SERVERLESS=true
+
+      - name: التوقيع بمفتاح الرفع لا بمفتاح التطوير
+        run: |
+          aab=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$aab" > /dev/null || { echo "::error::الحزمة غير موقّعة توقيعاً سليماً"; exit 1; }
+          signer=$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | head -1)
+          upload=$(keytool -list -v -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -1)
+          [ -n "$signer" ] && [ "$signer" = "$upload" ] || { echo "::error::الحزمة ليست موقّعة بمفتاح الرفع"; exit 1; }
+          echo "بصمة مفتاح الرفع (SHA-256): $signer"
+          ls -l "$aab"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sanad-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}-aab
+          path: mobile_flutter/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: حذف المفتاح
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" android/key.properties
