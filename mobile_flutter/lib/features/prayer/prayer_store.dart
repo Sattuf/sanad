@@ -27,7 +27,7 @@ const adhkarDelay = Duration(minutes: 20);
 const adhkarDays = 7;
 
 class PrayerSettings {
-  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}, this.afterAdhkar = false});
+  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}, this.afterAdhkar = false, this.sound = PrayerSound.takbir});
 
   factory PrayerSettings.fromJson(Map<String, dynamic> j) => PrayerSettings(
         lat: (j['lat'] as num?)?.toDouble(),
@@ -38,6 +38,8 @@ class PrayerSettings {
             if (Prayer.values.any((p) => p.name == n)) Prayer.values.byName(n),
         },
         afterAdhkar: j['afterAdhkar'] == true,
+        // «adhan» من نسخة تجريبية سابقة أو قيمة غير معروفة: التكبير
+        sound: PrayerSound.values.where((v) => v.name == j['sound']).firstOrNull ?? PrayerSound.takbir,
       );
 
   final double? lat;
@@ -48,15 +50,19 @@ class PrayerSettings {
   /// تذكير هادئ بأذكار ما بعد الصلاة بعد كل صلاة من الخمس.
   final bool afterAdhkar;
 
+  /// صوت التنبيه: التكبير (الافتراضي)، أو «حان الآن وقت الصلاة»، أو صوت منبّه الجهاز.
+  final PrayerSound sound;
+
   bool get hasLocation => lat != null && lng != null;
   PrayerMethod get method => prayerMethodById(methodId);
 
-  PrayerSettings copyWith({double? lat, double? lng, String? methodId, Set<Prayer>? alarms, bool? afterAdhkar}) => PrayerSettings(
+  PrayerSettings copyWith({double? lat, double? lng, String? methodId, Set<Prayer>? alarms, bool? afterAdhkar, PrayerSound? sound}) => PrayerSettings(
         lat: lat ?? this.lat,
         lng: lng ?? this.lng,
         methodId: methodId ?? this.methodId,
         alarms: alarms ?? this.alarms,
         afterAdhkar: afterAdhkar ?? this.afterAdhkar,
+        sound: sound ?? this.sound,
       );
 
   Map<String, dynamic> toJson() => {
@@ -65,6 +71,7 @@ class PrayerSettings {
         'method': methodId,
         'alarms': [for (final p in Prayer.values) if (alarms.contains(p)) p.name],
         if (afterAdhkar) 'afterAdhkar': true,
+        if (sound != PrayerSound.takbir) 'sound': sound.name,
       };
 }
 
@@ -99,6 +106,11 @@ class PrayerSettingsNotifier extends Notifier<PrayerSettings> {
     return true;
   }
 
+  Future<void> setSound(PrayerSound sound) async {
+    await _save(state.copyWith(sound: sound));
+    await refresh();
+  }
+
   /// يفعّل تذكير أذكار ما بعد الصلاة أو يلغيه. يعيد false إن رفض المستخدم إذن الإشعارات.
   Future<bool> setAfterAdhkar(bool on) async {
     if (on && !await ref.read(reminderSchedulerProvider).requestPermission()) return false;
@@ -120,7 +132,7 @@ class PrayerSettingsNotifier extends Notifier<PrayerSettings> {
         final id = _alarmIdBase + day * Prayer.values.length + p.index;
         final at = times[p];
         if (s.alarms.contains(p) && at != null && at.isAfter(now.toUtc())) {
-          await scheduler.scheduleAlarm(id, at, title: 'حان وقت صلاة ${prayerNames[p]}', neutral: discreet);
+          await scheduler.scheduleAlarm(id, at, title: 'حان وقت صلاة ${prayerNames[p]}', neutral: discreet, sound: s.sound);
         } else {
           await scheduler.cancel(id);
         }

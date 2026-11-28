@@ -355,9 +355,12 @@ class FakeReminders implements ReminderScheduler {
 
   final alarms = <int, DateTime>{};
 
+  final sounds = <int, PrayerSound>{};
+
   @override
-  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer'}) async {
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.takbir}) async {
     alarms[id] = at;
+    sounds[id] = sound;
     titles[id] = title;
     routes[id] = route;
   }

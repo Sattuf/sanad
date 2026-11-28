@@ -94,6 +94,10 @@ final biometricKeyStoreProvider = Provider<BiometricKeyStore>((ref) => DeviceBio
 /// عنوان محايد عمداً حتى لا يكشف شيئاً على شاشة القفل.
 const neutralReminderTitle = 'وِرد اليوم';
 
+/// صوت تنبيه الصلاة: التكبير (الله أكبر ×٤)، أو صوت يقول «حان الآن وقت الصلاة» — ملفّان قصيران في التطبيق (res/raw) —
+/// أو صوت منبّه الجهاز. لكلٍّ قناة إشعار في أندرويد، لأن صوت القناة لا يتغيّر بعد إنشائها. لا أذان كامل.
+enum PrayerSound { takbir, voice, alarm }
+
 /// التذكير اليومي المحلي — يُجدول في النظام، فيصل والتطبيق مغلق وبلا شبكة.
 abstract class ReminderScheduler {
   Future<bool> requestPermission();
@@ -102,7 +106,7 @@ abstract class ReminderScheduler {
   Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today'});
 
   /// منبّه لمرة واحدة في [at] بصوت المنبّه (قناة «مواعيد الصلاة») — المواقيت تتغيّر كل يوم فلا تتكرر.
-  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer'});
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.takbir});
 
   /// تذكير هادئ لمرة واحدة في [at] (قناة التذكير اليومي، بلا صوت منبّه) — كأذكار ما بعد الصلاة.
   Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'});
@@ -114,6 +118,15 @@ abstract class ReminderScheduler {
 
 class DeviceReminderScheduler implements ReminderScheduler {
   final _plugin = FlutterLocalNotificationsPlugin();
+
+  /// التذكيرات الهادئة (الورد، الأذكار، الجمعة، الدعم): رنّة خفيفة قصيرة من التطبيق بدل صوت الإشعار الافتراضي.
+  static AndroidNotificationDetails _softDetails(bool neutral) => AndroidNotificationDetails(
+        'daily_soft',
+        'تذكير يومي',
+        channelDescription: 'تذكير محلي بالوِرد اليومي، برنّة خفيفة',
+        sound: const RawResourceAndroidNotificationSound('chime'),
+        icon: neutral ? 'ic_stat_notes' : null,
+      );
   Future<void>? _ready;
 
   /// يُستدعى عند لمس الإشعار بالصفحة التي يفتحها.
@@ -133,6 +146,10 @@ class DeviceReminderScheduler implements ReminderScheduler {
           ),
           onDidReceiveNotificationResponse: (r) => onOpen?.call(r.payload ?? '/today'),
         );
+        // القناة القديمة بصوت الإشعار الافتراضي حلّت محلّها daily_soft (صوت القناة لا يتغيّر بعد إنشائها)
+        try {
+          await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.deleteNotificationChannel(channelId: 'daily');
+        } catch (_) {}
         final launch = await _plugin.getNotificationAppLaunchDetails();
         if (launch?.didNotificationLaunchApp ?? false) onOpen?.call(launch!.notificationResponse?.payload ?? '/today');
       }();
@@ -164,12 +181,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
       title: title,
       scheduledDate: at,
       notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          'daily',
-          'تذكير يومي',
-          channelDescription: 'تذكير محلي بالوِرد اليومي',
-          icon: neutral ? 'ic_stat_notes' : null,
-        ),
+        android: _softDetails(neutral),
         iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -179,7 +191,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer'}) async {
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.takbir}) async {
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final exact = await android?.canScheduleExactNotifications() ?? false;
@@ -190,15 +202,27 @@ class DeviceReminderScheduler implements ReminderScheduler {
       scheduledDate: tz.TZDateTime.from(at, tz.local),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'prayer',
-          'مواعيد الصلاة',
-          channelDescription: 'منبّه عند دخول وقت الصلاة',
+          switch (sound) {
+            PrayerSound.voice => 'prayer_voice',
+            PrayerSound.takbir => 'prayer_takbir',
+            PrayerSound.alarm => 'prayer',
+          },
+          switch (sound) {
+            PrayerSound.voice => 'مواعيد الصلاة: حان وقت الصلاة',
+            PrayerSound.takbir => 'مواعيد الصلاة: التكبير',
+            PrayerSound.alarm => 'مواعيد الصلاة',
+          },
+          channelDescription: 'تنبيه عند دخول وقت الصلاة',
           importance: Importance.max,
           priority: Priority.max,
           category: AndroidNotificationCategory.alarm,
           // صوت المنبّه في الجهاز، ويُسمع وإن كان الهاتف على الصامت كأي منبّه
           audioAttributesUsage: AudioAttributesUsage.alarm,
-          sound: const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
+          sound: switch (sound) {
+            PrayerSound.voice => const RawResourceAndroidNotificationSound('prayer_voice'),
+            PrayerSound.takbir => const RawResourceAndroidNotificationSound('takbir'),
+            PrayerSound.alarm => const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
+          },
           icon: neutral ? 'ic_stat_notes' : null,
         ),
         iOS: const DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
@@ -223,12 +247,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
       title: title,
       scheduledDate: at,
       notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          'daily',
-          'تذكير يومي',
-          channelDescription: 'تذكير محلي بالوِرد اليومي',
-          icon: neutral ? 'ic_stat_notes' : null,
-        ),
+        android: _softDetails(neutral),
         iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -248,12 +267,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
       body: body,
       scheduledDate: tz.TZDateTime.from(at, tz.local),
       notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          'daily',
-          'تذكير يومي',
-          channelDescription: 'تذكير محلي بالوِرد اليومي',
-          icon: neutral ? 'ic_stat_notes' : null,
-        ),
+        android: _softDetails(neutral),
         iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
