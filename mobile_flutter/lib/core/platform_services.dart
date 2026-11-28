@@ -94,9 +94,9 @@ final biometricKeyStoreProvider = Provider<BiometricKeyStore>((ref) => DeviceBio
 /// عنوان محايد عمداً حتى لا يكشف شيئاً على شاشة القفل.
 const neutralReminderTitle = 'وِرد اليوم';
 
-/// صوت تنبيه الصلاة: تسجيل سند الصوتي القصير (ملف في التطبيق، res/raw/prayer_voice)، أو صوت منبّه الجهاز.
-/// لكلٍّ قناة إشعار في أندرويد، لأن صوت القناة لا يتغيّر بعد إنشائها. لا أذان ولا تكبير مسجّل.
-enum PrayerSound { voice, alarm }
+/// صوت تنبيه الصلاة: تسجيل سند الصوتي (res/raw/prayer_voice)، أو «حانَ الآنَ وقتُ الصَّلاة» (res/raw/prayer_announce)،
+/// أو صوت منبّه الجهاز. لكلٍّ قناة إشعار في أندرويد، لأن صوت القناة لا يتغيّر بعد إنشائها. لا أذان ولا تكبير مسجّل.
+enum PrayerSound { voice, announce, alarm }
 
 /// التذكير اليومي المحلي — يُجدول في النظام، فيصل والتطبيق مغلق وبلا شبكة.
 abstract class ReminderScheduler {
@@ -208,10 +208,12 @@ class DeviceReminderScheduler implements ReminderScheduler {
         android: AndroidNotificationDetails(
           switch (sound) {
             PrayerSound.voice => 'prayer_voice2',
+            PrayerSound.announce => 'prayer_announce',
             PrayerSound.alarm => 'prayer',
           },
           switch (sound) {
             PrayerSound.voice => 'مواعيد الصلاة',
+            PrayerSound.announce => 'مواعيد الصلاة: حان وقت الصلاة',
             PrayerSound.alarm => 'مواعيد الصلاة: منبّه الجهاز',
           },
           channelDescription: 'تنبيه عند دخول وقت الصلاة',
@@ -222,6 +224,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
           audioAttributesUsage: AudioAttributesUsage.alarm,
           sound: switch (sound) {
             PrayerSound.voice => const RawResourceAndroidNotificationSound('prayer_voice'),
+            PrayerSound.announce => const RawResourceAndroidNotificationSound('prayer_announce'),
             PrayerSound.alarm => const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
           },
           icon: neutral ? 'ic_stat_notes' : null,

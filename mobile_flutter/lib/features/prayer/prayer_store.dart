@@ -50,7 +50,7 @@ class PrayerSettings {
   /// تذكير هادئ بأذكار ما بعد الصلاة بعد كل صلاة من الخمس.
   final bool afterAdhkar;
 
-  /// صوت التنبيه: التسجيل الصوتي (الافتراضي)، أو صوت منبّه الجهاز.
+  /// صوت التنبيه: التسجيل الصوتي (الافتراضي)، أو «حان الآن وقت الصلاة»، أو صوت منبّه الجهاز.
   final PrayerSound sound;
 
   bool get hasLocation => lat != null && lng != null;
