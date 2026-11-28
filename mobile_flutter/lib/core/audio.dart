@@ -106,8 +106,9 @@ class DeviceRecitationAudio implements RecitationAudio {
         _inflight.remove(url);
       });
 
-  /// انقطاع عابر لا يُنهي تلاوة طويلة: محاولتان أخريان قبل إظهار الخطأ.
-  static const _attempts = 3;
+  /// انقطاع عابر لا يُنهي تلاوة طويلة: ست محاولات بانتظار متزايد (نحو ٢٠ ثانية) قبل إظهار الخطأ،
+  /// فضعف الشبكة لحظات أو التنقّل بين الواي فاي والبيانات لا يوقف الرقية.
+  static const _attempts = 6;
 
   Future<File> _download(String url) async {
     final file = await _file(url);
@@ -118,7 +119,7 @@ class DeviceRecitationAudio implements RecitationAudio {
         return await _fetch(url, file);
       } on Object {
         if (attempt >= _attempts) rethrow;
-        await Future<void>.delayed(Duration(seconds: attempt));
+        await Future<void>.delayed(Duration(seconds: attempt * 2 - 1));
       }
     }
   }
@@ -219,6 +220,32 @@ final recitationAudioProvider = Provider<RecitationAudio>((ref) {
   return audio;
 });
 
+/// كم مقطعاً يُجهَّز مسبقاً أثناء التلاوة: يكفي لتجاوز انقطاع قصير دون توقف.
+const prefetchAhead = 4;
+
+/// يجهّز المقاطع القادمة في الخلفية (لا يُنتظر، والخطأ يُتجاهل — يُعاد عند الوصول إليها).
+void prefetch(RecitationAudio audio, Iterable<String> urls) {
+  for (final u in urls.take(prefetchAhead)) {
+    unawaited(audio.cache(u).then((_) {}, onError: (_) {}));
+  }
+}
+
+/// ينزّل كل المقاطع للاستماع بلا إنترنت، أربعة معاً، ويبلّغ بعدد المكتمل. يرمي إن تعذّر أحدها.
+Future<void> cacheAll(RecitationAudio audio, List<String> urls, {void Function(int done)? onProgress, bool Function()? cancelled}) async {
+  var next = 0;
+  var done = 0;
+  Future<void> worker() async {
+    while (next < urls.length) {
+      if (cancelled?.call() ?? false) return;
+      final url = urls[next++];
+      await audio.cache(url);
+      onProgress?.call(++done);
+    }
+  }
+
+  await Future.wait([for (var w = 0; w < 4; w++) worker()]);
+}
+
 /// مشغّل قائمة — نظير usePlaylist في الويب: المقاطع بالترتيب، والقائمة كاملة `repeat` مرة.
 /// index = موضع المقطع الجاري (للتظليل)، round = الجولة الحالية.
 class Playlist extends ChangeNotifier {
@@ -253,8 +280,7 @@ class Playlist extends ChangeNotifier {
           if (run != _run) return;
           _set(loading: false);
           // الآية التالية تُجلب أثناء هذه، فلا فجوة والشاشة مقفلة
-          final next = i + 1 < urls.length ? urls[i + 1] : (r < repeat ? urls.first : null);
-          if (next != null) unawaited(_audio.cache(next).then((_) {}, onError: (_) {}));
+          prefetch(_audio, [...urls.skip(i + 1), if (r < repeat) ...urls]);
           await _audio.playToEnd(urls[i], info: info);
         } catch (_) {
           if (run != _run) return;

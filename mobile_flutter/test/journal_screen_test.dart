@@ -4,17 +4,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sanad/content/arabic.dart';
 import 'package:sanad/content/journal.dart';
 import 'package:sanad/core/vault.dart';
 import 'package:sanad/features/journal/journal_screen.dart';
 import 'package:sanad/features/journal/journal_store.dart';
 
 import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal, toTop;
-import 'vectors_test.dart' show loadContent;
 
 void main() {
-  final content = loadContent();
   final vectors = jsonDecode(File('../packages/shared/test-vectors/vault.json').readAsStringSync()) as Map<String, dynamic>;
 
   ProviderContainer container(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(JournalScreen)));
@@ -50,23 +47,35 @@ void main() {
     expect(find.text('الرمزان غير متطابقين.'), findsOneWidget);
 
     await create(tester);
-    expect(find.text('كيف حالك اليوم؟'), findsOneWidget);
+    expect(find.text('اكتب خاطرة جديدة'), findsOneWidget);
     final file = jsonDecode(prefs.getString(vaultKey)!) as Map<String, dynamic>;
     expect(file.keys, containsAll(['v', 'salt', 'pin', 'data']));
     expect(file['v'], 1);
   });
 
-  testWidgets('حفظ الحالة مشفّراً، ثم القفل والفتح بالرمز (والخاطئ يُرفض)', (tester) async {
+  Future<void> write(WidgetTester tester, String text, {String? title}) async {
+    await tester.tap(find.byKey(const ValueKey('new-entry')));
+    await tester.pumpAndSettle();
+    if (title != null) await tester.enterText(find.byKey(const ValueKey('entry-title')), title);
+    await tester.enterText(find.byKey(const ValueKey('entry-text')), text);
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('save-entry')));
+    await tester.tap(find.byKey(const ValueKey('save-entry')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('للكتابة فقط: لا مقاييس ولا رسوم، والخاطرة تُحفظ مشفّرة وتظهر بعد القفل والفتح', (tester) async {
     final prefs = await pumpApp(tester, location: '/journal');
     await create(tester);
-    await tester.tap(find.bySemanticsLabel('الهدوء: ٥ من ٥'));
-    await tester.enterText(find.byKey(const ValueKey('note')), 'يوم هادئ والحمد لله');
-    await reveal(tester, find.text('حفظ'));
-    await tester.tap(find.text('حفظ'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('حُفظ مشفّراً ✓'), findsOneWidget);
-    await tester.pumpAndSettle();
+    expect(find.text('صفحتك الأولى تنتظرك'), findsOneWidget);
+    expect(find.textContaining('من ٥'), findsNothing);
+    expect(find.text('آخر ١٤ يوماً'), findsNothing);
+
+    await write(tester, 'يوم هادئ والحمد لله', title: 'شكر');
+    expect(find.text('حُفظت مشفّرة على جهازك ✓'), findsOneWidget);
+    expect(find.text('شكر'), findsOneWidget);
+    expect(find.text('يوم هادئ والحمد لله'), findsOneWidget);
+    expect(find.text(entryDateLabel(container(tester).read(journalProvider).data!.entries.single.createdAt)), findsOneWidget);
     expect(prefs.getString(vaultKey), isNot(contains('هادئ')));
 
     await tester.tap(find.text('🔒 قفل'));
@@ -75,45 +84,68 @@ void main() {
     await unlock(tester, '0000');
     expect(find.text('الرمز غير صحيح.'), findsOneWidget);
     await unlock(tester, '2468');
-    expect(find.text('تحديث', skipOffstage: false), findsOneWidget);
     expect(find.text('يوم هادئ والحمد لله'), findsOneWidget);
   });
 
-  testWidgets('خزنة أنشأها الويب تُفتح من شاشة المذكّرة وتعرض بياناتها', (tester) async {
+  testWidgets('تعديل خاطرة وحذفها بتأكيد، والنص الفارغ لا يُحفظ', (tester) async {
+    await pumpApp(tester, location: '/journal');
+    await create(tester);
+    await tester.tap(find.byKey(const ValueKey('new-entry')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('save-entry'))).onPressed, isNull);
+    await tester.tap(find.text('→ كتاباتي'));
+    await tester.pumpAndSettle();
+
+    await write(tester, 'خاطرة أولى');
+    final entry = container(tester).read(journalProvider).data!.entries.single;
+    await tester.tap(find.byKey(ValueKey('entry-${entry.id}')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('entry-text')), 'خاطرة معدّلة');
+    await reveal(tester, find.byKey(const ValueKey('save-entry')));
+    await tester.tap(find.byKey(const ValueKey('save-entry')));
+    await tester.pumpAndSettle();
+    expect(find.text('خاطرة معدّلة'), findsOneWidget);
+    expect(container(tester).read(journalProvider).data!.entries.single.createdAt, entry.createdAt);
+
+    await tester.tap(find.byKey(ValueKey('entry-${entry.id}')));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.text('حذف هذه الخاطرة'));
+    await tester.tap(find.text('حذف هذه الخاطرة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-delete-entry')));
+    await tester.pumpAndSettle();
+    expect(container(tester).read(journalProvider).data!.entries, isEmpty);
+    expect(find.text('صفحتك الأولى تنتظرك'), findsOneWidget);
+  });
+
+  testWidgets('خزنة أنشأها الويب تُفتح، وملاحظات تسجيلات الحالة القديمة تصير خواطر بتاريخ يومها', (tester) async {
     await pumpApp(tester, location: '/journal', prefs: {vaultKey: jsonEncode(vectors['web'])}, realVault: true);
     await tester.enterText(find.descendant(of: find.byKey(const ValueKey('pin')), matching: find.byType(TextField)), vectors['pin'] as String);
     await tester.tap(find.text('فتح'));
     // PBKDF2 الحقيقي عمل فعلي خارج الوقت الوهمي
     await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 8)));
     await tester.pumpAndSettle();
-    expect(find.text('كيف حالك اليوم؟'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('اليوم السابق'));
-    await tester.pumpAndSettle();
-    expect(find.text('حالتك يوم ${shortDayLabel('2026-10-14')}'), findsOneWidget);
-    expect(find.text('نمت جيداً والحمد لله'), findsOneWidget);
-    await reveal(tester, find.text('جلساتك'));
-    expect(find.text('رقية: ٣ ← ٧'), findsOneWidget);
+    expect(find.text('اكتب خاطرة جديدة'), findsOneWidget);
+    await reveal(tester, find.text('نمت جيداً والحمد لله'));
+    expect(find.text(entryDateLabel('2026-10-14T12:00:00.000Z')), findsOneWidget);
+    expect(find.text('جلساتك'), findsNothing);
+    final data = container(tester).read(journalProvider).data!;
+    expect(data.checkIns, isNotEmpty); // البيانات القديمة باقية كما هي
+    expect(data.sessions, isNotEmpty);
   });
 
-  testWidgets('الاتجاه: أقل من ٣ أيام «يتشكّل»، و١٤ يوماً تعرض المخططات والملاحظات بلا تشخيص', (tester) async {
-    await pumpApp(tester, location: '/journal', prefs: {
-      'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-02', 'done': {}, 'activeDays': {for (var i = 0; i < 14; i += 2) addDays('2026-10-15', -i): true}, 'finished': []}),
-    });
+  testWidgets('البحث في الكتابات يظهر بعد أربع خواطر', (tester) async {
+    await pumpApp(tester, location: '/journal');
     await create(tester);
-    await reveal(tester, find.text('رسمك البياني يتشكّل'));
-
     final notifier = container(tester).read(journalProvider.notifier);
-    for (var i = 0; i < 14; i++) {
-      await tester.runAsync(() => notifier.saveCheckIn(day: addDays('2026-10-15', -i), values: {'calm': i < 7 ? 3 : 1, 'sleep': 2, 'energy': 2, 'mood': 2}));
+    for (final text in ['اللهم لك الحمد', 'دعاء لأمي', 'خاطرة الليل', 'شكر على العافية']) {
+      await tester.runAsync(() => notifier.saveEntry(text: text));
     }
     await tester.pumpAndSettle();
-    await reveal(tester, find.text('آخر ١٤ يوماً'));
-    expect(find.byType(MiniChart, skipOffstage: false), findsNWidgets(content.journalMetrics.length));
-    await reveal(tester, find.textContaining('الهدوء في الأسبوع الأخير أعلى'));
-    await reveal(tester, find.textContaining('في أيام التزامك كان متوسط هدوئك'));
-    expect(find.textContaining('هذه ملاحظات عن أيامك أنت'), findsOneWidget);
-    expect(find.textContaining('بسبب'), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('entry-search')), 'أمي');
+    await tester.pumpAndSettle();
+    expect(find.text('دعاء لأمي'), findsOneWidget);
+    expect(find.text('خاطرة الليل'), findsNothing);
   });
 
   testWidgets('البصمة تُطلب فور القفل وتفتح دون رمز، وإلغاؤها يُبقي الرمز والزر', (tester) async {
@@ -126,7 +158,7 @@ void main() {
 
     notifier.lock();
     await tester.pumpAndSettle();
-    expect(find.text('كيف حالك اليوم؟'), findsOneWidget); // فُتحت بالبصمة تلقائياً
+    expect(find.text('اكتب خاطرة جديدة'), findsOneWidget); // فُتحت بالبصمة تلقائياً
 
     device.bio.cancel = true;
     notifier.lock();
@@ -137,17 +169,17 @@ void main() {
     await reveal(tester, find.text('فتح بالبصمة / الوجه'));
     await tester.tap(find.text('فتح بالبصمة / الوجه'));
     await tester.pumpAndSettle();
-    expect(find.text('كيف حالك اليوم؟'), findsOneWidget);
+    expect(find.text('اكتب خاطرة جديدة'), findsOneWidget);
   });
 
   testWidgets('القفل التلقائي: ٥ دقائق خمول، أو دقيقة في الخلفية', (tester) async {
     await pumpApp(tester, location: '/journal');
     await create(tester);
     await tester.pump(const Duration(minutes: 4));
-    expect(find.text('كيف حالك اليوم؟'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('النشاط: ٣ من ٥')); // اللمس يؤجّل القفل
+    expect(find.text('اكتب خاطرة جديدة'), findsOneWidget);
+    await tester.tap(find.text('مذكّرتي').first); // اللمس يؤجّل القفل
     await tester.pump(const Duration(minutes: 4));
-    expect(find.text('كيف حالك اليوم؟'), findsOneWidget);
+    expect(find.text('اكتب خاطرة جديدة'), findsOneWidget);
     await tester.pump(const Duration(minutes: 2));
     await tester.pumpAndSettle();
     expect(find.text('افتح مذكّرتك'), findsOneWidget);
@@ -169,9 +201,7 @@ void main() {
     await notifier.addSession(const SessionRating(at: '2026-10-15T08:00:00.000Z', kind: 'ruqyah', before: 2, after: 6));
     await tester.pumpAndSettle();
     await unlock(tester, '2468');
-    await reveal(tester, find.text('جلساتك'));
-    expect(find.text('رقية: ٢ ← ٦'), findsOneWidget);
-    expect(find.textContaining('بـ ${arNum('4.0')} درجة'), findsOneWidget);
+    expect(container(tester).read(journalProvider).data!.sessions.single.after, 6);
   });
 
   testWidgets('تصدير نسخة غير مشفّرة، وتغيير الرمز، والحذف النهائي بتأكيد', (tester) async {

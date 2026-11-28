@@ -2,14 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../content/arabic.dart';
 import '../../content/content_repository.dart';
-import '../../content/journal.dart';
 import '../../content/models.dart';
 import '../../theme/theme.dart';
 import '../../ui/components.dart';
 import 'companion_store.dart';
-import '../journal/journal_store.dart';
 
 /*
   «ارقِ نفسك» — نظير SelfRuqyahPage في frontend/src/features/companion/SelfRuqyahPage.tsx.
@@ -26,88 +23,145 @@ class SelfRuqyahScreen extends ConsumerStatefulWidget {
   ConsumerState<SelfRuqyahScreen> createState() => _SelfRuqyahScreenState();
 }
 
+/// مدة الجلسة: القصيرة الفاتحة وآية الكرسي والمعوّذات ثم النفث؛ الكاملة كل خطوات المحتوى المشترك.
+enum SessionLength { short, full }
+
+const _shortSteps = {'fatiha', 'kursi', 'muawwidhat', 'nafth'};
+
+/// خطوات الجلسة بحسب المدة. النية سطر واحد في شاشة البدء لا خطوة مستقلة.
+List<GuideStep> sessionSteps(List<GuideStep> all, SessionLength length) => [
+  for (final s in all)
+    if (s.custom != 'intention' && (length == SessionLength.full || _shortSteps.contains(s.id))) s,
+];
+
 class _SelfRuqyahScreenState extends ConsumerState<SelfRuqyahScreen> {
-  late GuideMode? mode = GuideMode.values.where((m) => m.name == widget.initialMode).firstOrNull;
-  int? before;
+  late final GuideMode? _initial = GuideMode.values.where((m) => m.name == widget.initialMode).firstOrNull;
+  late GuideMode who = _initial ?? GuideMode.self;
+  SessionLength length = SessionLength.full;
+  // من باب الرقية (اختير «لمن» هناك) تبدأ الجلسة مباشرة
+  late bool started = _initial != null;
   int i = 0;
   bool finished = false;
 
   void _restart() => setState(() {
-    mode = null;
+    started = false;
     i = 0;
     finished = false;
-    before = null;
   });
 
   @override
   Widget build(BuildContext context) {
     final content = ref.watch(contentProvider);
     final Widget body;
-    if (mode == null) {
-      body = _chooseMode(context, content);
+    if (!started) {
+      body = _choose(context, content);
     } else if (finished) {
-      body = _Finish(before: before, onRestart: _restart);
+      body = _Finish(onRestart: _restart);
     } else {
-      body = _step(context, content, content.guideSteps[mode]!);
+      body = _step(context, content, sessionSteps(content.guideSteps[who]!, length));
     }
-    return Scaffold(appBar: AppBar(), body: body);
+    // مفتاح لكل شاشة: لا ترث الخطوات موضع التمرير من شاشة البدء
+    return Scaffold(
+      appBar: AppBar(),
+      body: KeyedSubtree(
+        key: ValueKey(
+          !started
+              ? 'choose'
+              : finished
+              ? 'finish'
+              : 'steps',
+        ),
+        child: body,
+      ),
+    );
   }
 
-  Widget _chooseMode(BuildContext context, ContentRepository content) {
+  /// سؤالان فقط: لمن؟ وكم وقتك؟ ثم «ابدأ».
+  Widget _choose(BuildContext context, ContentRepository content) {
     final t = context.t;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-      children: [
-        Text(
-          'المرشد التفاعلي',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.primary),
-        ),
-        const SizedBox(height: 4),
-        Semantics(
-          header: true,
-          child: const Text('ارقِ نفسك وأهلك بنفسك', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, height: 1.3)),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'لا تحتاج وسيطاً: كان النبي ﷺ يرقي نفسه وأهله. سنقودك خطوة بخطوة بآيات وأدعية مأثورة فقط، بخط واضح وتلاوة تسمعها لتصحيح قراءتك. '
-          'تستغرق الجلسة نحو ١٠ دقائق.',
-          style: TextStyle(height: 2, color: t.muted),
-        ),
-        CalmnessScale(label: 'قبل أن تبدأ — ما مستوى هدوئك الآن؟ (اختياري)', value: before, onChanged: (v) => setState(() => before = v)),
-        const SizedBox(height: 32),
-        const Text('من سترقي اليوم؟', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        for (final m in content.guideModes)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Material(
-              color: t.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Radii.x2l),
-                side: BorderSide(color: t.border),
-              ),
-              child: InkWell(
-                key: ValueKey('mode-${m.id.name}'),
-                borderRadius: BorderRadius.circular(Radii.x2l),
-                onTap: () => setState(() => mode = m.id),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(m.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(m.sub, style: TextStyle(fontSize: 14, color: t.muted)),
-                    ],
-                  ),
-                ),
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 10),
+      child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+    );
+    Widget option({required Key key, required String title, required bool selected, required VoidCallback onTap}) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: Material(
+          color: selected ? t.primary : t.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.x2l),
+            side: BorderSide(color: selected ? t.primary : t.border),
+          ),
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(Radii.x2l),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Text(
+                title,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: selected ? t.primaryContrast : t.text),
               ),
             ),
           ),
-        const SizedBox(height: 20),
-        Text(
-          'الرقية عبادة ودعاء، والشفاء بيد الله وحده.',
-          style: TextStyle(fontSize: 12, height: 2, color: t.muted),
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              Semantics(
+                header: true,
+                child: const Text('جلسة رقية', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, height: 1.3)),
+              ),
+              const SizedBox(height: 8),
+              Text('آيات وأدعية مأثورة، خطوة بخطوة، بتلاوة تسمعها.', style: TextStyle(height: 1.8, color: t.muted)),
+              label('لمن الرقية؟'),
+              for (final m in content.guideModes)
+                option(key: ValueKey('mode-${m.id.name}'), title: m.title, selected: m.id == who, onTap: () => setState(() => who = m.id)),
+              label('كم وقتك؟'),
+              option(
+                key: const ValueKey('length-short'),
+                title: 'قصيرة: الفاتحة وآية الكرسي والمعوّذات',
+                selected: length == SessionLength.short,
+                onTap: () => setState(() => length = SessionLength.short),
+              ),
+              option(
+                key: const ValueKey('length-full'),
+                title: 'كاملة: مع خواتيم البقرة والأدعية',
+                selected: length == SessionLength.full,
+                onTap: () => setState(() => length = SessionLength.full),
+              ),
+              const SizedBox(height: 20),
+              Text('استحضر أن الشافي هو الله وحده، واقرأ بصوت مسموع بتمهّل.', style: TextStyle(fontSize: 13, height: 1.9, color: t.muted)),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const ValueKey('start-guide'),
+                onPressed: () => setState(() {
+                  started = true;
+                  i = 0;
+                }),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  textStyle: const TextStyle(fontFamily: kSans, fontWeight: FontWeight.w600, fontSize: 16),
+                ),
+                child: const Text('ابدأ'),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -129,7 +183,7 @@ class _SelfRuqyahScreenState extends ConsumerState<SelfRuqyahScreen> {
                   TextButton(
                     onPressed: () => setState(() {
                       if (i == 0) {
-                        mode = null;
+                        started = false;
                       } else {
                         i--;
                       }
@@ -141,7 +195,6 @@ class _SelfRuqyahScreenState extends ConsumerState<SelfRuqyahScreen> {
                     ),
                     child: const Text('→ رجوع'),
                   ),
-                  Text('الخطوة ${arNum(i + 1)} من ${arNum(steps.length)}', style: TextStyle(fontSize: 14, color: t.muted)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -167,7 +220,6 @@ class _SelfRuqyahScreenState extends ConsumerState<SelfRuqyahScreen> {
                         child: Text(step.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.4)),
                       ),
                       const SizedBox(height: 24),
-                      if (step.custom == 'intention') _Intention(tips: content.intentionTips),
                       if (step.custom == 'hand') _HandStep(content: content),
                       if (step.custom == 'nafth') ItemView(item: content.item(content.guideNafthItemId), content: content, large: true),
                       for (final (n, id) in step.items.indexed) ...[
@@ -205,28 +257,6 @@ class _SelfRuqyahScreenState extends ConsumerState<SelfRuqyahScreen> {
             ),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _Intention extends StatelessWidget {
-  const _Intention({required this.tips});
-  final List<String> tips;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    return Column(
-      children: [
-        for (final tip in tips)
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(Radii.x2l)),
-            child: Text(tip, style: const TextStyle(height: 1.75)),
-          ),
       ],
     );
   }
@@ -272,18 +302,9 @@ class _HandStep extends StatelessWidget {
   }
 }
 
-class _Finish extends ConsumerStatefulWidget {
-  const _Finish({required this.before, required this.onRestart});
-  final int? before;
+class _Finish extends StatelessWidget {
+  const _Finish({required this.onRestart});
   final VoidCallback onRestart;
-
-  @override
-  ConsumerState<_Finish> createState() => _FinishState();
-}
-
-class _FinishState extends ConsumerState<_Finish> {
-  int? after;
-  bool saved = false;
 
   @override
   Widget build(BuildContext context) {
@@ -313,40 +334,10 @@ class _FinishState extends ConsumerState<_Finish> {
         ),
         const SizedBox(height: 8),
         Text(
-          'أتممت جلستك. الثبات على القليل خير من الكثير المنقطع — نلقاك غداً بإذن الله.',
+          'الثبات على القليل خير من الكثير المنقطع.',
           textAlign: TextAlign.center,
           style: TextStyle(height: 2, color: t.muted),
         ),
-        if (widget.before != null && !saved) ...[
-          CalmnessScale(label: 'وما مستوى هدوئك الآن؟', value: after, onChanged: (v) => setState(() => after = v)),
-          if (after != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton(
-                  onPressed: () async {
-                    await ref
-                        .read(journalProvider.notifier)
-                        .addSession(SessionRating(at: DateTime.now().toUtc().toIso8601String(), kind: 'ruqyah', before: widget.before!, after: after!));
-                    setState(() => saved = true);
-                  },
-                  child: const Text('احفظ في مذكّرتي'),
-                ),
-              ),
-            ),
-        ],
-        if (saved)
-          Container(
-            margin: const EdgeInsets.only(top: 24),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(color: t.successBg, borderRadius: BorderRadius.circular(Radii.xl)),
-            child: Text(
-              ref.watch(journalProvider).unlocked ? 'حُفظ في مذكّرتك ✓' : 'سيُحفظ في مذكّرتك عند فتحها في هذه الجلسة.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: t.success),
-            ),
-          ),
         const SizedBox(height: 32),
         Wrap(
           alignment: WrapAlignment.center,
@@ -354,7 +345,7 @@ class _FinishState extends ConsumerState<_Finish> {
           runSpacing: 12,
           children: [
             FilledButton(onPressed: () => context.go('/today'), child: const Text('العودة ليومي')),
-            OutlinedButton(onPressed: widget.onRestart, child: const Text('جلسة جديدة')),
+            OutlinedButton(onPressed: onRestart, child: const Text('جلسة جديدة')),
           ],
         ),
       ],

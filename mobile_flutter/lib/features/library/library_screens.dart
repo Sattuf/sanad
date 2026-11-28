@@ -170,7 +170,7 @@ class LibraryPlayer extends Notifier<LibraryPlayback> {
         if (run != _run) return;
         await _audio.cache(urls[i]);
         if (run != _run) return;
-        if (i + 1 < urls.length) unawaited(_audio.cache(urls[i + 1]).then((_) {}, onError: (_) {}));
+        prefetch(_audio, urls.skip(i + 1));
         if (state.status == TrackStatus.loading) state = (trackId: track.id, status: TrackStatus.playing);
         await _audio.playToEnd(urls[i], info: info);
       }
@@ -240,9 +240,12 @@ final sleepTimerProvider = NotifierProvider<SleepTimer, DateTime?>(SleepTimer.ne
 const downloadsKey = 'sanad.library.downloads.v1';
 
 /// معرّفات المقاطع المنزَّلة على الجهاز. الملف نفسه في مجلد التلاوات (يُمسح مع «مسح كل البيانات»).
+/// المعرّف مقطع مكتبة، أو ورد رقية بقارئه (wird:{المجموعة}:{القارئ}) — كلاهما قائمة روابط تُحفظ كلها.
 class Downloads extends Notifier<Set<String>> {
-  /// ما يُنزَّل الآن.
-  final pending = <String>{};
+  /// ما يُنزَّل الآن، ونسبة ما اكتمل منه (٠–١).
+  final progress = <String, double>{};
+
+  Set<String> get pending => progress.keys.toSet();
 
   @override
   Set<String> build() => {...?ref.read(prefsProvider).getStringList(downloadsKey)};
@@ -252,29 +255,48 @@ class Downloads extends Notifier<Set<String>> {
     await ref.read(prefsProvider).setStringList(downloadsKey, ids.toList()..sort());
   }
 
+  /// روابط المقطع: ملف واحد، أو آياته كلها.
+  static List<String> urlsOf(AudioTrack track) => track.isSequence ? track.sequenceUrls : [if (track.streamUrl != null) track.streamUrl!];
+
   /// ينزّل المقطع. يعيد false إن تعذّر (بلا شبكة مثلاً).
-  Future<bool> download(AudioTrack track) async {
-    final url = track.streamUrl;
-    if (url == null || track.isYouTube || pending.contains(track.id)) return false;
-    pending.add(track.id);
+  Future<bool> download(AudioTrack track) => track.isYouTube ? Future.value(false) : downloadUrls(track.id, urlsOf(track));
+
+  /// ينزّل كل الروابط تحت معرّف واحد. ما نُزّل قبل الانقطاع يبقى، والمحاولة التالية تكمل الباقي.
+  Future<bool> downloadUrls(String id, List<String> urls) async {
+    if (urls.isEmpty || progress.containsKey(id)) return false;
+    progress[id] = 0;
     state = {...state}; // لإظهار «جارٍ التنزيل»
     try {
-      await ref.read(recitationAudioProvider).cache(url);
+      await cacheAll(
+        ref.read(recitationAudioProvider),
+        urls,
+        cancelled: () => !ref.mounted,
+        onProgress: (done) {
+          if (!ref.mounted) return;
+          progress[id] = done / urls.length;
+          state = {...state};
+        },
+      );
     } catch (_) {
-      pending.remove(track.id);
+      progress.remove(id);
       if (ref.mounted) state = {...state};
       return false;
     }
-    pending.remove(track.id);
+    progress.remove(id);
     if (!ref.mounted) return true;
-    await _save({...state, track.id});
+    await _save({...state, id});
     return true;
   }
 
-  Future<void> remove(AudioTrack track) async {
-    if (track.streamUrl != null) await ref.read(recitationAudioProvider).uncache(track.streamUrl!);
+  Future<void> remove(AudioTrack track) => removeUrls(track.id, urlsOf(track));
+
+  Future<void> removeUrls(String id, List<String> urls) async {
+    final audio = ref.read(recitationAudioProvider);
+    for (final u in urls) {
+      await audio.uncache(u);
+    }
     if (!ref.mounted) return;
-    await _save({...state}..remove(track.id));
+    await _save({...state}..remove(id));
   }
 }
 
@@ -540,7 +562,7 @@ class _TrackRow extends ConsumerWidget {
               textDirection: TextDirection.ltr,
               style: TextStyle(fontSize: 12, color: p.faint),
             ),
-          if (!track.isYouTube && track.streamUrl != null) _DownloadButton(track: track),
+          if (!track.isYouTube && track.playable) _DownloadButton(track: track),
           if (!serverless)
           Semantics(
             toggled: isFavorite,
@@ -583,13 +605,14 @@ class _DownloadButtonState extends ConsumerState<_DownloadButton> {
     final p = context.p;
     final ids = ref.watch(downloadsProvider);
     final downloaded = ids.contains(widget.track.id);
-    final busy = ref.read(downloadsProvider.notifier).pending.contains(widget.track.id);
+    final pct = ref.read(downloadsProvider.notifier).progress[widget.track.id];
+    final busy = pct != null;
     return IconButton(
       key: ValueKey('download-${widget.track.id}'),
       onPressed: busy ? null : () => _tap(downloaded),
-      tooltip: busy ? 'جارٍ التنزيل' : (downloaded ? 'إزالة التنزيل' : 'تنزيل للاستماع بلا إنترنت'),
+      tooltip: busy ? 'جارٍ التنزيل ${arNum((pct * 100).round())}٪' : (downloaded ? 'إزالة التنزيل' : 'تنزيل للاستماع بلا إنترنت'),
       icon: busy
-          ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: p.clay))
+          ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4, value: pct == 0 ? null : pct, color: p.clay))
           : Icon(downloaded ? Icons.download_done_rounded : Icons.download_rounded, color: downloaded ? p.clay : p.faint),
     );
   }

@@ -35,6 +35,7 @@ Future<FakeDevice> _pump(
   bool dark = false,
   FakeAudio? audio,
   DateTime Function()? clock,
+  StoreUpdates? store,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
@@ -47,6 +48,7 @@ Future<FakeDevice> _pump(
       overrides: [
         prefsProvider.overrideWithValue(p),
         appVersionProvider.overrideWithValue(version),
+        storeUpdatesProvider.overrideWithValue(store ?? FakeStore()),
         clockProvider.overrideWithValue(clock ?? () => DateTime.parse('2026-10-15T10:00:00')),
         outboundProvider.overrideWithValue(device.outbound),
         recitationAudioProvider.overrideWithValue(audio ?? FakeAudio()),
@@ -72,7 +74,69 @@ Future<FakeDevice> _pump(
   return device;
 }
 
+class FakeStore implements StoreUpdates {
+  FakeStore([this.update]);
+  StoreUpdate? update;
+  int installs = 0;
+
+  @override
+  Future<StoreUpdate?> check() async => update;
+
+  @override
+  Future<bool> install() async {
+    installs++;
+    return true;
+  }
+}
+
 void main() {
+  group('التحديث من Google Play', () {
+    testWidgets('إصدار أحدث في Play: شريط «تحديث جديد متاح»، و«حدّث الآن» يفتح شاشة Play', (tester) async {
+      final store = FakeStore((priority: 0, immediateAllowed: true, versionCode: 2));
+      await _pump(tester, store: store);
+      expect(find.text('التطبيق'), findsOneWidget); // التطبيق يعمل تحته
+      expect(find.text('تحديث جديد متاح'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('store-update-now')));
+      await tester.pumpAndSettle();
+      expect(store.installs, 1);
+      expect(find.text('تحديث جديد متاح'), findsNothing);
+    });
+
+    testWidgets('«لاحقاً» يؤجّله ثلاثة أيام لهذا الإصدار', (tester) async {
+      final store = FakeStore((priority: 0, immediateAllowed: true, versionCode: 2));
+      var now = DateTime.parse('2026-10-15T10:00:00');
+      await _pump(tester, store: store, clock: () => now);
+      await tester.tap(find.byKey(const ValueKey('store-update-later')));
+      await tester.pumpAndSettle();
+      expect(find.text('تحديث جديد متاح'), findsNothing);
+
+      now = now.add(const Duration(days: 1));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('تحديث جديد متاح'), findsNothing);
+
+      now = now.add(const Duration(days: 3));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('تحديث جديد متاح'), findsOneWidget);
+    });
+
+    testWidgets('أولوية عالية من Play Console: شاشة Play مباشرة بلا سؤال', (tester) async {
+      final store = FakeStore((priority: 5, immediateAllowed: true, versionCode: 3));
+      await _pump(tester, store: store);
+      expect(store.installs, 1);
+      expect(find.text('تحديث جديد متاح'), findsNothing);
+    });
+
+    testWidgets('لا إصدار أحدث (أو غير مثبّت من Play): لا شيء يظهر', (tester) async {
+      await _pump(tester, store: FakeStore());
+      expect(find.text('تحديث جديد متاح'), findsNothing);
+    });
+  });
+
+
   test('الإصدار في الكود يطابق pubspec.yaml', () {
     final version = RegExp(r'^version:\s*([0-9.]+)', multiLine: true).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1);
     expect(appVersion, version);
