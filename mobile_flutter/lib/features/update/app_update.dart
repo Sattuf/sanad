@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_update/in_app_update.dart';
 
 import '../../core/audio.dart';
 import '../../core/platform_services.dart';
@@ -21,10 +23,17 @@ import '../journal/journal_store.dart';
   - الفحص لا يؤخّر الإقلاع ولا يحجب شيئاً إن تعذّر (التطبيق يعمل بلا شبكة): الحجب يحتاج رداً صريحاً من الخادم.
   - آخر ردّ محفوظ على الجهاز، فإصدار حُجب يبقى محجوباً بلا شبكة، ويُرفع الحجب حين يُحدَّث التطبيق أو يخفض الخادم الحد.
   - نص الشاشة محايد دائماً (لا «سند» ولا محتوى)، فلا يحتاج الوضع المتحفّظ معالجة خاصة.
+
+  التحديث من Google Play (يعمل في الوضع بلا خادم أيضاً): عند الفتح وعند كل عودة (مرة كل ٦ ساعات على الأكثر)
+  يسأل التطبيق Play مباشرة: هل في المتجر إصدار أحدث؟
+  - إن وُجد: شريط لطيف «تحديث جديد متاح» بزر «حدّث الآن» يفتح شاشة التحديث من Play نفسه (تنزيل وتثبيت وإعادة تشغيل)،
+    و«لاحقاً» يؤجّله ثلاثة أيام لهذا الإصدار.
+  - إن رُفع الإصدار في Play Console بأولوية ٤ أو ٥ (in-app update priority): تُفتح شاشة Play مباشرة بلا سؤال، للتحديثات العاجلة.
+  - يعمل فقط حين يكون التطبيق مثبّتاً من Google Play (الاختبار المغلق أيضاً)؛ غير ذلك لا يظهر شيء.
 */
 
 /// إصدار التطبيق (versionName) — يطابق `version` في pubspec.yaml بلا رقم البناء، وتحرسه test/app_update_test.dart.
-const appVersion = '1.0.0';
+const appVersion = '1.1.0';
 
 final appVersionProvider = Provider<String>((ref) => appVersion);
 
@@ -98,6 +107,99 @@ class AppUpdateNotifier extends Notifier<UpdateRequirement?> {
 
 final appUpdateProvider = NotifierProvider<AppUpdateNotifier, UpdateRequirement?>(AppUpdateNotifier.new);
 
+// ── التحديث من Google Play ──────────────────────────────────────────────────
+
+/// إصدار أحدث في Google Play: أولويته (٠–٥ من Play Console) ورقم بنائه.
+typedef StoreUpdate = ({int priority, bool immediateAllowed, int? versionCode});
+
+abstract class StoreUpdates {
+  /// يسأل Play عن إصدار أحدث؛ null إن لم يوجد أو تعذّر السؤال.
+  Future<StoreUpdate?> check();
+
+  /// يفتح شاشة التحديث من Google Play. يعيد true إن اكتمل.
+  Future<bool> install();
+}
+
+class PlayStoreUpdates implements StoreUpdates {
+  @override
+  Future<StoreUpdate?> check() async {
+    try {
+      final info = await InAppUpdate.checkForUpdate();
+      if (info.updateAvailability != UpdateAvailability.updateAvailable) return null;
+      return (priority: info.updatePriority, immediateAllowed: info.immediateUpdateAllowed, versionCode: info.availableVersionCode);
+    } catch (_) {
+      return null; // غير مثبّت من Play، أو بلا شبكة
+    }
+  }
+
+  @override
+  Future<bool> install() async {
+    try {
+      return await InAppUpdate.performImmediateUpdate() == AppUpdateResult.success;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+class NoStoreUpdates implements StoreUpdates {
+  @override
+  Future<StoreUpdate?> check() async => null;
+  @override
+  Future<bool> install() async => false;
+}
+
+final storeUpdatesProvider = Provider<StoreUpdates>((ref) => !kIsWeb && Platform.isAndroid ? PlayStoreUpdates() : NoStoreUpdates());
+
+const _storeDismissKey = 'sanad.update.store.later';
+const storeUpdateSnooze = Duration(days: 3);
+const _storeCheckEvery = Duration(hours: 6);
+
+/// الحالة: تحديث متاح لم يؤجّله المستخدم، أو null.
+class StoreUpdateNotifier extends Notifier<StoreUpdate?> {
+  DateTime? _checkedAt;
+
+  @override
+  StoreUpdate? build() => null;
+
+  Future<void> check() async {
+    final now = ref.read(clockProvider)();
+    if (_checkedAt != null && now.difference(_checkedAt!) < _storeCheckEvery) return;
+    _checkedAt = now;
+    final u = await ref.read(storeUpdatesProvider).check();
+    if (!ref.mounted || u == null) return;
+    if (u.priority >= 4 && u.immediateAllowed) {
+      await install(); // عاجل: شاشة Play مباشرة
+      return;
+    }
+    if (_snoozed(u, now)) return;
+    state = u;
+  }
+
+  bool _snoozed(StoreUpdate u, DateTime now) {
+    try {
+      final m = jsonDecode(ref.read(prefsProvider).getString(_storeDismissKey) ?? '') as Map<String, dynamic>;
+      return m['code'] == u.versionCode && now.difference(DateTime.parse(m['at'] as String)) < storeUpdateSnooze;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> install() async {
+    state = null;
+    await ref.read(storeUpdatesProvider).install();
+  }
+
+  Future<void> later() async {
+    final u = state;
+    state = null;
+    if (u == null) return;
+    await ref.read(prefsProvider).setString(_storeDismissKey, jsonEncode({'code': u.versionCode, 'at': ref.read(clockProvider)().toIso8601String()}));
+  }
+}
+
+final storeUpdateProvider = NotifierProvider<StoreUpdateNotifier, StoreUpdate?>(StoreUpdateNotifier.new);
+
 /// يحيط بالتطبيق كله (MaterialApp.builder): يفحص عند الفتح وعند كل عودة من الخلفية،
 /// وحين يُطلب التحديث يستبدل بالتطبيق شاشة «تحديث مطلوب» — فلا يبقى شيء من الشاشات في الشجرة.
 class UpdateGate extends ConsumerStatefulWidget {
@@ -114,7 +216,9 @@ class _UpdateGateState extends ConsumerState<UpdateGate> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(appUpdateProvider.notifier).check();
+      if (!mounted) return;
+      ref.read(appUpdateProvider.notifier).check();
+      ref.read(storeUpdateProvider.notifier).check();
     });
   }
 
@@ -126,7 +230,9 @@ class _UpdateGateState extends ConsumerState<UpdateGate> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ref.read(appUpdateProvider.notifier).check();
+    if (state != AppLifecycleState.resumed) return;
+    ref.read(appUpdateProvider.notifier).check();
+    ref.read(storeUpdateProvider.notifier).check();
   }
 
   @override
@@ -138,7 +244,66 @@ class _UpdateGateState extends ConsumerState<UpdateGate> with WidgetsBindingObse
       ref.read(journalProvider.notifier).lock();
     });
     final required = ref.watch(appUpdateProvider);
-    return required == null ? widget.child : UpdateRequiredScreen(requirement: required);
+    if (required != null) return UpdateRequiredScreen(requirement: required);
+    final store = ref.watch(storeUpdateProvider);
+    if (store == null) return widget.child;
+    return Stack(
+      children: [
+        widget.child,
+        Positioned(left: 12, right: 12, top: MediaQuery.paddingOf(context).top + 8, child: const _StoreUpdateBanner()),
+      ],
+    );
+  }
+}
+
+/// «تحديث جديد متاح» — نص محايد (بلا اسم التطبيق) فيناسب الوضع المتحفّظ.
+class _StoreUpdateBanner extends ConsumerWidget {
+  const _StoreUpdateBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.p;
+    final n = ref.read(storeUpdateProvider.notifier);
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        key: const ValueKey('store-update-banner'),
+        color: p.card,
+        elevation: 6,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.system_update_rounded, color: p.clay),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('تحديث جديد متاح', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.ink)),
+                        Text('يأخذ لحظات، وكل ما حفظته يبقى كما هو.', style: TextStyle(fontSize: 13, height: 1.6, color: p.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(key: const ValueKey('store-update-later'), onPressed: n.later, child: const Text('لاحقاً')),
+                  const SizedBox(width: 4),
+                  FilledButton(key: const ValueKey('store-update-now'), onPressed: n.install, child: const Text('حدّث الآن')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
