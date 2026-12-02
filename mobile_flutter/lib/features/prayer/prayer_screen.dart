@@ -208,10 +208,10 @@ class _SoundPickerState extends ConsumerState<_SoundPicker> {
   late final RecitationAudio _audio = ref.read(recitationAudioProvider);
   bool previewing = false;
 
-  static const _labels = {PrayerSound.voice: 'تنبيه صوتي', PrayerSound.announce: 'حان وقت الصلاة', PrayerSound.alarm: 'منبّه الجهاز'};
+  static const _labels = {PrayerSound.takbir: 'الله أكبر', PrayerSound.announce: 'حان وقت الصلاة', PrayerSound.alarm: 'منبّه الجهاز'};
 
   /// اسم الملف في res/raw
-  static const _files = {PrayerSound.voice: 'prayer_voice', PrayerSound.announce: 'prayer_announce'};
+  static const _files = {PrayerSound.takbir: 'prayer_takbir', PrayerSound.announce: 'prayer_announce'};
 
   @override
   void dispose() {
@@ -269,6 +269,13 @@ class _SoundPickerState extends ConsumerState<_SoundPicker> {
             onPressed: () => _preview(sound),
             icon: Icon(previewing ? Icons.stop_rounded : Icons.play_arrow_rounded),
             label: Text(previewing ? 'إيقاف' : 'استمع'),
+          ),
+        // نسبة التسجيل كما تشترط رخصته (CC BY 3.0) — tool/sounds/README.md
+        if (sound == PrayerSound.takbir)
+          Text(
+            key: const ValueKey('prayer-sound-credit'),
+            'من أذان المسجد النبوي · تسجيل ejaz215 على freesound.org (CC BY 3.0)',
+            style: TextStyle(fontSize: 12, color: t.muted),
           ),
       ],
     );

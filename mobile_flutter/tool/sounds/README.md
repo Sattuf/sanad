@@ -1,22 +1,21 @@
 # أصوات التنبيه
 
 الملفات في `android/app/src/main/res/raw/` (أندرويد يطلبها بالاسم، و`keep.xml` يحميها من حذف الموارد في نسخة الإصدار).
-لا أذان ولا تكبير مسجّل في التطبيق.
+لا أذان كامل في التطبيق؛ تنبيه الصلاة الافتراضي هو التكبير الأول من أذان المسجد النبوي.
 
 | الملف | ما هو | المدة | المصدر |
 |---|---|---|---|
-| `prayer_voice.ogg` | تنبيه دخول وقت الصلاة (الافتراضي) | ١١ ث | تسجيل صوتي قدّمه صاحب سند لاستخدامه في التطبيق، بعد معالجته (الأمر أدناه) |
+| `prayer_takbir.ogg` | تنبيه دخول وقت الصلاة (الافتراضي): «الله أكبر، الله أكبر» | ١٨ ث | النَّفَس الأول من أذان المسجد النبوي، تسجيل [ejaz215 على freesound.org](http://www.freesound.org/people/ejaz215/sounds/33937/) عبر [ويكيميديا كومنز](https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg)، رخصة [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — النسبة ظاهرة تحت اختيار الصوت في «مواقيت الصلاة» |
 | `prayer_announce.ogg` | «حانَ الآنَ وقتُ الصَّلاة» مرتين، خيار ثانٍ لتنبيه الصلاة | ٤ ث | مولَّد لسند بـ ElevenLabs (صوت «Mousa – Deep and calm»، نموذج eleven_multilingual_v2) |
 | `ting.ogg` | طنّة واحدة قصيرة لبقية التذكيرات (الورد، الأذكار، الجمعة، الدعم) | ٠٫٥٥ ث | مولَّدة رقمياً لسند (`ting.py`) — عمل أصلي |
 
 ## إعادة البناء
 
-`recording.m4a` هو التسجيل الأصلي (١٤ ث). المعالجة: حذف ما تحت ٨٠ هرتز وما فوق ١١ ك.هـ، وتنقية الضجيج،
-وبوابة تُسكت الفراغات، وحذف الصمت في البداية والنهاية وتقصير الوقفات إلى نحو ٠٫٤ ث، وتسريع ٨٪ دون تغيير طبقة الصوت،
-وضغط خفيف، وتوحيد الارتفاع (−16 LUFS):
+`madinah.ogg` هو الملف من كومنز (٣ د، ستيريو). المقطع من 0.85 ث إلى 18.6 ث (النفَس الأول: تكبيرتان)، أحادي،
+بحذف ما تحت ٧٠ هرتز، وتوحيد الارتفاع (−16 LUFS)، وتلاشٍ قصير في البداية ونصف ثانية في النهاية. لم يُغيَّر الصوت نفسه:
 
 ```bash
-ffmpeg -i recording.m4a -ac 1 -ar 44100 -af "highpass=f=80,lowpass=f=11000,afftdn=nr=12:nf=-50:tn=1,agate=threshold=0.012:ratio=4:attack=5:release=180:range=0.06,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.30:stop_silence=0.18,atempo=1.08,acompressor=threshold=-18dB:ratio=1.8:attack=10:release=150:makeup=1,loudnorm=I=-16:TP=-1.5:LRA=9,afade=t=in:d=0.03,areverse,afade=t=in:d=0.25,areverse" -c:a libvorbis -q:a 4 prayer_voice.ogg
+ffmpeg -ss 0.85 -to 18.6 -i madinah.ogg -ac 1 -ar 44100 -af "highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.08,areverse,afade=t=in:d=0.6,areverse" -c:a libvorbis -q:a 5 prayer_takbir.ogg
 ```
 
 `announce.mp3` هو المقطع المولَّد (١٫٦ ث)، يُقال مرتين بينهما ٠٫٨ ث:
@@ -30,5 +29,5 @@ python3 ting.py && ffmpeg -i ting.wav -c:a libvorbis -q:a 5 ting.ogg
 ```
 
 قنوات الإشعار في أندرويد (`lib/core/platform_services.dart`): صوت القناة لا يتغيّر بعد إنشائها، فلكل صوت قناة:
-`prayer_voice2` (التنبيه الصوتي) و`prayer_announce` («حان وقت الصلاة») و`prayer` (منبّه الجهاز) للصلاة، و`daily_ting` لبقية التذكيرات.
+`prayer_takbir2` (التكبير) و`prayer_announce` («حان وقت الصلاة») و`prayer` (منبّه الجهاز) للصلاة، و`daily_ting` لبقية التذكيرات.
 القنوات القديمة من النسخ التجريبية تُحذف عند بدء التطبيق.

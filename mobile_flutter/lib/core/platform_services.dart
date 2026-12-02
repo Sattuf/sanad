@@ -94,9 +94,9 @@ final biometricKeyStoreProvider = Provider<BiometricKeyStore>((ref) => DeviceBio
 /// عنوان محايد عمداً حتى لا يكشف شيئاً على شاشة القفل.
 const neutralReminderTitle = 'وِرد اليوم';
 
-/// صوت تنبيه الصلاة: تسجيل سند الصوتي (res/raw/prayer_voice)، أو «حانَ الآنَ وقتُ الصَّلاة» (res/raw/prayer_announce)،
-/// أو صوت منبّه الجهاز. لكلٍّ قناة إشعار في أندرويد، لأن صوت القناة لا يتغيّر بعد إنشائها. لا أذان ولا تكبير مسجّل.
-enum PrayerSound { voice, announce, alarm }
+/// صوت تنبيه الصلاة: «الله أكبر، الله أكبر» من أذان المسجد النبوي (res/raw/prayer_takbir)، أو «حانَ الآنَ وقتُ الصَّلاة»
+/// (res/raw/prayer_announce)، أو صوت منبّه الجهاز. لكلٍّ قناة إشعار في أندرويد، لأن صوت القناة لا يتغيّر بعد إنشائها.
+enum PrayerSound { takbir, announce, alarm }
 
 /// التذكير اليومي المحلي — يُجدول في النظام، فيصل والتطبيق مغلق وبلا شبكة.
 abstract class ReminderScheduler {
@@ -106,7 +106,7 @@ abstract class ReminderScheduler {
   Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today'});
 
   /// منبّه لمرة واحدة في [at] بصوت المنبّه (قناة «مواعيد الصلاة») — المواقيت تتغيّر كل يوم فلا تتكرر.
-  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.voice});
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.takbir});
 
   /// تذكير هادئ لمرة واحدة في [at] (قناة التذكير اليومي، بلا صوت منبّه) — كأذكار ما بعد الصلاة.
   Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'});
@@ -147,9 +147,10 @@ class DeviceReminderScheduler implements ReminderScheduler {
           onDidReceiveNotificationResponse: (r) => onOpen?.call(r.payload ?? '/today'),
         );
         // قنوات قديمة بأصوات أخرى (صوت القناة لا يتغيّر بعد إنشائها): daily بالصوت الافتراضي،
-        // وقنوات النسخ التجريبية (الرنّة، والتكبير، والصوت المولَّد) — حلّت محلّها daily_ting وprayer_voice2
+        // وقنوات النسخ السابقة (الرنّة، والتكبير الأول، والتسجيل الصوتي) — حلّت محلّها daily_ting وprayer_takbir2.
+        // (معرّف قناة محذوفة إن أُعيد استعماله يرجع بإعداداتها وصوتها القديم، فللتكبير الجديد معرّف جديد)
         final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-        for (final old in const ['daily', 'daily_soft', 'prayer_adhan', 'prayer_takbir', 'prayer_voice']) {
+        for (final old in const ['daily', 'daily_soft', 'prayer_adhan', 'prayer_takbir', 'prayer_voice', 'prayer_voice2']) {
           try {
             await android?.deleteNotificationChannel(channelId: old);
           } catch (_) {}
@@ -195,7 +196,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.voice}) async {
+  Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.takbir}) async {
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final exact = await android?.canScheduleExactNotifications() ?? false;
@@ -207,12 +208,12 @@ class DeviceReminderScheduler implements ReminderScheduler {
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           switch (sound) {
-            PrayerSound.voice => 'prayer_voice2',
+            PrayerSound.takbir => 'prayer_takbir2',
             PrayerSound.announce => 'prayer_announce',
             PrayerSound.alarm => 'prayer',
           },
           switch (sound) {
-            PrayerSound.voice => 'مواعيد الصلاة',
+            PrayerSound.takbir => 'مواعيد الصلاة: الله أكبر',
             PrayerSound.announce => 'مواعيد الصلاة: حان وقت الصلاة',
             PrayerSound.alarm => 'مواعيد الصلاة: منبّه الجهاز',
           },
@@ -223,7 +224,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
           // صوت المنبّه في الجهاز، ويُسمع وإن كان الهاتف على الصامت كأي منبّه
           audioAttributesUsage: AudioAttributesUsage.alarm,
           sound: switch (sound) {
-            PrayerSound.voice => const RawResourceAndroidNotificationSound('prayer_voice'),
+            PrayerSound.takbir => const RawResourceAndroidNotificationSound('prayer_takbir'),
             PrayerSound.announce => const RawResourceAndroidNotificationSound('prayer_announce'),
             PrayerSound.alarm => const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
           },

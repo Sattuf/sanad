@@ -27,7 +27,7 @@ const adhkarDelay = Duration(minutes: 20);
 const adhkarDays = 7;
 
 class PrayerSettings {
-  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}, this.afterAdhkar = false, this.sound = PrayerSound.voice});
+  const PrayerSettings({this.lat, this.lng, this.methodId = 'umm-al-qura', this.alarms = const {}, this.afterAdhkar = false, this.sound = PrayerSound.takbir});
 
   factory PrayerSettings.fromJson(Map<String, dynamic> j) => PrayerSettings(
         lat: (j['lat'] as num?)?.toDouble(),
@@ -38,8 +38,8 @@ class PrayerSettings {
             if (Prayer.values.any((p) => p.name == n)) Prayer.values.byName(n),
         },
         afterAdhkar: j['afterAdhkar'] == true,
-        // «adhan» أو «takbir» من نسخ تجريبية سابقة، أو قيمة غير معروفة: التسجيل الصوتي
-        sound: PrayerSound.values.where((v) => v.name == j['sound']).firstOrNull ?? PrayerSound.voice,
+        // «adhan» أو «voice» من نسخ سابقة، أو قيمة غير معروفة: التكبير
+        sound: PrayerSound.values.where((v) => v.name == j['sound']).firstOrNull ?? PrayerSound.takbir,
       );
 
   final double? lat;
@@ -71,7 +71,7 @@ class PrayerSettings {
         'method': methodId,
         'alarms': [for (final p in Prayer.values) if (alarms.contains(p)) p.name],
         if (afterAdhkar) 'afterAdhkar': true,
-        if (sound != PrayerSound.voice) 'sound': sound.name,
+        if (sound != PrayerSound.takbir) 'sound': sound.name,
       };
 }
 
