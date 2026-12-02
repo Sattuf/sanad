@@ -1,4 +1,3 @@
-import '../../core/features.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -46,14 +45,7 @@ class Season {
 }
 
 /// موسم اليوم إن وُجد — الأخصّ أولاً: عرفة، ثم العشر، ثم رمضان، ثم الجمعة.
-/// والختمة مخفية في هذا الإصدار (lib/core/features.dart): فإجراء الموسم الذي ينتهي إليها يصير استماعاً إلى القرآن.
 Season? seasonFor(DateTime now) {
-  final s = _seasonFor(now);
-  if (s == null || showKhatma || !s.route.startsWith('/khatma')) return s;
-  return Season(kind: s.kind, label: s.label, title: s.title, text: s.text, source: s.source, action: 'استمع إلى القرآن', route: '/library');
-}
-
-Season? _seasonFor(DateTime now) {
   final h = hijriOf(now);
   if (h.month == 12 && h.day == 9) {
     return const Season(
@@ -73,8 +65,8 @@ Season? _seasonFor(DateTime now) {
       title: 'أحب الأيام إلى الله العمل فيها',
       text: '«ما من أيامٍ العملُ الصالح فيها أحبّ إلى الله من هذه الأيام» يعني أيام العشر.',
       source: 'رواه أبو داود (2438) والترمذي (757)، وصححه الألباني، وأصله في البخاري (969)',
-      action: 'ابدأ ختمة في العشر',
-      route: '/khatma/new?title=ختمة العشر',
+      action: 'استمع إلى القرآن',
+      route: '/library',
     );
   }
   if (h.month == 9) {
@@ -84,19 +76,19 @@ Season? _seasonFor(DateTime now) {
       title: 'شهر القرآن',
       text: '«كان جبريل يلقاه في كل ليلة من رمضان فيدارسه القرآن».',
       source: 'رواه البخاري (6)',
-      action: 'ختمة رمضان مع أهلك',
-      route: '/khatma/new?title=ختمة رمضان',
+      action: 'استمع إلى القرآن',
+      route: '/library',
     );
   }
   if (h.month == 8 && h.day >= 20) {
     return const Season(
       kind: SeasonKind.ramadanSoon,
       label: 'رمضان قريب',
-      title: 'استعدّ لختمة رمضان',
+      title: 'استعدّ لرمضان بالقرآن',
       text: '«من صام رمضان إيماناً واحتساباً غُفر له ما تقدّم من ذنبه».',
       source: 'رواه البخاري (38) ومسلم (760)',
-      action: 'جهّز ختمة رمضان',
-      route: '/khatma/new?title=ختمة رمضان',
+      action: 'استمع إلى القرآن',
+      route: '/library',
     );
   }
   if (now.weekday == DateTime.friday) {

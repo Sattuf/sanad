@@ -46,11 +46,7 @@ FirebaseOptions? firebaseOptionsFor(TargetPlatform platform) {
 /// نص الإشعار الظاهر: عام دائماً، ومحايد تماماً في الوضع المتحفّظ.
 ({String title, String body}) pushText(String? kind, {required bool discreet}) {
   if (discreet) return (title: 'ملاحظاتي', body: 'لديك تحديث جديد');
-  final body = switch (kind) {
-    'khatma.completed' => 'اكتملت الختمة',
-    _ => 'لديك تحديث جديد',
-  };
-  return (title: 'سند', body: body);
+  return (title: 'سند', body: 'لديك تحديث جديد');
 }
 
 /// يعرض الإشعار من رسالة الخادم (أندرويد). يعمل في العزلة الخلفية أيضاً (التطبيق مغلق)، فيقرأ الوضع المتحفّظ من التخزين مباشرة.

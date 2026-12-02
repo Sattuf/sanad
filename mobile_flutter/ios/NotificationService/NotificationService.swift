@@ -32,7 +32,6 @@ class NotificationService: UNNotificationServiceExtension {
     if discreet { return ("ملاحظاتي", "لديك تحديث جديد") }
     let body: String
     switch kind {
-    case "khatma.completed": body = "اكتملت الختمة"
     default: body = "لديك تحديث جديد"
     }
     return ("سند", body)

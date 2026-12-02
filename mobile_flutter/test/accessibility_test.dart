@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sanad/core/features.dart';
 
 import 'today_screen_test.dart' show FakeServer, pumpApp, signedInServer;
 
@@ -20,58 +19,6 @@ Open _at(String location, {FakeServer Function()? server, bool signedIn = false,
       await pumpApp(tester, location: location, server: server?.call(), refreshToken: signedIn ? 'r1' : null, dark: dark, reduceMotion: true, prefs: prefs);
     };
 
-Map<String, Object?> _khatmaJson() => {
-  'id': 'k1',
-  'mode': 'Group',
-  'title': 'ختمة الأسرة',
-  'intention': 'على نية والدي',
-  'isOwner': true,
-  'round': 1,
-  'targetDate': null,
-  'completedAtUtc': null,
-  'doneCount': 2,
-  'members': [
-    {'memberKey': 'me', 'displayName': 'سالم', 'isMe': true, 'isOwner': true, 'assignedJuz': 2, 'doneJuz': 2},
-    {'memberKey': 'm2', 'displayName': 'خالد', 'isMe': false, 'isOwner': false, 'assignedJuz': 1, 'doneJuz': 0},
-  ],
-  'juz': [
-    for (var i = 1; i <= 30; i++) {'index': i, 'memberKey': i <= 2 ? 'me' : (i == 3 ? 'm2' : null), 'isMine': i <= 2, 'done': i <= 2},
-  ],
-  'inviteCode': 'ABCDE23456',
-  'updatedAtUtc': null,
-};
-
-final _plan = {
-  'id': 'p1',
-  'key': 'hisn',
-  'version': 1,
-  'title': 'حصن المسلم',
-  'summary': 'ورد يومي من الأذكار والآيات.',
-  'durationDays': 2,
-  'minutesPerDay': 10,
-  'author': {'id': 'a1', 'displayName': 'الشيخ عبدالله', 'bio': 'إمام ومرشد.', 'consentDate': '2026-09-20'},
-  'contents': 'خطة قصيرة.',
-  'days': [
-    for (var d = 1; d <= 2; d++)
-      {
-        'day': d,
-        'items': [
-          {'kind': 'Quran', 'quranKey': 'kursi', 'title': 'آية الكرسي', 'repeat': 1},
-          {'kind': 'Dhikr', 'title': 'التسبيح', 'text': 'سبحان الله وبحمده', 'source': 'متفق عليه', 'repeat': 3},
-          {'kind': 'Note', 'text': 'اقرأ بتدبّر.', 'repeat': 1},
-        ],
-      },
-  ],
-};
-
-FakeServer _plansServer() => FakeServer()
-  ..json('GET /api/v1/public/companion/plans', [_plan])
-  ..json('GET /api/v1/public/companion/plans/p1', _plan);
-
-final Map<String, Object> _enrolled = {
-  'sanad.plans.enrollment.v1':
-      '{"planId":"p1","planKey":"hisn","planVersion":1,"durationDays":2,"title":"حصن المسلم","authorName":"الشيخ عبدالله","startedAt":"2026-10-01T08:00:00Z","completedDays":[],"lastCompletedOn":null,"remoteId":null}',
-};
 
 final screens = <String, Open>{
   'يومي': _at('/today'),
@@ -95,14 +42,6 @@ final screens = <String, Open>{
   'الحساب — مسجَّل': _at('/account', server: signedInServer, signedIn: true),
   'المكتبة': _at('/library'),
   'المكتبة — مسجَّل': _at('/library', server: () => signedInServer()..json('GET /api/v1/library', [])..json('GET /api/v1/me/favorites', []), signedIn: true),
-  'الختمة — زائر': _at('/khatma'),
-  'الختمة — قائمتي': _at('/khatma', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', [_khatmaJson()]), signedIn: true),
-  'ختمة جديدة': _at('/khatma/new', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', []), signedIn: true),
-  'الانضمام إلى ختمة': _at('/khatma/join', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas', []), signedIn: true),
-  'ختمة جماعية': _at('/khatma/k1', server: () => signedInServer()..json('GET /api/v1/me/companion/khatmas/k1', _khatmaJson()), signedIn: true),
-  'خطط الشيوخ': _at('/sheikh-plans', server: _plansServer),
-  'تفاصيل خطة شيخ': _at('/sheikh-plans/p1', server: _plansServer),
-  'ورد خطة شيخ': _at('/sheikh-plans/read', server: _plansServer, prefs: _enrolled),
   'المفضلة': _at('/favorites', server: () => signedInServer()..json('GET /api/v1/me/favorites', []), signedIn: true),
 };
 
@@ -134,16 +73,6 @@ Future<List<String>> _evaluate(WidgetTester tester, String where) async {
 }
 
 void main() {
-  // الختمة وخطط الشيوخ مخفيتان في الإصدار الأول؛ هذه الاختبارات تشغّل شاشاتهما فتُظهرهما
-  setUp(() {
-    showKhatma = true;
-    showSheikhPlans = true;
-  });
-  tearDown(() {
-    showKhatma = false;
-    showSheikhPlans = false;
-  });
-
   for (final MapEntry(key: name, value: open) in screens.entries) {
     for (final dark in [false, true]) {
       testWidgets('إرشادات الوصول: $name${dark ? ' — ليلي' : ''}', (tester) async {

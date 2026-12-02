@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sanad/core/features.dart';
 import 'package:sanad/app/router.dart';
 
 import 'today_screen_test.dart' show pumpApp;
@@ -18,19 +17,9 @@ Future<void> openExternal(WidgetTester tester, String url) async {
 String location() => router.routerDelegate.currentConfiguration.uri.path;
 
 void main() {
-  // الختمة وخطط الشيوخ مخفيتان في الإصدار الأول؛ هذه الاختبارات تشغّل شاشاتهما فتُظهرهما
-  setUp(() {
-    showKhatma = true;
-    showSheikhPlans = true;
-  });
-  tearDown(() {
-    showKhatma = false;
-    showSheikhPlans = false;
-  });
-
-  test('الروابط الخارجية: دعوة الختمة فقط، وما عداها «اليوم»؛ والتنقل الداخلي كما هو', () {
-    expect(guardRoute(Uri.parse('sanad://open/khatma/join?code=ABCDEFGHJK')), isNull);
+  test('الروابط الخارجية كلها «اليوم»؛ والتنقل الداخلي كما هو', () {
     for (final url in [
+      'sanad://open/khatma/join?code=ABCDEFGHJK',
       'sanad://open/wird/morning?from=نص من خارج التطبيق',
       'sanad://open/khatma/new?title=عنوان من خارج التطبيق',
       'sanad://open/login/two-factor',
@@ -42,10 +31,13 @@ void main() {
     ]) {
       expect(guardRoute(Uri.parse(url)), '/today', reason: url);
     }
-    for (final path in ['/wird/morning?from=اليوم', '/khatma/new?title=x', '/journal', '/khatma/join?code=ABCDEFGHJK', '/account']) {
+    for (final path in ['/wird/morning?from=اليوم', '/journal', '/account']) {
       expect(guardRoute(Uri.parse(path)), isNull, reason: path);
     }
-    expect(guardRoute(Uri.parse('/directory')), '/today');
+    // صفحات محذوفة: «شيخ موثوق»، والختمة وخطط الشيوخ (archive/)
+    for (final path in ['/directory', '/khatma', '/khatma/join?code=ABCDEFGHJK', '/sheikh-plans/p1']) {
+      expect(guardRoute(Uri.parse(path)), '/today', reason: path);
+    }
   });
 
   testWidgets('رابط خارجي إلى ورد بنص مدسوس يفتح «اليوم» ولا يعرض النص', (tester) async {
@@ -55,11 +47,11 @@ void main() {
     expect(find.text('نص مدسوس'), findsNothing);
   });
 
-  testWidgets('رابط دعوة الختمة الخارجي يفتح صفحة الانضمام بالرمز', (tester) async {
+  testWidgets('رابط دعوة ختمة قديم يفتح «اليوم» بدل صفحة خطأ', (tester) async {
     await pumpApp(tester);
     await openExternal(tester, 'sanad://open/khatma/join?code=ABCDEFGHJK');
-    expect(location(), '/khatma/join');
-    expect(find.text('ABCDEFGHJK'), findsOneWidget);
+    expect(location(), '/today');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('شاشة رمز التحقق بلا تذكرة تعود إلى الدخول بدل شاشة خطأ', (tester) async {

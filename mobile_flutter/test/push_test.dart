@@ -34,9 +34,9 @@ class FakePushTokens implements PushTokens {
 void main() {
   group('نص الإشعار', () {
     test('عام بحسب النوع، ولا يحمل أي محتوى', () {
-      // أنواع «شيخ موثوق» المحذوفة تعود إلى النص العام
+      // أنواع الميزات المحذوفة («شيخ موثوق»، الختمة) تعود إلى النص العام
       expect(pushText('message.new', discreet: false), (title: 'سند', body: 'لديك تحديث جديد'));
-      expect(pushText('khatma.completed', discreet: false), (title: 'سند', body: 'اكتملت الختمة'));
+      expect(pushText('khatma.completed', discreet: false), (title: 'سند', body: 'لديك تحديث جديد'));
       expect(pushText('شيء-جديد', discreet: false), (title: 'سند', body: 'لديك تحديث جديد'));
       expect(pushText(null, discreet: false).body, 'لديك تحديث جديد');
     });

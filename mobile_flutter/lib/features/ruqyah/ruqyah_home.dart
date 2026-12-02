@@ -1,4 +1,3 @@
-import '../../core/features.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -92,38 +91,6 @@ class _RuqyahHomeScreenState extends ConsumerState<RuqyahHomeScreen> {
           const SectionLabel('كل الأوراد'),
           PaperList(children: [for (final c in r.collections) _CollectionRow(collection: c)]),
           const SizedBox(height: 26),
-          if (showSheikhPlans) ...[
-          const SectionLabel('خطط الشيوخ'),
-          DoorTile(
-            key: const ValueKey('sheikh-plans-door'),
-            icon: Icons.menu_book_rounded,
-            title: 'خطط يعدّها شيوخ',
-            sub: 'بإذنهم المكتوب: من سبعة أيام إلى أربعين يوماً',
-            onTap: () => context.push('/sheikh-plans'),
-            bg: p.peach,
-            fg: p.ink,
-            accent: p.peachInk,
-            minHeight: 0,
-            radius: 24,
-          ),
-          const SizedBox(height: 26),
-          ],
-          if (showKhatma) ...[
-          const SectionLabel('الختمة'),
-          DoorTile(
-            key: const ValueKey('khatma-door'),
-            icon: Icons.groups_rounded,
-            title: 'ختمة مع أسرتك',
-            sub: 'ثلاثون جزءاً، لكلٍّ أجزاؤه، وتكتمل الوردة بالجميع',
-            onTap: () => context.push('/khatma'),
-            bg: p.sage,
-            fg: p.ink,
-            accent: p.sageInk,
-            minHeight: 0,
-            radius: 24,
-          ),
-          const SizedBox(height: 26),
-          ],
           // تعلّم: قائمة واحدة مرتّبة بالأهم — كيف ترقي، ثم ضوابطها، ثم الوقاية، ثم الميزان
           const SectionLabel('تعلّم الرقية'),
           PaperList(

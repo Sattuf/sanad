@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sanad/core/features.dart';
 import 'package:sanad/features/seasons/seasons.dart';
 
 import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal;
@@ -10,16 +9,6 @@ import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal;
 */
 
 void main() {
-  // الختمة وخطط الشيوخ مخفيتان في الإصدار الأول؛ هذه الاختبارات تشغّل شاشاتهما فتُظهرهما
-  setUp(() {
-    showKhatma = true;
-    showSheikhPlans = true;
-  });
-  tearDown(() {
-    showKhatma = false;
-    showSheikhPlans = false;
-  });
-
   group('التاريخ الهجري', () {
     test('أم القرى: تواريخ معروفة', () {
       // ١ رمضان ١٤٤٧ = ١٨ فبراير ٢٠٢٦، ويوم عرفة ١٤٤٧ = ٢٦ مايو ٢٠٢٦
@@ -96,12 +85,15 @@ void main() {
       expect(find.byKey(const ValueKey('season-friday')), findsNothing);
     });
 
-    testWidgets('رمضان: زر الختمة يفتح ختمة جديدة بعنوان «ختمة رمضان»', (tester) async {
+    testWidgets('رمضان: زر الموسم يفتح «استمع»', (tester) async {
       await pumpApp(tester, today: '2026-02-19');
       await reveal(tester, find.byKey(const ValueKey('season-ramadan')));
+      expect(find.text('استمع إلى القرآن'), findsOneWidget);
+      await reveal(tester, find.byKey(const ValueKey('season-action')));
       await tester.tap(find.byKey(const ValueKey('season-action')));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(TextField, 'ختمة رمضان'), findsOneWidget);
+      expect(find.byKey(const ValueKey('season-ramadan')), findsNothing);
+      expect(find.widgetWithText(TextField, 'ختمة رمضان'), findsNothing);
     });
 
     testWidgets('رفض الإذن: لا تذكير ورسالة إرشاد', (tester) async {

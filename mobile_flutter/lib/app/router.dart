@@ -1,4 +1,3 @@
-import '../core/features.dart';
 import '../features/support/support_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,9 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../features/prayer/prayer_screen.dart';
 import '../features/account/account_screen.dart';
 import '../features/account/login_screen.dart';
-import '../features/khatma/khatma_screens.dart';
 import '../features/library/library_screens.dart';
-import '../features/plans/plan_screens.dart';
 import '../features/companion/awareness_screen.dart';
 import '../features/companion/programs_screen.dart';
 import '../features/companion/sakina_screen.dart';
@@ -29,27 +26,18 @@ import '../theme/palette.dart';
   المسارات نفسها في الويب (docs/flutter-app-plan.md §4)، فتعمل الروابط العميقة بالشكل نفسه.
   الرفيق بلا حساب كاملاً، والرقية والمكتبة، والدليل والحجز والمحادثة والتوصيات والإشعارات (الأسابيع 7–9).
 */
-/// صفحات «شيخ موثوق» (الدليل والحجز والمحادثة والتوصيات والبلاغات) حُذفت من سند (ADR-0027). الروابط القديمة إليها
-/// (إشعار قديم، رابط مشاركة) تفتح «اليوم» بدل صفحة خطأ.
-const _removedPrefixes = ['/directory', '/providers', '/organizations', '/book', '/bookings', '/conversations', '/recommendations', '/notifications', '/report'];
+/// صفحات حُذفت من سند: «شيخ موثوق» (الدليل والحجز والمحادثة والتوصيات والبلاغات، ADR-0027)، والختمة وخطط الشيوخ
+/// (نُقلتا إلى archive/ في جذر المستودع). الروابط القديمة إليها (إشعار قديم، رابط مشاركة) تفتح «اليوم» بدل صفحة خطأ.
+const _removedPrefixes = ['/directory', '/providers', '/organizations', '/book', '/bookings', '/conversations', '/recommendations', '/notifications', '/report', '/khatma', '/sheikh-plans'];
 
 /// رابط من خارج التطبيق (sanad://open/… من صفحة ويب أو تطبيق آخر) يحمل مخططاً ومضيفاً؛ التنقل الداخلي مسار فقط.
-/// أي صفحة ويب تستطيع فتح هذه الروابط، فلا يُقبل منها إلا دعوة الختمة (والرمز فيها يُنقّى قبل استعماله).
-/// غيرها يفتح «اليوم»: فلا يملأ رابطٌ خارجي نصاً في شاشة ورد أو عنوان ختمة، ولا يفتح شاشة تنتظر بيانات داخلية.
-const _externalPaths = {'/khatma/join'};
-
+/// أي صفحة ويب تستطيع فتح هذه الروابط، فكلها تفتح «اليوم»: فلا يملأ رابطٌ خارجي نصاً في شاشة ورد،
+/// ولا يفتح شاشة تنتظر بيانات داخلية.
 @visibleForTesting
 String? guardRoute(Uri uri) {
   final path = uri.path;
-  if ((uri.hasScheme || uri.host.isNotEmpty) && !_externalPaths.contains(path)) return '/today';
+  if (uri.hasScheme || uri.host.isNotEmpty) return '/today';
   return _removedPrefixes.any((p) => path == p || path.startsWith('$p/')) ? '/today' : null;
-}
-
-/// ميزات مخفية في هذا الإصدار (lib/core/features.dart): أي رابط إليها يفتح «اليوم».
-String? _hiddenFeature(String path) {
-  bool under(String p) => path == p || path.startsWith('$p/');
-  if ((!showKhatma && under('/khatma')) || (!showSheikhPlans && under('/sheikh-plans'))) return '/today';
-  return null;
 }
 
 final router = GoRouter(
@@ -57,7 +45,7 @@ final router = GoRouter(
   initialLocation: '/today',
   // رابط لا يطابق مساراً (رابط قديم، أو عنوان رجوع من مزود دخول) يفتح «اليوم» بدل صفحة خطأ
   onException: (_, _, router) => router.go('/today'),
-  redirect: (_, state) => guardRoute(state.uri) ?? _hiddenFeature(state.uri.path),
+  redirect: (_, state) => guardRoute(state.uri),
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
@@ -112,25 +100,6 @@ final router = GoRouter(
     GoRoute(path: '/prayer', builder: (_, _) => const PrayerScreen()),
     GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
     GoRoute(path: '/account', builder: (_, _) => Scaffold(appBar: AppBar(), body: const AccountScreen())),
-    // الختمة: القائمة، ثم الجديدة والانضمام (قبل :id حتى لا تُقرأ كمعرّف)
-    GoRoute(
-      path: '/khatma',
-      builder: (_, _) => const KhatmaListScreen(),
-      routes: [
-        GoRoute(path: 'new', builder: (_, state) => NewKhatmaScreen(title: state.uri.queryParameters['title'])),
-        GoRoute(path: 'join', builder: (_, state) => JoinKhatmaScreen(code: state.uri.queryParameters['code'])),
-        GoRoute(path: ':id', builder: (_, state) => KhatmaScreen(id: state.pathParameters['id']!)),
-      ],
-    ),
-    // خطط الشيوخ: القراءة قبل :id حتى لا تُقرأ كمعرّف
-    GoRoute(
-      path: '/sheikh-plans',
-      builder: (_, _) => const SheikhPlansScreen(),
-      routes: [
-        GoRoute(path: 'read', builder: (_, _) => const SheikhPlanReaderScreen()),
-        GoRoute(path: ':id', builder: (_, state) => SheikhPlanDetailScreen(id: state.pathParameters['id']!)),
-      ],
-    ),
     GoRoute(path: '/self-ruqyah', builder: (_, state) => SelfRuqyahScreen(initialMode: state.uri.queryParameters['mode'])),
     GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
     GoRoute(path: '/privacy-mode', builder: (_, _) => const PrivacyScreen()),
