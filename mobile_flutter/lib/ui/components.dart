@@ -878,7 +878,7 @@ class SakinaChip extends StatelessWidget {
   }
 }
 
-/// مقياس الهدوء ٠–١٠ (اختياري) — قبل جلسة الرقية وبعدها.
+/// مقياس الهدوء 0–10 (اختياري) — قبل جلسة الرقية وبعدها.
 class CalmnessScale extends StatelessWidget {
   const CalmnessScale({super.key, required this.label, required this.value, required this.onChanged});
   final String label;

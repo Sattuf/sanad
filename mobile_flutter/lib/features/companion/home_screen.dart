@@ -290,7 +290,7 @@ class _NextPrayerLine extends ConsumerWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: () => context.push('/prayer'),
         child: ConstrainedBox(
-          // هدف لمس لا يقل عن ٤٨ نقطة
+          // هدف لمس لا يقل عن 48 نقطة
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             mainAxisSize: MainAxisSize.min,

@@ -50,14 +50,14 @@ void main() {
   shot('المذكّرة — الاتجاه', (tester) async {
     await pumpApp(tester, location: '/journal', prefs: {'sanad.companion.v1': active});
     await createWithDays(tester);
-    await reveal(tester, find.text('آخر ١٤ يوماً'));
+    await reveal(tester, find.text('آخر 14 يوماً'));
     await snap('journal_trends.png');
   });
 
   shot('المذكّرة — ليلي', (tester) async {
     await pumpApp(tester, location: '/journal', prefs: {'sanad.companion.v1': active}, dark: true);
     await createWithDays(tester);
-    await reveal(tester, find.text('آخر ١٤ يوماً'));
+    await reveal(tester, find.text('آخر 14 يوماً'));
     await snap('journal_dark.png');
   });
 

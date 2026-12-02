@@ -189,7 +189,7 @@ void main() {
   testWidgets('اليوم: التحية وبطاقة «الآن» بورد الوقت، و«ابدأ الورد» يفتح الورد بالعدّاد', (tester) async {
     await pumpApp(tester);
     expect(find.text('صباح الخير'), findsOneWidget);
-    expect(find.textContaining('الخميس، ١٥ أكتوبر · '), findsOneWidget);
+    expect(find.textContaining('الخميس، 15 أكتوبر · '), findsOneWidget);
     expect(find.text('الآن · أذكار الصباح'), findsOneWidget);
     expect(find.text('ابدأ يومك محصّناً'), findsOneWidget);
     // ثلاثة أبواب فقط
@@ -218,11 +218,11 @@ void main() {
       'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-14', 'done': {}, 'activeDays': {}, 'finished': []}),
     });
     expect(find.text('وِرد اليوم'), findsOneWidget);
-    expect(find.textContaining('من ٧'), findsNothing);
+    expect(find.textContaining('من 7'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('plan-strip')));
     await tester.pumpAndSettle();
     expect(find.text('وِرد اليوم من «أساس التحصين»'), findsOneWidget);
-    expect(find.textContaining('اليوم ٢'), findsNothing);
+    expect(find.textContaining('اليوم 2'), findsNothing);
   });
 
   testWidgets('حين تحتاج: سكينة شاشة كاملة بزر خروج، وجلسة الرقية تفتح المرشد', (tester) async {

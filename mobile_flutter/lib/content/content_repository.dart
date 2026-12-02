@@ -124,7 +124,8 @@ class ContentRepository {
   /// من نصوص JSON (تُقرأ من الأصول في التطبيق، ومن الملفات في الاختبارات).
   factory ContentRepository.fromJson({required String quranJson, required String companionJson, required String stringsJson, required String ruqyahJson}) {
     final q = jsonDecode(quranJson) as Map<String, dynamic>;
-    final c = jsonDecode(companionJson) as Map<String, dynamic>;
+    // أرقام المحتوى لاتينية كبقية التطبيق
+    final c = jsonDecode(latinDigits(companionJson)) as Map<String, dynamic>;
     final quiz = c['quiz'] as Map<String, dynamic>;
     final guide = c['guide'] as Map<String, dynamic>;
     final hand = guide['hand'] as Map<String, dynamic>;
@@ -184,9 +185,9 @@ class ContentRepository {
       trendDays: journal['trendDays'] as int,
       trendMinEntries: journal['trendMinEntries'] as int,
       stableDelta: (journal['stableDelta'] as num).toDouble(),
-      strings: (jsonDecode(stringsJson) as Map<String, dynamic>)['ar'] as Map<String, dynamic>,
-      account: AccountStrings.fromJson((jsonDecode(stringsJson) as Map<String, dynamic>)['account'] as Map<String, dynamic>),
-      ruqyah: RuqyahContent.fromJson(ruqyahJson),
+      strings: (jsonDecode(latinDigits(stringsJson)) as Map<String, dynamic>)['ar'] as Map<String, dynamic>,
+      account: AccountStrings.fromJson((jsonDecode(latinDigits(stringsJson)) as Map<String, dynamic>)['account'] as Map<String, dynamic>),
+      ruqyah: RuqyahContent.fromJson(latinDigits(ruqyahJson)),
       onboarding: Onboarding.fromJson(c['onboarding'] as Map<String, dynamic>),
       assistant: AssistantContent.fromJson(c['assistant'] as Map<String, dynamic>),
     );

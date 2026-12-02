@@ -11,7 +11,7 @@ import '../theme/theme.dart';
 /// صورة المشهد؛ المخطوطة بلا صورة فتأخذ صورة القنديل.
 String sceneAsset(SceneTheme theme) => 'assets/scenes/${theme == SceneTheme.manuscript ? 'lantern' : theme.name}.jpg';
 
-/// عنوان الصفحة الكبير (أميري ٣٨) وسطره الشارح.
+/// عنوان الصفحة الكبير (أميري 38) وسطره الشارح.
 class DisplayTitle extends StatelessWidget {
   const DisplayTitle(this.title, {super.key, this.sub, this.size = 38});
   final String title;

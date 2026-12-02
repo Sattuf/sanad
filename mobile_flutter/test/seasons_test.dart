@@ -11,13 +11,13 @@ import 'today_screen_test.dart' show FakeDevice, pumpApp, reveal;
 void main() {
   group('التاريخ الهجري', () {
     test('أم القرى: تواريخ معروفة', () {
-      // ١ رمضان ١٤٤٧ = ١٨ فبراير ٢٠٢٦، ويوم عرفة ١٤٤٧ = ٢٦ مايو ٢٠٢٦
+      // 1 رمضان 1447 = 18 فبراير 2026، ويوم عرفة 1447 = 26 مايو 2026
       expect(hijriOf(DateTime(2026, 2, 18)), (day: 1, month: 9, year: 1447));
       expect(hijriOf(DateTime(2026, 5, 26)), (day: 9, month: 12, year: 1447));
     });
 
     test('التنسيق بالأرقام العربية واسم الشهر', () {
-      expect(formatHijri((day: 1, month: 9, year: 1447)), '١ رمضان ١٤٤٧هـ');
+      expect(formatHijri((day: 1, month: 9, year: 1447)), '1 رمضان 1447هـ');
     });
   });
 

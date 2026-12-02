@@ -70,7 +70,7 @@ void main() {
     expect(saved['activeProgramId'], p.id);
     expect(saved['startedOn'], '2026-10-15');
     expect(find.text(p.plan.first.title), findsOneWidget);
-    expect(find.textContaining('اليوم ١', skipOffstage: false), findsNothing);
+    expect(find.textContaining('اليوم 1', skipOffstage: false), findsNothing);
     // اعتماد الخطة يفعّل تذكيراً يومياً بوِردها
     expect(jsonDecode(prefs.getString('sanad.reminders')!), isNotEmpty);
   });
@@ -88,7 +88,7 @@ void main() {
   testWidgets('البرنامج الحالي: بلا عدّ أيام، و«وِرد اليوم» يفتح وِرده', (tester) async {
     final f = content.programById('foundation-7')!;
     await pumpApp(tester, location: '/programs/foundation-7', prefs: {'sanad.companion.v1': state(active: 'foundation-7', startedOn: '2026-10-13')});
-    expect(find.textContaining('من ٧', skipOffstage: false), findsNothing);
+    expect(find.textContaining('من 7', skipOffstage: false), findsNothing);
     expect(find.text('خريطة الأيام', skipOffstage: false), findsNothing);
     await tester.tap(find.text('وِرد اليوم'));
     await tester.pumpAndSettle();

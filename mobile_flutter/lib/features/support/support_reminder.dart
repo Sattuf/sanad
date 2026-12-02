@@ -26,7 +26,7 @@ const supportPauseAfterGift = Duration(days: 30);
 const supportReminderHour = 20;
 const supportReminderMinute = 30;
 
-/// أوقات التذكيرات القادمة: كل ١٠ أيام من يوم الأساس، بعد [now]، وليس في مهلة ما بعد الدعم.
+/// أوقات التذكيرات القادمة: كل 10 أيام من يوم الأساس، بعد [now]، وليس في مهلة ما بعد الدعم.
 List<DateTime> supportReminderTimes({required DateTime anchor, required DateTime now, DateTime? lastGift}) {
   final base = DateTime(anchor.year, anchor.month, anchor.day, supportReminderHour, supportReminderMinute);
   final quietUntil = lastGift?.add(supportPauseAfterGift);

@@ -524,7 +524,7 @@ class _Dock extends ConsumerWidget {
                       decoration: BoxDecoration(shape: BoxShape.circle, color: p.card),
                       alignment: Alignment.center,
                       padding: const EdgeInsets.all(12),
-                      // الخط المكبَّر (٢٠٠٪) يصغُر داخل الحلقة بدل أن يفيض منها
+                      // الخط المكبَّر (200٪) يصغُر داخل الحلقة بدل أن يفيض منها
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Column(

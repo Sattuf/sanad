@@ -179,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sleep-15')));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('مؤقّت النوم: يتوقف بعد ١٥ دقيقة'), findsOneWidget);
+    expect(find.byTooltip('مؤقّت النوم: يتوقف بعد 15 دقيقة'), findsOneWidget);
 
     await tester.pump(const Duration(minutes: 14));
     expect(find.byKey(const ValueKey('mini-player')), findsOneWidget);

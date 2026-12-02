@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(q.options.last.label), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('السؤال ١ من ${arNum(content.quizQuestions.length)}'), findsOneWidget);
+    expect(find.text('السؤال 1 من ${arNum(content.quizQuestions.length)}'), findsOneWidget);
     await reveal(tester, find.text('التالي'));
   });
 }

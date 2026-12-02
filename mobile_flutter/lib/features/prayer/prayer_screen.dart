@@ -119,7 +119,7 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
                       value: s.afterAdhkar,
                       onChanged: _toggleAdhkar,
                       title: const Text('ذكّرني بأذكار بعد الصلاة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                      subtitle: Text('تذكير هادئ بعد كل صلاة بنحو ٢٠ دقيقة، بلا صوت منبّه.', style: TextStyle(fontSize: 13, color: t.muted, height: 1.6)),
+                      subtitle: Text('تذكير هادئ بعد كل صلاة بنحو 20 دقيقة، بلا صوت منبّه.', style: TextStyle(fontSize: 13, color: t.muted, height: 1.6)),
                     ),
                   ),
                   ListTile(

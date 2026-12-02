@@ -22,7 +22,7 @@ import 'journal_store.dart';
 
 const _weekdays = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
 
-/// «الأربعاء ١٤» — كـ shortDayLabel في الويب.
+/// «الأربعاء 14» — كـ shortDayLabel في الويب.
 String shortDayLabel(String day) {
   final p = day.split('-').map(int.parse).toList();
   final d = DateTime(p[0], p[1], p[2]);
@@ -141,7 +141,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   void _submit(bool exists) {
     final notifier = ref.read(journalProvider.notifier);
     if (!exists) {
-      if (_pin.text.length < 4) return setState(() => error = 'الرمز ٤ خانات على الأقل.');
+      if (_pin.text.length < 4) return setState(() => error = 'الرمز 4 خانات على الأقل.');
       if (_pin.text != _confirm.text) return setState(() => error = 'الرمزان غير متطابقين.');
       _run(() => notifier.create(_pin.text));
     } else {
@@ -175,7 +175,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
           Text(
             exists
                 ? 'أدخل رمزك، أو استخدم بصمتك إن فعّلتها.'
-                : 'اختر رمزاً من ٤ أرقام أو أكثر. تُشفَّر المذكّرة به على جهازك. لا يمكن استرجاعها إن نسيته — هذا ثمن ألا يملك مفتاحها أحد غيرك.',
+                : 'اختر رمزاً من 4 أرقام أو أكثر. تُشفَّر المذكّرة به على جهازك. لا يمكن استرجاعها إن نسيته — هذا ثمن ألا يملك مفتاحها أحد غيرك.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, height: 2, color: t.muted),
           ),
@@ -251,13 +251,13 @@ InputDecoration _inputDecoration(BuildContext context, {String? hint}) {
 
 const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-/// «الخميس ١٥ أكتوبر» بالتوقيت المحلي.
+/// «الخميس 15 أكتوبر» بالتوقيت المحلي.
 String entryDateLabel(String iso) {
   final d = DateTime.parse(iso).toLocal();
   return '${_weekdays[d.weekday - 1]} ${arNum(d.day)} ${_months[d.month - 1]}';
 }
 
-/// «أكتوبر ٢٠٢٦» — عنوان مجموعة الشهر.
+/// «أكتوبر 2026» — عنوان مجموعة الشهر.
 String _monthLabel(DateTime d) => '${_months[d.month - 1]} ${arNum(d.year)}';
 
 /// القائمة أو صفحة الكتابة، داخل المذكّرة نفسها (فيشملها القفل التلقائي والتغطية).

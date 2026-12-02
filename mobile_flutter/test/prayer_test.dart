@@ -24,7 +24,7 @@ void main() {
       expect(hm(day.times[Prayer.dhuhr], 3), '12:06');
       expect(hm(day.times[Prayer.asr], 3), '15:19');
       expect(hm(day.times[Prayer.maghrib], 3), '17:44');
-      expect(hm(day.times[Prayer.isha], 3), '19:14'); // المغرب + ٩٠ دقيقة
+      expect(hm(day.times[Prayer.isha], 3), '19:14'); // المغرب + 90 دقيقة
     });
 
     test('الرياض', () {
@@ -48,7 +48,7 @@ void main() {
   });
 
   group('الواجهة', () {
-    // غرينتش: المواقيت بتوقيت UTC قريبة من الشمسي، والساعة في الاختبار ١٠:٠٠ ⇐ القادمة الظهر
+    // غرينتش: المواقيت بتوقيت UTC قريبة من الشمسي، والساعة في الاختبار 10:00 ⇐ القادمة الظهر
     const greenwich = {'sanad.prayer.v1': '{"lat":51.48,"lng":0.0,"method":"mwl","alarms":[]}'};
 
     testWidgets('تحت التحية: الصلاة القادمة ووقتها، ولمسها يفتح المواقيت', (tester) async {
@@ -74,7 +74,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('alarm-maghrib')));
       await tester.pumpAndSettle();
-      // ١٤ يوماً، ومغرب اليوم لم يدخل بعد
+      // 14 يوماً، ومغرب اليوم لم يدخل بعد
       expect(device.reminders.alarms, hasLength(14));
       expect(device.reminders.titles.values, everyElement('حان وقت صلاة المغرب'));
 
@@ -152,7 +152,7 @@ void main() {
       await reveal(tester, find.byKey(const ValueKey('after-adhkar')));
       await tester.tap(find.byKey(const ValueKey('after-adhkar')));
       await tester.pumpAndSettle();
-      // الساعة ١٠:٠٠: فجر اليوم مضى، فالباقي ٤ اليوم + ٥ × ٦ أيام
+      // الساعة 10:00: فجر اليوم مضى، فالباقي 4 اليوم + 5 × 6 أيام
       expect(device.reminders.once, hasLength(34));
       expect(device.reminders.alarms, isEmpty, reason: 'لا صوت منبّه للأذكار');
       expect(device.reminders.routes.values.toSet(), {'/ruqyah/after-prayer'});
@@ -186,14 +186,14 @@ void main() {
   testWidgets('مجموع الأذكار: كل ضغطة عدّاد تُضاف، ويُعرض في السكينة ويبقى بعد الإغلاق', (tester) async {
     final prefs = await pumpApp(tester, location: '/sakina', reduceMotion: true, prefs: {'sanad.dhikr.total': 40});
     await reveal(tester, find.byKey(const ValueKey('dhikr-total')));
-    expect(find.text('مجموع أذكارك في سند: ٤٠'), findsOneWidget);
+    expect(find.text('مجموع أذكارك في سند: 40'), findsOneWidget);
     await toTop(tester);
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.byKey(const ValueKey('paced-dhikr')));
     }
     await tester.pumpAndSettle();
     await reveal(tester, find.byKey(const ValueKey('dhikr-total')));
-    expect(find.text('مجموع أذكارك في سند: ٤٣'), findsOneWidget);
+    expect(find.text('مجموع أذكارك في سند: 43'), findsOneWidget);
     // المجموع القديم انتقل إلى العدّاد لكل ذكر (دلو الورد) ولم يضع
     expect(prefs.getInt('sanad.dhikr.total'), isNull);
     final saved = jsonDecode(prefs.getString('sanad.dhikr.tallies.v1')!) as Map<String, dynamic>;

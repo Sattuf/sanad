@@ -20,7 +20,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('reminder-morning')));
     await tester.pumpAndSettle();
     expect(device.reminders.scheduled, {1: (6, 30)});
-    expect(find.text('✓ صباحاً ٦:٣٠'), findsOneWidget);
+    expect(find.text('✓ صباحاً 6:30'), findsOneWidget);
     expect(jsonDecode(prefs.getString('sanad.reminders')!), ['morning']);
 
     await tester.tap(find.byKey(const ValueKey('reminder-night')));

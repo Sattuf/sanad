@@ -242,7 +242,7 @@ const downloadsKey = 'sanad.library.downloads.v1';
 /// معرّفات المقاطع المنزَّلة على الجهاز. الملف نفسه في مجلد التلاوات (يُمسح مع «مسح كل البيانات»).
 /// المعرّف مقطع مكتبة، أو ورد رقية بقارئه (wird:{المجموعة}:{القارئ}) — كلاهما قائمة روابط تُحفظ كلها.
 class Downloads extends Notifier<Set<String>> {
-  /// ما يُنزَّل الآن، ونسبة ما اكتمل منه (٠–١).
+  /// ما يُنزَّل الآن، ونسبة ما اكتمل منه (0–1).
   final progress = <String, double>{};
 
   Set<String> get pending => progress.keys.toSet();

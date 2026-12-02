@@ -73,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(sleep.title), findsOneWidget);
     expect(find.text('الأوراد'), findsOneWidget);
-    expect(find.text('١ / ${arNum(sleep.items.length)}'), findsOneWidget);
+    expect(find.text('1 / ${arNum(sleep.items.length)}'), findsOneWidget);
     final first = sleep.items.first;
     expect(find.text(first.title), findsOneWidget);
     for (var i = 0; i < first.target; i++) {
@@ -81,13 +81,13 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(jsonDecode(prefs.getString('sanad.ruqyah.progress.${sleep.id}.2026-10-15')!), {'0': first.target});
-    expect(find.text('٢ / ${arNum(sleep.items.length)}'), findsOneWidget);
+    expect(find.text('2 / ${arNum(sleep.items.length)}'), findsOneWidget);
     expect(find.text(sleep.items[1].title), findsOneWidget);
 
     // السابق يعود إلى الذكر المكتمل
     await tester.tap(find.byTooltip('السابق'));
     await tester.pumpAndSettle();
-    expect(find.text('١ / ${arNum(sleep.items.length)}'), findsOneWidget);
+    expect(find.text('1 / ${arNum(sleep.items.length)}'), findsOneWidget);
   });
 
   testWidgets('ورد أُتمّ اليوم يُفتح على «العودة» و«مرة أخرى» فقط، و«مرة أخرى» تصفّره', (tester) async {
@@ -99,7 +99,7 @@ void main() {
     await tester.tap(find.text('مرة أخرى'));
     await tester.pumpAndSettle();
     expect(jsonDecode(prefs.getString('sanad.ruqyah.progress.${sleep.id}.2026-10-15')!), <String, dynamic>{});
-    expect(find.text('١ / ${arNum(sleep.items.length)}'), findsOneWidget);
+    expect(find.text('1 / ${arNum(sleep.items.length)}'), findsOneWidget);
   });
 
   testWidgets('الورد في «اليوم» يُعلَّم تامّاً بعد إتمامه', (tester) async {
@@ -142,7 +142,7 @@ void main() {
         {'id': 'z', 'collectionId': sleep.id, 'title': 'دعاء مضاف', 'text': 'نص الدعاء المضاف', 'source': 'مصدر الدعاء', 'note': null, 'repeat': 1, 'sortOrder': 1},
       ]);
     await pumpApp(tester, location: '/wird/${sleep.id}', server: server);
-    expect(find.text('١ / ${arNum(sleep.items.length + 1)}'), findsOneWidget);
+    expect(find.text('1 / ${arNum(sleep.items.length + 1)}'), findsOneWidget);
     for (var i = 0; i < sleep.items.length; i++) {
       await tester.tap(find.byTooltip('التالي'));
       await tester.pumpAndSettle();

@@ -40,7 +40,7 @@ void main() {
     await start(tester);
     final steps = sessionSteps(content.guideSteps[GuideMode.self]!, SessionLength.full);
     expect(steps.any((s) => s.custom == 'intention'), isFalse);
-    expect(find.textContaining('الخطوة ١ من'), findsNothing);
+    expect(find.textContaining('الخطوة 1 من'), findsNothing);
     expect(find.text(steps[0].title), findsOneWidget);
     for (final p in content.handPhrases) {
       await reveal(tester, find.text(p.text));

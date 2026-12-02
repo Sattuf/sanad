@@ -11,7 +11,7 @@ void main() {
     expect(formatDate(afternoon), '18‏/10‏/2026');
   });
 
-  test('الوقت: ١٢ ساعة بصباحاً/مساءً، ومنتصف الليل والظهر 12', () {
+  test('الوقت: 12 ساعة بصباحاً/مساءً، ومنتصف الليل والظهر 12', () {
     expect(formatTime(morning), '9:07 ص');
     expect(formatTime(afternoon), '4:05 م');
     expect(formatTime(DateTime(2026, 1, 5, 0, 7)), '12:07 ص');

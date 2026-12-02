@@ -31,14 +31,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('الإنشاء: الرمز ٤ خانات ومتطابق، والخزنة تُحفظ بصيغة الويب مشفّرة، والشاشة محمية من اللقطات', (tester) async {
+  testWidgets('الإنشاء: الرمز 4 خانات ومتطابق، والخزنة تُحفظ بصيغة الويب مشفّرة، والشاشة محمية من اللقطات', (tester) async {
     final device = FakeDevice();
     final prefs = await pumpApp(tester, location: '/journal', device: device);
     expect(find.text('أنشئ مذكّرتك الخاصة'), findsOneWidget);
     expect(device.privacy.calls, contains(('setSecure', true)));
 
     await create(tester, '12');
-    expect(find.text('الرمز ٤ خانات على الأقل.'), findsOneWidget);
+    expect(find.text('الرمز 4 خانات على الأقل.'), findsOneWidget);
     await tester.enterText(find.descendant(of: find.byKey(const ValueKey('pin')), matching: find.byType(TextField)), '1234');
     await tester.enterText(find.descendant(of: find.byKey(const ValueKey('pin2')), matching: find.byType(TextField)), '9999');
     await reveal(tester, find.text('إنشاء المذكّرة'));
@@ -68,8 +68,8 @@ void main() {
     final prefs = await pumpApp(tester, location: '/journal');
     await create(tester);
     expect(find.text('صفحتك الأولى تنتظرك'), findsOneWidget);
-    expect(find.textContaining('من ٥'), findsNothing);
-    expect(find.text('آخر ١٤ يوماً'), findsNothing);
+    expect(find.textContaining('من 5'), findsNothing);
+    expect(find.text('آخر 14 يوماً'), findsNothing);
 
     await write(tester, 'يوم هادئ والحمد لله', title: 'شكر');
     expect(find.text('حُفظت مشفّرة على جهازك ✓'), findsOneWidget);
@@ -172,7 +172,7 @@ void main() {
     expect(find.text('اكتب خاطرة جديدة'), findsOneWidget);
   });
 
-  testWidgets('القفل التلقائي: ٥ دقائق خمول، أو دقيقة في الخلفية', (tester) async {
+  testWidgets('القفل التلقائي: 5 دقائق خمول، أو دقيقة في الخلفية', (tester) async {
     await pumpApp(tester, location: '/journal');
     await create(tester);
     await tester.pump(const Duration(minutes: 4));

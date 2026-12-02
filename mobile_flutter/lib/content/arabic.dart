@@ -44,7 +44,13 @@ int matchScore(String query, List<String> haystacks) {
   return best;
 }
 
-const _arDigits = '٠١٢٣٤٥٦٧٨٩';
+/// أرقام العرض في التطبيق كله لاتينية (1 2 3): تحوّل أي رقم عربي-هندي أو فارسي إلى لاتيني.
+String arNum(Object n) => latinDigits(n.toString());
 
-/// أرقام عربية-هندية للعرض، كما في الويب (arNum).
-String arNum(Object n) => n.toString().replaceAllMapped(RegExp(r'\d'), (m) => _arDigits[int.parse(m[0]!)]);
+final _easternDigit = RegExp('[٠-٩۰-۹]');
+
+/// يحوّل الأرقام العربية-الهندية (٠–٩) والفارسية (۰–۹) إلى لاتينية.
+String latinDigits(String s) => s.replaceAllMapped(_easternDigit, (m) {
+      final c = m[0]!.codeUnitAt(0);
+      return String.fromCharCode((c >= 0x06F0 ? c - 0x06F0 : c - 0x0660) + 0x30);
+    });

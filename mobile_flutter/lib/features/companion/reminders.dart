@@ -18,9 +18,9 @@ import 'reminder_sound.dart';
 typedef ReminderSlot = ({String id, int notificationId, int hour, int minute, String label});
 
 const reminderSlots = <ReminderSlot>[
-  (id: 'morning', notificationId: 1, hour: 6, minute: 30, label: 'صباحاً ٦:٣٠'),
-  (id: 'evening', notificationId: 2, hour: 17, minute: 30, label: 'مساءً ٥:٣٠'),
-  (id: 'night', notificationId: 3, hour: 22, minute: 0, label: 'قبل النوم ١٠:٠٠'),
+  (id: 'morning', notificationId: 1, hour: 6, minute: 30, label: 'صباحاً 6:30'),
+  (id: 'evening', notificationId: 2, hour: 17, minute: 30, label: 'مساءً 5:30'),
+  (id: 'night', notificationId: 3, hour: 22, minute: 0, label: 'قبل النوم 10:00'),
 ];
 
 const remindersKey = 'sanad.reminders';

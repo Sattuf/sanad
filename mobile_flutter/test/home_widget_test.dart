@@ -14,7 +14,7 @@ void main() {
     final d = homeWidgetData(DateTime(2026, 2, 17, 10), const PrayerSettings());
     expect(d['d0_date'], '2026-02-17');
     expect(d['d1_date'], '2026-02-18');
-    expect(d['d1_hijri'], '١ رمضان ١٤٤٧هـ');
+    expect(d['d1_hijri'], '1 رمضان 1447هـ');
     expect(d['d0_prayers'], '');
     expect(d['empty'], isNotEmpty);
   });

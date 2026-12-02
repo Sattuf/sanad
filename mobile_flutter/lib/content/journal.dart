@@ -24,7 +24,7 @@ class CheckIn {
   final String? note;
   final String updatedAt;
 
-  /// المقياس بمفتاحه (calm | sleep | energy | mood)، من ٠ إلى ٤.
+  /// المقياس بمفتاحه (calm | sleep | energy | mood)، من 0 إلى 4.
   int operator [](String key) => switch (key) {
         'calm' => calm,
         'sleep' => sleep,
