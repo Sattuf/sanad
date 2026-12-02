@@ -57,42 +57,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(p.description), findsOneWidget);
-    await reveal(tester, find.text('${arNum(p.days)} يوماً'));
+    // بلا عدّ أيام على الشاشة
+    expect(find.text('${arNum(p.days)} يوماً', skipOffstage: false), findsNothing);
+    expect(find.text('خريطة الأيام', skipOffstage: false), findsNothing);
     expect(find.text('يُحفظ تقدّمك على جهازك فقط — بلا حساب ولا تسجيل.'), findsOneWidget);
-    await reveal(tester, find.text('نموذج من اليوم الأول: ${p.plan.first.title}'));
+    await reveal(tester, find.text('نموذج من الوِرد: ${p.plan.first.title}'));
     await reveal(tester, find.text(content.item(p.plan.first.tasks.last.itemId).title));
 
-    await tester.tap(find.text('ابدأ البرنامج اليوم'));
+    await tester.tap(find.text('اعتمد الخطة'));
     await tester.pumpAndSettle();
     final saved = jsonDecode(prefs.getString('sanad.companion.v1')!) as Map<String, dynamic>;
     expect(saved['activeProgramId'], p.id);
     expect(saved['startedOn'], '2026-10-15');
-    expect(find.textContaining('${p.title} · اليوم ١ من ${arNum(p.days)}'), findsOneWidget);
+    expect(find.text(p.plan.first.title), findsOneWidget);
+    expect(find.textContaining('اليوم ١', skipOffstage: false), findsNothing);
+    // اعتماد الخطة يفعّل تذكيراً يومياً بوِردها
+    expect(jsonDecode(prefs.getString('sanad.reminders')!), isNotEmpty);
   });
 
   testWidgets('برنامج قائم آخر: يُطلب التأكيد قبل التبديل', (tester) async {
     final other = content.programs[2];
     await pumpApp(tester, location: '/programs/${other.id}', prefs: {'sanad.companion.v1': state(active: 'foundation-7', startedOn: '2026-10-13')});
     expect(find.textContaining('لديك برنامج قائم: ${content.programById('foundation-7')!.title}'), findsOneWidget);
-    expect(find.text('ابدأ البرنامج اليوم'), findsNothing);
+    expect(find.text('اعتمد الخطة'), findsNothing);
     await tester.tap(find.text('بدّل إلى هذا البرنامج'));
     await tester.pumpAndSettle();
-    expect(find.text('ابدأ البرنامج اليوم'), findsOneWidget);
+    expect(find.text('اعتمد الخطة'), findsOneWidget);
   });
 
-  testWidgets('البرنامج الحالي: اليوم والنسبة ومتابعة اليوم، وخريطة الأيام تعلّم المكتمل', (tester) async {
+  testWidgets('البرنامج الحالي: بلا عدّ أيام، و«وِرد اليوم» يفتح وِرده', (tester) async {
     final f = content.programById('foundation-7')!;
-    final day1 = {for (final t in f.plan.first.tasks) 'foundation-7:1:${t.id}': true};
-    await pumpApp(tester, location: '/programs/foundation-7', prefs: {'sanad.companion.v1': state(active: 'foundation-7', startedOn: '2026-10-13', done: day1)});
-    expect(find.text('أنت في اليوم ٣ من ٧.'), findsOneWidget);
-    final semantics = tester.ensureSemantics();
-    await reveal(tester, find.text('خريطة الأيام'));
-    expect(find.bySemanticsLabel(RegExp('اليوم 1: ${f.plan.first.title} — مكتمل')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('اليوم 2: ${f.plan[1].title}\$')), findsOneWidget);
-    semantics.dispose();
-    await tester.tap(find.text('متابعة اليوم'));
+    await pumpApp(tester, location: '/programs/foundation-7', prefs: {'sanad.companion.v1': state(active: 'foundation-7', startedOn: '2026-10-13')});
+    expect(find.textContaining('من ٧', skipOffstage: false), findsNothing);
+    expect(find.text('خريطة الأيام', skipOffstage: false), findsNothing);
+    await tester.tap(find.text('وِرد اليوم'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('اليوم ٣ من ٧'), findsOneWidget);
+    expect(find.text(f.plan[2].title), findsWidgets);
   });
 
   testWidgets('معرّف غير موجود: صفحة «غير موجودة»', (tester) async {

@@ -14,7 +14,7 @@ void main() {
   testWidgets('الوضع المتحفّظ: أيقونة «ملاحظاتي» وتسميات محايدة وزر الخروج السريع، ويُحفظ بمفتاح الويب', (tester) async {
     final device = FakeDevice();
     final prefs = await pumpApp(tester, location: '/privacy-mode', device: device);
-    expect(find.text('الخصوصية والتمويه'), findsOneWidget);
+    expect(find.text('الوضع المتحفّظ ومسح البيانات'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('discreet')));
     await tester.pumpAndSettle();
     expect(device.privacy.calls, contains(('setNeutralIcon', true)));
@@ -94,8 +94,8 @@ void main() {
 
   testWidgets('حسابي يربط المذكّرة والخصوصية حتى تُبنى بقية الصفحة', (tester) async {
     await pumpApp(tester, location: '/account');
-    await tester.tap(find.text('الخصوصية والتمويه'));
+    await tester.tap(find.text('الوضع المتحفّظ ومسح البيانات'));
     await tester.pumpAndSettle();
-    expect(find.text('أين تُحفظ بياناتك؟'), findsOneWidget);
+    expect(find.text('مسح كل بياناتي من هذا الجهاز'), findsOneWidget);
   });
 }

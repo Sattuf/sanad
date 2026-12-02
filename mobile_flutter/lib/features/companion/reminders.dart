@@ -8,6 +8,7 @@ import '../../theme/theme.dart';
 import '../../ui/components.dart';
 import '../privacy/discreet.dart';
 import 'companion_store.dart';
+import 'reminder_sound.dart';
 
 /*
   «ذكّرني كل يوم» — نظير Reminders في ProgramPages.tsx بالأوقات نفسها.
@@ -44,9 +45,15 @@ class RemindersNotifier extends Notifier<Set<String>> {
       return true;
     }
     if (!await scheduler.requestPermission()) return false;
-    await scheduler.scheduleDaily(slot.notificationId, slot.hour, slot.minute, neutral: ref.read(discreetProvider));
+    await scheduler.scheduleDaily(slot.notificationId, slot.hour, slot.minute, neutral: ref.read(discreetProvider), route: '/plan', takbir: ref.read(reminderTakbirProvider));
     await _save({...state, slot.id});
     return true;
+  }
+
+  /// عند اعتماد خطة: تذكير واحد كل يوم (الصباح) بوِردها، إلا إن كان للمستخدم تذكير خطة من قبل.
+  Future<void> ensureDaily() async {
+    if (state.isNotEmpty) return;
+    await toggle(reminderSlots.first);
   }
 
   /// يعيد جدولة التذكيرات المفعّلة: عند بدء التطبيق (قد يتغيّر إذن المنبّهات الدقيقة أو المنطقة الزمنية)،
@@ -54,7 +61,7 @@ class RemindersNotifier extends Notifier<Set<String>> {
   Future<void> refresh() async {
     final scheduler = ref.read(reminderSchedulerProvider);
     for (final s in reminderSlots) {
-      if (state.contains(s.id)) await scheduler.scheduleDaily(s.notificationId, s.hour, s.minute, neutral: ref.read(discreetProvider));
+      if (state.contains(s.id)) await scheduler.scheduleDaily(s.notificationId, s.hour, s.minute, neutral: ref.read(discreetProvider), route: '/plan', takbir: ref.read(reminderTakbirProvider));
     }
   }
 

@@ -213,14 +213,16 @@ void main() {
     expect(find.text('خطة واحدة، مهام صغيرة كل يوم'), findsOneWidget);
   });
 
-  testWidgets('شريط الخطة مع خطة جارية: اليوم من أيامها، ويفتح مهامه', (tester) async {
+  testWidgets('شريط الخطة مع خطة جارية: «وِرد اليوم» بلا عدّ أيام، ويفتح وِرده', (tester) async {
     await pumpApp(tester, prefs: {
       'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-14', 'done': {}, 'activeDays': {}, 'finished': []}),
     });
-    expect(find.text('اليوم ٢ من ٧'), findsOneWidget);
+    expect(find.text('وِرد اليوم'), findsOneWidget);
+    expect(find.textContaining('من ٧'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('plan-strip')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('أساس التحصين · اليوم ٢ من ٧'), findsOneWidget);
+    expect(find.text('وِرد اليوم من «أساس التحصين»'), findsOneWidget);
+    expect(find.textContaining('اليوم ٢'), findsNothing);
   });
 
   testWidgets('حين تحتاج: سكينة شاشة كاملة بزر خروج، وجلسة الرقية تفتح المرشد', (tester) async {
@@ -259,20 +261,21 @@ void main() {
     await pumpApp(tester, location: '/plan');
     expect(find.text('ابدأ رحلتك بخطوة صغيرة'), findsOneWidget);
 
-    await tester.tap(find.text('ابدأ بـ«أساس التحصين» (٧ أيام)'));
+    await tester.tap(find.text('ابدأ بـ«أساس التحصين»'));
     await tester.pumpAndSettle();
     expect(find.text('النية قبل العمل'), findsOneWidget);
-    expect(find.textContaining('أساس التحصين · اليوم ١ من ٧'), findsOneWidget);
     await reveal(tester, find.text('الصباح'));
     await reveal(tester, find.text('ذكر الحفظ'));
+    // لا أبواب أخرى داخل الخطة
+    for (final t in ['مذكّرتي', 'ارقِ نفسك', 'هل هذا صحيح؟', 'ذكّرني كل يوم']) {
+      expect(find.text(t, skipOffstage: false), findsNothing);
+    }
   });
 
   testWidgets('إنجاز مهمة يُحفظ بصيغة الويب نفسها (sanad.companion.v1)', (tester) async {
     final p = await pumpApp(tester, location: '/plan', prefs: {
       'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-14', 'done': {}, 'activeDays': {}, 'finished': []}),
     });
-    expect(find.textContaining('اليوم ٢ من ٧'), findsOneWidget);
-
     final check = find.descendant(of: find.byKey(const ValueKey('task-morning-bismillah-3')), matching: find.byKey(const ValueKey('check')));
     await reveal(tester, check);
     await tester.tap(check);
@@ -281,17 +284,36 @@ void main() {
     final saved = jsonDecode(p.getString('sanad.companion.v1')!) as Map<String, dynamic>;
     expect((saved['done'] as Map).keys, contains('foundation-7:2:morning-bismillah-3'));
     expect((saved['activeDays'] as Map).keys, ['2026-10-15']);
-    expect(find.text('١', skipOffstage: false), findsWidgets); // أيام الالتزام
   });
 
-  testWidgets('«اقرأ» يعرض نص الذكر ومصدره من المحتوى المولَّد', (tester) async {
+  testWidgets('بضغطة يُقرأ البند و«تم ← التالي» يعلّمه ويفتح ما بعده', (tester) async {
+    final p = await pumpApp(tester, location: '/plan', prefs: {
+      'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-15', 'done': {}, 'activeDays': {}, 'finished': []}),
+    });
+    // أول بند مفتوح للقراءة مباشرة
+    expect(find.byKey(const ValueKey('task-done')), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('task-done')));
+    await tester.tap(find.byKey(const ValueKey('task-done')));
+    await tester.pumpAndSettle();
+    final saved = jsonDecode(p.getString('sanad.companion.v1')!) as Map<String, dynamic>;
+    expect((saved['done'] as Map), hasLength(1));
+    // التالي مفتوح الآن
+    expect(find.byKey(const ValueKey('task-done'), skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('فتح البند يعرض نص الذكر ومصدره من المحتوى المولَّد', (tester) async {
     await pumpApp(tester, location: '/plan', prefs: {
       'sanad.companion.v1': jsonEncode({'activeProgramId': 'foundation-7', 'startedOn': '2026-10-15', 'done': {}, 'activeDays': {}, 'finished': []}),
     });
-    await reveal(tester, find.byKey(const ValueKey('task-morning-bismillah-3')));
-    await tester.tap(find.descendant(of: find.byKey(const ValueKey('task-morning-bismillah-3')), matching: find.text('اقرأ')));
-    await tester.pumpAndSettle();
-    expect(find.text(loadContent().item('bismillah-3').text!), findsOneWidget);
+    final text = find.text(loadContent().item('bismillah-3').text!);
+    if (text.evaluate().isEmpty) {
+      final row = find.descendant(of: find.byKey(const ValueKey('task-morning-bismillah-3')), matching: find.byKey(const ValueKey('open')));
+      await reveal(tester, row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+    await reveal(tester, text);
+    expect(text, findsOneWidget);
     expect(find.textContaining('سنن أبي داود (5088)'), findsOneWidget);
   });
 }
@@ -337,6 +359,9 @@ class FakeBio implements BiometricKeyStore {
 class FakeReminders implements ReminderScheduler {
   bool grant = true;
   final scheduled = <int, (int, int)>{};
+
+  /// التذكيرات المجدولة بصوت «الله أكبر».
+  final takbirIds = <int>{};
   final neutral = <int, bool>{};
 
   @override
@@ -346,7 +371,8 @@ class FakeReminders implements ReminderScheduler {
   final routes = <int, String>{};
 
   @override
-  Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today'}) async {
+  Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today', bool takbir = false}) async {
+    takbir ? takbirIds.add(id) : takbirIds.remove(id);
     scheduled[id] = (hour, minute);
     this.neutral[id] = neutral;
     titles[id] = title;
@@ -369,7 +395,8 @@ class FakeReminders implements ReminderScheduler {
   final weekly = <int, (int, int, int)>{};
 
   @override
-  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'}) async {
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today', bool takbir = false}) async {
+    takbir ? takbirIds.add(id) : takbirIds.remove(id);
     weekly[id] = (weekday, hour, minute);
     titles[id] = title;
     routes[id] = route;

@@ -272,16 +272,10 @@ class _SettingsSheet extends ConsumerWidget {
                 _Row(icon: Icons.edit_note_rounded, title: 'مذكّرتي', sub: 'خواطرك وكتاباتك، مشفّرة على جهازك', onTap: () => open('/journal')),
                 _Row(icon: Icons.notifications_rounded, title: 'التذكيرات', sub: 'أوقات الورد وتذكير الخطة', onTap: () => open('/reminders')),
                 _Row(
+                  key: const ValueKey('settings-privacy'),
                   icon: Icons.visibility_off_rounded,
-                  title: 'الوضع المتحفّظ',
-                  sub: 'اسم وأيقونة محايدان، وخروج سريع',
-                  toggle: discreet,
-                  onTap: () => ref.read(discreetProvider.notifier).set(!discreet),
-                ),
-                _Row(
-                  icon: Icons.delete_sweep_rounded,
-                  title: 'الخصوصية ومسح البيانات',
-                  sub: 'ما يُحفظ على جهازك وكيف تمسحه',
+                  title: 'الوضع المتحفّظ ومسح البيانات',
+                  sub: discreet ? 'الوضع المتحفّظ مفعّل' : 'تمويه التطبيق، ومسح كل بياناتك من الجهاز',
                   onTap: () => open('/privacy-mode'),
                 ),
                 if (ref.watch(supportAvailableProvider).value ?? false)
@@ -334,21 +328,17 @@ class _SettingsSheet extends ConsumerWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({super.key, required this.icon, required this.title, required this.sub, required this.onTap, this.toggle});
+  const _Row({super.key, required this.icon, required this.title, required this.sub, required this.onTap});
   final IconData icon;
   final String title;
   final String sub;
   final VoidCallback onTap;
 
-  /// مفتاح تبديل بدل السهم
-  final bool? toggle;
-
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     return Semantics(
-      button: toggle == null,
-      toggled: toggle,
+      button: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
@@ -368,23 +358,6 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
-              if (toggle != null)
-                ExcludeSemantics(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 46,
-                    height: 28,
-                    padding: const EdgeInsets.all(3),
-                    alignment: toggle! ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                    decoration: BoxDecoration(color: toggle! ? p.olive : p.track, borderRadius: BorderRadius.circular(Radii.full)),
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                    ),
-                  ),
-                )
-              else
                 Icon(Icons.chevron_left_rounded, size: 22, color: p.faint),
             ],
           ),

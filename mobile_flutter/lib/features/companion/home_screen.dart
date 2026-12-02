@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../content/arabic.dart';
 import '../../core/format.dart';
 import '../../core/prayer_times.dart';
-import '../../content/content_repository.dart' show currentProgramDay;
 import '../../content/ruqyah.dart';
 import '../../core/session.dart';
 import '../../theme/palette.dart';
@@ -15,6 +14,7 @@ import '../account/settings_sheet.dart';
 import '../prayer/prayer_store.dart';
 import '../ruqyah/progress.dart';
 import '../seasons/seasons.dart';
+import '../support/support_banner.dart';
 import 'companion_store.dart';
 import 'daily_guide.dart';
 
@@ -85,6 +85,7 @@ class TodayScreen extends ConsumerWidget {
           const SizedBox(height: 22),
           const _NowCard(),
           const SeasonCard(),
+          const SupportBanner(),
           const SizedBox(height: 22),
           const SectionLabel('حين تحتاج'),
           Row(
@@ -232,43 +233,16 @@ class _PlanStrip extends ConsumerWidget {
         ],
       );
     } else {
-      final day = currentProgramDay(s.startedOn, program.days, ref.watch(todayProvider));
-      // نافذة أسبوع: سبع نقاط حول اليوم الحالي
-      final start = ((day - 1) ~/ 7) * 7;
-      final end = (start + 7).clamp(0, program.days);
-      body = Column(
+      body = Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(program.title, style: const TextStyle(fontSize: 13, color: ink)),
-              ),
-              Text(
-                'اليوم ${arNum(day)} من ${arNum(program.days)}',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.gold),
-              ),
-            ],
+          Expanded(
+            child: Text(program.title, style: const TextStyle(fontSize: 13, color: ink)),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var d = start + 1; d <= end; d++)
-                Expanded(
-                  child: Container(
-                    height: 6,
-                    margin: EdgeInsetsDirectional.only(end: d == end ? 0 : 5),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Radii.full),
-                      color: d < day
-                          ? const Color(0xFFAEBF92)
-                          : d == day
-                          ? p.gold
-                          : ink.withValues(alpha: 0.22),
-                    ),
-                  ),
-                ),
-            ],
+          Text(
+            'وِرد اليوم',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.gold),
           ),
+          Icon(Icons.chevron_left_rounded, size: 18, color: p.gold),
         ],
       );
     }

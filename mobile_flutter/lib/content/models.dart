@@ -92,7 +92,8 @@ class ProgramDay {
   factory ProgramDay.fromJson(Map<String, dynamic> j) => ProgramDay(
         day: j['day'] as int,
         title: j['title'] as String,
-        tasks: (j['tasks'] as List).map((t) => ProgramTask.fromJson(t as Map<String, dynamic>)).toList(),
+        // بنود تفتح باباً آخر (المذكّرة، ارقِ نفسك) لا تُعرض في وِرد الخطة: لها أبوابها
+        tasks: (j['tasks'] as List).map((t) => ProgramTask.fromJson(t as Map<String, dynamic>)).where((t) => t.to == null).toList(),
       );
 
   final int day;

@@ -42,9 +42,22 @@ void main() {
   group('تذكير الدعم', () {
     final anchor = DateTime(2026, 10, 1, 9);
 
-    test('كل ٣ أيام في الثامنة والنصف مساءً، أربع مرات قادمة بإيقاع ثابت من أول تشغيل', () {
+    test('خارج التطبيق كل ١٠ أيام في الثامنة والنصف مساءً، أربع مرات قادمة بإيقاع ثابت من أول تشغيل', () {
       final times = supportReminderTimes(anchor: anchor, now: DateTime(2026, 10, 5, 12));
-      expect(times, [DateTime(2026, 10, 7, 20, 30), DateTime(2026, 10, 10, 20, 30), DateTime(2026, 10, 13, 20, 30), DateTime(2026, 10, 16, 20, 30)]);
+      expect(times, [DateTime(2026, 10, 11, 20, 30), DateTime(2026, 10, 21, 20, 30), DateTime(2026, 10, 31, 20, 30), DateTime(2026, 11, 10, 20, 30)]);
+    });
+
+    test('شارة الدعم داخل التطبيق: كل ٥ أيام مرة، تبقى يومها حتى تُغلق، وتسكت شهراً بعد الدعم', () {
+      bool due(DateTime now, {String? shown, String? closed, DateTime? gift}) =>
+          supportBannerDue(anchor: anchor, now: now, shownOn: shown, closedOn: closed, lastGift: gift);
+      expect(due(DateTime(2026, 10, 3)), isFalse); // قبل خمسة أيام من أول تشغيل
+      expect(due(DateTime(2026, 10, 6)), isTrue);
+      expect(due(DateTime(2026, 10, 6, 18), shown: '2026-10-06'), isTrue); // يومها
+      expect(due(DateTime(2026, 10, 6, 18), shown: '2026-10-06', closed: '2026-10-06'), isFalse); // أُغلقت
+      expect(due(DateTime(2026, 10, 9), shown: '2026-10-06', closed: '2026-10-06'), isFalse);
+      expect(due(DateTime(2026, 10, 11), shown: '2026-10-06', closed: '2026-10-06'), isTrue);
+      expect(due(DateTime(2026, 10, 20), gift: DateTime(2026, 10, 1)), isFalse);
+      expect(due(DateTime(2026, 11, 5), gift: DateTime(2026, 10, 1)), isTrue);
     });
 
     test('بعد دعم ناجح يسكت ثلاثين يوماً', () {

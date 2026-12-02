@@ -8,6 +8,7 @@ import '../../core/platform_services.dart';
 import '../../theme/palette.dart';
 import '../../theme/theme.dart';
 import '../companion/companion_store.dart';
+import '../companion/reminder_sound.dart';
 import '../privacy/discreet.dart';
 
 /*
@@ -137,6 +138,7 @@ class FridayReminderNotifier extends Notifier<bool> {
       title: discreet ? neutralReminderTitle : 'يوم الجمعة: سورة الكهف',
       neutral: discreet,
       route: '/today',
+      takbir: ref.read(reminderTakbirProvider),
     );
   }
 }

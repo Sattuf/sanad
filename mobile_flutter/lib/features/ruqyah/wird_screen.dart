@@ -150,7 +150,6 @@ class _WirdScreenState extends ConsumerState<WirdScreen> {
             Expanded(
               child: finished
                   ? _Finished(
-                      title: c.title,
                       complete: allDone,
                       onBack: _close,
                       onRestart: () {
@@ -554,8 +553,7 @@ class _Dock extends ConsumerWidget {
 }
 
 class _Finished extends StatelessWidget {
-  const _Finished({required this.title, required this.complete, required this.onBack, required this.onRestart});
-  final String title;
+  const _Finished({required this.complete, required this.onBack, required this.onRestart});
   final bool complete;
   final VoidCallback onBack;
   final VoidCallback onRestart;
@@ -574,21 +572,7 @@ class _Finished extends StatelessWidget {
               decoration: BoxDecoration(shape: BoxShape.circle, color: p.sage),
               child: Icon(complete ? Icons.check_rounded : Icons.flag_rounded, size: 48, color: p.sageInk),
             ),
-            const SizedBox(height: 14),
-            Text(
-              complete ? 'تقبّل الله' : 'وصلت إلى آخر الورد',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: kNaskh, fontSize: 32, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              complete
-                  ? 'أتممت «$title». الرقية عبادة ودعاء، والشفاء بيد الله وحده.'
-                  : 'بقيت أذكار لم تُعدّ بعد في «$title». عُد إليها متى شئت، فالمهم أن تستمر.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, height: 1.7, color: p.muted),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             FilledButton(
               onPressed: onBack,
               style: FilledButton.styleFrom(minimumSize: const Size(160, 52)),
@@ -598,7 +582,7 @@ class _Finished extends StatelessWidget {
             TextButton(
               onPressed: onRestart,
               style: TextButton.styleFrom(foregroundColor: p.peachInk),
-              child: const Text('أعد الورد من أوله'),
+              child: const Text('مرة أخرى'),
             ),
           ],
         ),

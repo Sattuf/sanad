@@ -497,41 +497,13 @@ class _JournalSettings extends ConsumerStatefulWidget {
 }
 
 class _JournalSettingsState extends ConsumerState<_JournalSettings> {
-  bool bioSupported = false;
-  String? msg;
-  final _newPin = TextEditingController();
   bool confirmWipe = false;
-
-  @override
-  void initState() {
-    super.initState();
-    ref.read(biometricKeyStoreProvider).available().then((v) {
-      if (mounted) setState(() => bioSupported = v);
-    });
-  }
-
-  @override
-  void dispose() {
-    _newPin.dispose();
-    super.dispose();
-  }
-
-  Future<void> _try(Future<void> Function() fn, String ok, String fail) async {
-    try {
-      await fn();
-      if (mounted) setState(() => msg = ok);
-    } catch (_) {
-      if (mounted) setState(() => msg = fail);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final j = ref.watch(journalProvider);
     final notifier = ref.read(journalProvider.notifier);
     const h = TextStyle(fontWeight: FontWeight.w600);
-    final muted = TextStyle(fontSize: 14, color: t.muted);
     return SanadCard(
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -540,63 +512,8 @@ class _JournalSettingsState extends ConsumerState<_JournalSettings> {
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.only(top: 8),
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          title: const Text('الخصوصية والقفل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          title: const Text('بيانات المذكّرة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           children: [
-            if (msg != null)
-              Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(Radii.xl)),
-                child: Semantics(liveRegion: true, child: Text(msg!, style: const TextStyle(fontSize: 14))),
-              ),
-            const Text('البصمة / بصمة الوجه', style: h),
-            const SizedBox(height: 4),
-            Text('تفتح المذكّرة بمفتاح جهازك نفسه — البصمة لا تغادر جهازك ولا نراها.', style: muted),
-            const SizedBox(height: 8),
-            if (!bioSupported)
-              Text('غير متاحة على هذا الجهاز.', style: muted)
-            else
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton(
-                  onPressed: j.hasBio
-                      ? () => _try(notifier.disableBio, 'أُلغي الفتح بالبصمة.', 'تعذّر الإلغاء.')
-                      : () => _try(notifier.enableBio, 'فُعّل الفتح بالبصمة ✓', 'تعذّر التفعيل.'),
-                  child: Text(j.hasBio ? 'إلغاء البصمة' : 'فعّل الفتح بالبصمة'),
-                ),
-              ),
-            const SizedBox(height: 20),
-            const Text('تغيير الرمز', style: h),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                SizedBox(
-                  width: 160,
-                  child: TextField(
-                    key: const ValueKey('new-pin'),
-                    controller: _newPin,
-                    obscureText: true,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    textDirection: TextDirection.ltr,
-                    onChanged: (_) => setState(() {}),
-                    decoration: _inputDecoration(context).copyWith(labelText: 'الرمز الجديد', floatingLabelBehavior: FloatingLabelBehavior.never),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: _newPin.text.length < 4
-                      ? null
-                      : () async {
-                          await notifier.changePin(_newPin.text);
-                          _newPin.clear();
-                          if (mounted) setState(() => msg = 'تغيّر الرمز ✓');
-                        },
-                  child: const Text('تغيير'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
             const Text('بياناتك ملكك', style: h),
             const SizedBox(height: 8),
             Wrap(

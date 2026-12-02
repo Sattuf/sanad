@@ -67,7 +67,7 @@ class AccountScreen extends ConsumerWidget {
     final me = ref.watch(meProvider);
     final links = [
       (to: '/journal', label: 'مذكّرتي'),
-      (to: '/privacy-mode', label: 'الخصوصية والتمويه'),
+      (to: '/privacy-mode', label: 'الوضع المتحفّظ ومسح البيانات'),
     ];
 
     return SafeArea(

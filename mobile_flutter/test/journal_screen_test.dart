@@ -204,12 +204,12 @@ void main() {
     expect(container(tester).read(journalProvider).data!.sessions.single.after, 6);
   });
 
-  testWidgets('تصدير نسخة غير مشفّرة، وتغيير الرمز، والحذف النهائي بتأكيد', (tester) async {
+  testWidgets('تصدير نسخة غير مشفّرة، والحذف النهائي بتأكيد، بلا إعدادات بصمة', (tester) async {
     final device = FakeDevice();
     final prefs = await pumpApp(tester, location: '/journal', device: device);
     await create(tester);
-    await reveal(tester, find.text('الخصوصية والقفل'));
-    await tester.tap(find.text('الخصوصية والقفل'));
+    await reveal(tester, find.text('بيانات المذكّرة'));
+    await tester.tap(find.text('بيانات المذكّرة'));
     await tester.pumpAndSettle();
 
     await reveal(tester, find.text('تنزيل نسخة (غير مشفّرة)'));
@@ -218,20 +218,9 @@ void main() {
     expect(device.outbound.shared.single.name, 'sanad-journal-2026-10-15.json');
     expect(jsonDecode(utf8.decode(device.outbound.shared.single.bytes)), {'checkIns': {}, 'sessions': []});
 
-    await tester.enterText(find.byKey(const ValueKey('new-pin')), '5555');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('تغيير'));
-    await tester.pumpAndSettle();
-    expect(find.text('تغيّر الرمز ✓'), findsOneWidget);
-    container(tester).read(journalProvider.notifier).lock();
-    await tester.pumpAndSettle();
-    await toTop(tester);
-    await unlock(tester, '2468');
-    expect(find.text('الرمز غير صحيح.'), findsOneWidget);
-    await unlock(tester, '5555');
-    await reveal(tester, find.text('الخصوصية والقفل'));
-    await tester.tap(find.text('الخصوصية والقفل'));
-    await tester.pumpAndSettle();
+    // لا إعدادات بصمة ولا تغيير رمز
+    expect(find.byKey(const ValueKey('new-pin')), findsNothing);
+    expect(find.text('فعّل الفتح بالبصمة'), findsNothing);
 
     await reveal(tester, find.text('حذف المذكّرة نهائياً'));
     await tester.tap(find.text('حذف المذكّرة نهائياً'));

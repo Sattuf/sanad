@@ -10,6 +10,7 @@ import '../../ui/components.dart';
 import '../../theme/palette.dart';
 import '../../ui/v2.dart';
 import 'companion_store.dart';
+import 'reminders.dart';
 
 /*
   «برامج الالتزام» وصفحة البرنامج — نظير ProgramsPage وProgramDetailPage في
@@ -162,13 +163,13 @@ class _ProgramCard extends StatelessWidget {
           FilledButton(
             onPressed: () => active ? context.push('/plan') : context.go('/programs/${p.id}'),
             style: active ? null : FilledButton.styleFrom(backgroundColor: pal.sand, foregroundColor: pal.ink),
-            child: Text(active ? 'تابع اليوم ${arNum(day ?? 1)}' : 'تعرّف عليها وابدأ'),
+            child: Text(active ? 'تابع وِرد اليوم' : 'تعرّف عليها وابدأ'),
           ),
           if (active)
             TextButton(
               onPressed: () => context.go('/programs/${p.id}'),
               style: TextButton.styleFrom(foregroundColor: pal.muted),
-              child: const Text('أيام الخطة كلها'),
+              child: const Text('عن الخطة'),
             ),
         ],
       ),
@@ -248,43 +249,15 @@ class _ProgramDetailScreenState extends ConsumerState<ProgramDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                _Fact(label: 'المدة', value: '${arNum(program.days)} يوماً'),
-                const SizedBox(height: 16),
                 _Fact(label: 'يومياً', value: 'نحو ${arNum(program.minutesPerDay)} دقيقة'),
                 const SizedBox(height: 16),
                 _Fact(label: 'لمن؟', value: program.forWhom),
                 const SizedBox(height: 24),
                 SanadCard(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('خريطة الأيام', style: TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'كل يوم يجمع وِرداً ثابتاً مع عادة جديدة. الأيام الفائتة تبقى مفتوحة — لا لوم، أكمل من حيث أنت.',
-                        style: TextStyle(fontSize: 14, color: t.muted),
-                      ),
-                      const SizedBox(height: 16),
-                      Semantics(
-                        label: 'أيام البرنامج',
-                        child: GridView.count(
-                          crossAxisCount: 7,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          children: [for (final d in program.plan) _DayCell(program: program, day: d, done: s.done, isToday: active && d.day == today)],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SanadCard(
-                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('نموذج من اليوم الأول: ${sampleDay.title}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text('نموذج من الوِرد: ${sampleDay.title}', style: const TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 12),
                       for (final task in sampleDay.tasks)
                         Container(
@@ -335,9 +308,9 @@ class _ProgramDetailScreenState extends ConsumerState<ProgramDetailScreen> {
             child: Text('${arNum((ratio * 100).round())}٪', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text('أنت في اليوم ${arNum(today)} من ${arNum(program.days)}.', style: note)),
+          Expanded(child: Text('هذه خطتك الجارية، ويصلك تذكير بوِردها كل يوم.', style: note)),
           const SizedBox(width: 12),
-          FilledButton(onPressed: () => context.push('/plan'), child: const Text('متابعة اليوم')),
+          FilledButton(onPressed: () => context.push('/plan'), child: const Text('وِرد اليوم')),
         ],
       );
     }
@@ -363,6 +336,8 @@ class _ProgramDetailScreenState extends ConsumerState<ProgramDetailScreen> {
           child: FilledButton(
             onPressed: () {
               ref.read(companionProvider.notifier).start(program.id);
+              // اعتماد خطة: تذكير واحد كل يوم بوِردها
+              ref.read(remindersProvider.notifier).ensureDaily();
               // إلى «اليوم»، ثم مهام اليوم الأول فوقه
               GoRouter.of(context)
                 ..go('/today')
@@ -372,56 +347,10 @@ class _ProgramDetailScreenState extends ConsumerState<ProgramDetailScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
               textStyle: const TextStyle(fontFamily: kSans, fontWeight: FontWeight.w600, fontSize: 16),
             ),
-            child: const Text('ابدأ البرنامج اليوم'),
+            child: const Text('اعتمد الخطة'),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DayCell extends StatelessWidget {
-  const _DayCell({required this.program, required this.day, required this.done, required this.isToday});
-  final Program program;
-  final ProgramDay day;
-  final Set<String> done;
-  final bool isToday;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final r = dayProgress(program.id, day, done).ratio;
-    final complete = r == 1;
-    final cell = Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: complete ? t.primary : null,
-        borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: complete ? Colors.transparent : (r > 0 ? t.primary : t.border)),
-      ),
-      child: Text(
-        arNum(day.day),
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: complete ? t.primaryContrast : (r > 0 ? t.primary : t.muted)),
-      ),
-    );
-    return Tooltip(
-      message: day.title,
-      child: Semantics(
-        label: 'اليوم ${day.day}: ${day.title}${complete ? ' — مكتمل' : ''}',
-        excludeSemantics: true,
-        // حلقة «اليوم» بلون المصباح مع فاصل بلون السطح (ring-offset في الويب)
-        child: isToday
-            ? Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: t.surface,
-                  borderRadius: BorderRadius.circular(Radii.xl + 2),
-                  boxShadow: [BoxShadow(color: t.lamp, spreadRadius: 2)],
-                ),
-                child: cell,
-              )
-            : cell,
-      ),
     );
   }
 }

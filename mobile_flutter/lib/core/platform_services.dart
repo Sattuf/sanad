@@ -103,7 +103,8 @@ abstract class ReminderScheduler {
   Future<bool> requestPermission();
   /// [neutral]: أيقونة إشعار محايدة (الوضع المتحفّظ).
   /// [title] عنوان الإشعار (محايد افتراضياً)، و[route] الصفحة التي يفتحها لمسه.
-  Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today'});
+  /// [takbir]: صوت «الله أكبر» بدل الطنّة القصيرة (اختيار «صوت التذكير» في التذكيرات).
+  Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today', bool takbir = false});
 
   /// منبّه لمرة واحدة في [at] بصوت المنبّه (قناة «مواعيد الصلاة») — المواقيت تتغيّر كل يوم فلا تتكرر.
   Future<void> scheduleAlarm(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/prayer', PrayerSound sound = PrayerSound.takbir});
@@ -112,21 +113,31 @@ abstract class ReminderScheduler {
   Future<void> scheduleOnce(int id, DateTime at, {required String title, String? body, bool neutral = false, String route = '/today'});
 
   /// تذكير أسبوعي في يوم [weekday] (DateTime.monday…sunday) والساعة المحلية — كتذكير الكهف يوم الجمعة.
-  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'});
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today', bool takbir = false});
   Future<void> cancel(int id);
 }
 
 class DeviceReminderScheduler implements ReminderScheduler {
   final _plugin = FlutterLocalNotificationsPlugin();
 
-  /// التذكيرات الهادئة (الورد، الأذكار، الجمعة، الدعم): طنّة واحدة قصيرة (نصف ثانية) بدل صوت الإشعار الافتراضي.
-  static AndroidNotificationDetails _softDetails(bool neutral) => AndroidNotificationDetails(
-        'daily_ting',
-        'تذكير يومي',
-        channelDescription: 'تذكير محلي بالوِرد اليومي، بطنّة قصيرة',
-        sound: const RawResourceAndroidNotificationSound('ting'),
-        icon: neutral ? 'ic_stat_notes' : null,
-      );
+  /// التذكيرات الهادئة (الورد، الأذكار، الجمعة، الدعم): طنّة واحدة قصيرة (نصف ثانية) بدل صوت الإشعار الافتراضي،
+  /// أو «الله أكبر» (res/raw/prayer_takbir) لتذكيرات الورد والأذكار إن اختاره المستخدم. لكلٍّ قناة لأن صوت القناة ثابت.
+  static AndroidNotificationDetails _softDetails(bool neutral, {bool takbir = false}) => takbir
+      ? AndroidNotificationDetails(
+          'daily_takbir',
+          'تذكير يومي: الله أكبر',
+          channelDescription: 'تذكير محلي بالوِرد اليومي، بصوت «الله أكبر»',
+          importance: Importance.high,
+          sound: const RawResourceAndroidNotificationSound('prayer_takbir'),
+          icon: neutral ? 'ic_stat_notes' : null,
+        )
+      : AndroidNotificationDetails(
+          'daily_ting',
+          'تذكير يومي',
+          channelDescription: 'تذكير محلي بالوِرد اليومي، بطنّة قصيرة',
+          sound: const RawResourceAndroidNotificationSound('ting'),
+          icon: neutral ? 'ic_stat_notes' : null,
+        );
   Future<void>? _ready;
 
   /// يُستدعى عند لمس الإشعار بالصفحة التي يفتحها.
@@ -173,7 +184,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today'}) async {
+  Future<void> scheduleDaily(int id, int hour, int minute, {bool neutral = false, String title = neutralReminderTitle, String route = '/today', bool takbir = false}) async {
     await _init();
     // في الدقيقة نفسها حين يسمح النظام بالمنبّهات الدقيقة؛ وإلا نافذة حتى ساعة لتوفير البطارية
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -186,7 +197,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
       title: title,
       scheduledDate: at,
       notificationDetails: NotificationDetails(
-        android: _softDetails(neutral),
+        android: _softDetails(neutral, takbir: takbir),
         iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -238,7 +249,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today'}) async {
+  Future<void> scheduleWeekly(int id, int weekday, int hour, int minute, {required String title, bool neutral = false, String route = '/today', bool takbir = false}) async {
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final exact = await android?.canScheduleExactNotifications() ?? false;
@@ -252,7 +263,7 @@ class DeviceReminderScheduler implements ReminderScheduler {
       title: title,
       scheduledDate: at,
       notificationDetails: NotificationDetails(
-        android: _softDetails(neutral),
+        android: _softDetails(neutral, takbir: takbir),
         iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,

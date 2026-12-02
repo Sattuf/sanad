@@ -90,12 +90,13 @@ void main() {
     expect(find.text('١ / ${arNum(sleep.items.length)}'), findsOneWidget);
   });
 
-  testWidgets('ورد أُتمّ اليوم يُفتح على «تقبّل الله»، و«أعد الورد من أوله» تصفّره', (tester) async {
+  testWidgets('ورد أُتمّ اليوم يُفتح على «العودة» و«مرة أخرى» فقط، و«مرة أخرى» تصفّره', (tester) async {
     final all = {for (final (i, it) in sleep.items.indexed) '$i': it.target};
     final prefs = await pumpApp(tester, location: '/wird/${sleep.id}', prefs: {'sanad.ruqyah.progress.${sleep.id}.2026-10-15': jsonEncode(all)});
-    expect(find.text('تقبّل الله'), findsOneWidget);
-    expect(find.textContaining('أتممت «${sleep.title}»'), findsOneWidget);
-    await tester.tap(find.text('أعد الورد من أوله'));
+    expect(find.text('العودة'), findsOneWidget);
+    expect(find.textContaining('تقبّل الله'), findsNothing);
+    expect(find.textContaining('أتممت «${sleep.title}»'), findsNothing);
+    await tester.tap(find.text('مرة أخرى'));
     await tester.pumpAndSettle();
     expect(jsonDecode(prefs.getString('sanad.ruqyah.progress.${sleep.id}.2026-10-15')!), <String, dynamic>{});
     expect(find.text('١ / ${arNum(sleep.items.length)}'), findsOneWidget);

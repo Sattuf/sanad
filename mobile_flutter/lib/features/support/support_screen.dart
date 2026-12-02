@@ -189,21 +189,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               ),
             ),
           ],
-          if (available == true) ...[
-            const SizedBox(height: 20),
-            Material(
-              color: p.card,
-              borderRadius: BorderRadius.circular(20),
-              child: SwitchListTile(
-                key: const ValueKey('support-reminder'),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                title: Text('ذكّرني بالدعم كل ٣ أيام', style: TextStyle(fontSize: 14.5, color: p.ink)),
-                subtitle: Text('إشعار لطيف يفتح هذه الصفحة، ويسكت شهراً بعد كل دعم.', style: TextStyle(fontSize: 12.5, color: p.muted)),
-                value: ref.watch(supportReminderProvider),
-                onChanged: (v) => ref.read(supportReminderProvider.notifier).set(v),
-              ),
-            ),
-          ],
           const SizedBox(height: 20),
           Text(
             'تتم العملية عبر Google Play، ولا يصلنا عنك شيء ولا يُطلب منك حساب في سند. ويُحفظ وقت آخر دعم على جهازك فقط.',

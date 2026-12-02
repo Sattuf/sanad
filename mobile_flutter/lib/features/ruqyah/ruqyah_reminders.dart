@@ -8,6 +8,7 @@ import '../../content/ruqyah.dart';
 import '../../core/platform_services.dart';
 import '../../theme/theme.dart';
 import '../companion/companion_store.dart';
+import '../companion/reminder_sound.dart';
 import '../privacy/discreet.dart';
 
 /*
@@ -43,6 +44,7 @@ class RuqyahReminders extends Notifier<Map<String, String>> {
           neutral: discreet,
           title: discreet ? neutralReminderTitle : s.label,
           route: '/ruqyah/${s.collection}',
+          takbir: ref.read(reminderTakbirProvider),
         );
   }
 
